@@ -770,3 +770,17 @@ async def update_controls(
     return ControlsView(
         controls=_controls_out(controls), caps=_caps_out(profile.current_band), updated_at=controls.updated_at
     )
+
+
+# =============================================================================
+# The learner a request acts for (Studio, activities)
+# =============================================================================
+async def current_learner(session: AsyncSession, ctx: AuthContext) -> LearnerProfile:
+    """A PIN/teen login acts for its own profile; an account acts for its active profile (its
+    own self-profile, or a child in child mode). Consent is checked on every call (§7.4)."""
+    profile_id = ctx.learner_profile_id if ctx.kind == "learner" else ctx.active_profile_id
+    if profile_id is None:
+        raise Conflict("Choose a learner profile first.", code="choose_profile")
+    profile = await load_accessible(session, ctx, profile_id)
+    await require_eligible(session, profile.id)
+    return profile

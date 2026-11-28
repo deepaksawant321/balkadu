@@ -61,6 +61,8 @@
 | Child PIN login | PINs work only on devices a guardian enrolled (`identity.enrolled_devices`); per-IP failure throttle before hashing; global breaker on the password path; lockouts audited; random username suffixes; Argon2 in a bounded thread pool | `identity/service.py`, migration 0011 |
 | Child content safety | Under-13s: reviewed library only, no AI free text (D-012); database CHECKs and trigger; 5% human-review sample of auto content | migration 0012, `family/policy.py` |
 | AI gateway | Learner text only in `<learner_input>` in the user turn, escaped; under-13s refused for free-text tasks (D-012); production requires Vertex AI (service account, no API keys); every call costed and logged without prompts or outputs; budgets fail closed at the limit and for unpriced models | `modules/ai_gateway/` |
+| Safety protocol | Self-harm signals get fixed reviewed text with helplines (never model text) and a P1 case written outside the request transaction; no topic content shown; learner words not stored | `studio/service.py` |
+| Learner content | Answer keys never sent to learners; under-13s see only human-reviewed journeys (API and database); journeys pinned per session | `content/library.py` |
 | Erasure job | `python -m balkadu.platform.maintenance` runs due deletions and retention; non-zero exit on failures | `platform/maintenance.py` |
 
 ## 4. Open security work (tracked)

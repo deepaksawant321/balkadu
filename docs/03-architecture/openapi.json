@@ -63,6 +63,66 @@
         "title": "ActiveProfileSet",
         "type": "object"
       },
+      "Bar": {
+        "additionalProperties": false,
+        "properties": {
+          "filled": {
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Filled",
+            "type": "integer"
+          },
+          "label": {
+            "maxLength": 40,
+            "title": "Label",
+            "type": "string"
+          },
+          "parts": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Parts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "parts",
+          "filled"
+        ],
+        "title": "Bar",
+        "type": "object"
+      },
+      "BarModel": {
+        "additionalProperties": false,
+        "properties": {
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/Bar"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Bars",
+            "type": "array"
+          },
+          "caption": {
+            "maxLength": 160,
+            "title": "Caption",
+            "type": "string"
+          },
+          "template": {
+            "const": "bar_model",
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "bars",
+          "caption"
+        ],
+        "title": "BarModel",
+        "type": "object"
+      },
       "BoardOut": {
         "additionalProperties": false,
         "properties": {
@@ -228,6 +288,50 @@
           "consent"
         ],
         "title": "ChildProfileCreate",
+        "type": "object"
+      },
+      "ComparisonTable": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "maxLength": 160,
+            "title": "Caption",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "template": {
+            "const": "comparison_table",
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "columns",
+          "rows",
+          "caption"
+        ],
+        "title": "ComparisonTable",
         "type": "object"
       },
       "ConsentGrant": {
@@ -625,6 +729,266 @@
         "title": "EdgeCreate",
         "type": "object"
       },
+      "ExplainBackPrompt": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "exemplarAnswer": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Exemplaranswer",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "rubricKeyIdeas": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Rubrickeyideas",
+            "type": "array"
+          },
+          "type": {
+            "const": "explain_back",
+            "default": "explain_back",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "rubricKeyIdeas",
+          "exemplarAnswer",
+          "difficulty"
+        ],
+        "title": "ExplainBackPrompt",
+        "type": "object"
+      },
+      "ExplanationCard": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          },
+          "heading": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Heading",
+            "type": "string"
+          },
+          "keyTerms": {
+            "items": {
+              "$ref": "#/components/schemas/KeyTerm"
+            },
+            "maxItems": 4,
+            "title": "Keyterms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "heading",
+          "body"
+        ],
+        "title": "ExplanationCard",
+        "type": "object"
+      },
+      "FillBlankItem": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Accepted",
+            "type": "array"
+          },
+          "answerKind": {
+            "enum": [
+              "text",
+              "integer",
+              "decimal",
+              "fraction",
+              "expression"
+            ],
+            "title": "Answerkind",
+            "type": "string"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "explanation": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "hints": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Hints",
+            "type": "array"
+          },
+          "mathCheck": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mathcheck"
+          },
+          "sentence": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Sentence",
+            "type": "string"
+          },
+          "tolerance": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerance"
+          },
+          "type": {
+            "const": "fill_blank",
+            "title": "Type",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "type",
+          "sentence",
+          "answerKind",
+          "accepted",
+          "explanation",
+          "difficulty"
+        ],
+        "title": "FillBlankItem",
+        "type": "object"
+      },
+      "FlashcardItem": {
+        "additionalProperties": false,
+        "properties": {
+          "back": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Back",
+            "type": "string"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "front": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Front",
+            "type": "string"
+          },
+          "type": {
+            "const": "flashcard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "front",
+          "back",
+          "difficulty"
+        ],
+        "title": "FlashcardItem",
+        "type": "object"
+      },
+      "Flowchart": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "maxLength": 160,
+            "title": "Caption",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 7,
+            "minItems": 2,
+            "title": "Steps",
+            "type": "array"
+          },
+          "template": {
+            "const": "flowchart",
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "steps",
+          "caption"
+        ],
+        "title": "Flowchart",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -676,6 +1040,691 @@
           "en"
         ],
         "title": "I18nText",
+        "type": "object"
+      },
+      "ItemView": {
+        "additionalProperties": false,
+        "description": "A practice item as the learner sees it: no answer key, no explanation (that comes back\nafter an answer), options in a stable per-learner shuffled order (§5.2).",
+        "properties": {
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "prompt": {
+            "additionalProperties": true,
+            "title": "Prompt",
+            "type": "object"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "mcq",
+              "matching",
+              "fill_blank",
+              "flashcard",
+              "explain_back"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "type",
+          "difficulty",
+          "prompt",
+          "hints",
+          "scored"
+        ],
+        "title": "ItemView",
+        "type": "object"
+      },
+      "JourneyAdminView": {
+        "additionalProperties": false,
+        "properties": {
+          "band": {
+            "enum": [
+              "5-8",
+              "9-12",
+              "13-17",
+              "18+"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "currentVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentversion"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "latestContent": {
+            "$ref": "#/components/schemas/JourneyContent"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "title": "Nodeid",
+            "type": "string"
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishedat"
+          },
+          "requestCount": {
+            "title": "Requestcount",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/JourneyVersionInfo"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nodeId",
+          "title",
+          "language",
+          "band",
+          "difficulty",
+          "source",
+          "status",
+          "currentVersion",
+          "requestCount",
+          "publishedAt",
+          "versions",
+          "latestContent"
+        ],
+        "title": "JourneyAdminView",
+        "type": "object"
+      },
+      "JourneyContent": {
+        "additionalProperties": false,
+        "description": "Discover (hook) → Understand (cards) → Visualise → Practise (items) → Create (13+),\nthen Evaluate and Recommend, which are filled at runtime.",
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/ExplanationCard"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Cards",
+            "type": "array"
+          },
+          "createPrompt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainBackPrompt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimatedMinutes": {
+            "maximum": 20.0,
+            "minimum": 3.0,
+            "title": "Estimatedminutes",
+            "type": "integer"
+          },
+          "hook": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Hook",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "fill_blank": "#/components/schemas/FillBlankItem",
+                  "flashcard": "#/components/schemas/FlashcardItem",
+                  "matching": "#/components/schemas/MatchingItem",
+                  "mcq": "#/components/schemas/McqItem"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/McqItem"
+                },
+                {
+                  "$ref": "#/components/schemas/MatchingItem"
+                },
+                {
+                  "$ref": "#/components/schemas/FillBlankItem"
+                },
+                {
+                  "$ref": "#/components/schemas/FlashcardItem"
+                }
+              ]
+            },
+            "maxItems": 10,
+            "minItems": 4,
+            "title": "Items",
+            "type": "array"
+          },
+          "learningObjective": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Learningobjective",
+            "type": "string"
+          },
+          "recap": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Recap",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          },
+          "visuals": {
+            "items": {
+              "$ref": "#/components/schemas/Visual"
+            },
+            "maxItems": 2,
+            "title": "Visuals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "learningObjective",
+          "hook",
+          "cards",
+          "items",
+          "recap",
+          "estimatedMinutes"
+        ],
+        "title": "JourneyContent",
+        "type": "object"
+      },
+      "JourneyCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "ageBand": {
+            "enum": [
+              "5-8",
+              "9-12",
+              "13-17",
+              "18+"
+            ],
+            "title": "Ageband",
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/JourneyContent"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "title": "Nodeid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "language",
+          "ageBand",
+          "difficulty",
+          "content"
+        ],
+        "title": "JourneyCreate",
+        "type": "object"
+      },
+      "JourneyPublish": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "JourneyPublish",
+        "type": "object"
+      },
+      "JourneyRequest": {
+        "additionalProperties": false,
+        "description": "Ask for a journey by catalogue topic (`nodeId`) or by typing a topic (`topic`).",
+        "properties": {
+          "nodeId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nodeid"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "title": "JourneyRequest",
+        "type": "object"
+      },
+      "JourneySummary": {
+        "additionalProperties": false,
+        "properties": {
+          "aiLabel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ai",
+                  "ai_reviewed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ailabel"
+          },
+          "band": {
+            "enum": [
+              "5-8",
+              "9-12",
+              "13-17",
+              "18+"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedminutes"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "languageFallback": {
+            "default": false,
+            "title": "Languagefallback",
+            "type": "boolean"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "title": "Nodeid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nodeId",
+          "title",
+          "language",
+          "band",
+          "difficulty",
+          "estimatedMinutes",
+          "aiLabel"
+        ],
+        "title": "JourneySummary",
+        "type": "object"
+      },
+      "JourneyUnpublish": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "content_error",
+              "outdated",
+              "safety",
+              "duplicate",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "JourneyUnpublish",
+        "type": "object"
+      },
+      "JourneyVersionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/JourneyContent"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "JourneyVersionCreate",
+        "type": "object"
+      },
+      "JourneyVersionInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "aiMade": {
+            "title": "Aimade",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "createdAt",
+          "aiMade"
+        ],
+        "title": "JourneyVersionInfo",
+        "type": "object"
+      },
+      "JourneyView": {
+        "additionalProperties": false,
+        "properties": {
+          "aiLabel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ai",
+                  "ai_reviewed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ailabel"
+          },
+          "band": {
+            "enum": [
+              "5-8",
+              "9-12",
+              "13-17",
+              "18+"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "difficulty": {
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "estimatedMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedminutes"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "languageFallback": {
+            "default": false,
+            "title": "Languagefallback",
+            "type": "boolean"
+          },
+          "learningObjective": {
+            "title": "Learningobjective",
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "title": "Nodeid",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepView"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "nodeId",
+          "title",
+          "language",
+          "band",
+          "difficulty",
+          "estimatedMinutes",
+          "aiLabel",
+          "version",
+          "learningObjective",
+          "steps",
+          "items"
+        ],
+        "title": "JourneyView",
+        "type": "object"
+      },
+      "KeyTerm": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Definition",
+            "type": "string"
+          },
+          "term": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "definition"
+        ],
+        "title": "KeyTerm",
+        "type": "object"
+      },
+      "LabelledDiagram": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "enum": [
+              "plant",
+              "cell",
+              "water_cycle",
+              "solar_system",
+              "human_heart",
+              "circuit",
+              "food_chain",
+              "generic_boxes"
+            ],
+            "title": "Base",
+            "type": "string"
+          },
+          "caption": {
+            "maxLength": 160,
+            "title": "Caption",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Labels",
+            "type": "array"
+          },
+          "template": {
+            "const": "labelled_diagram",
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "base",
+          "labels",
+          "caption"
+        ],
+        "title": "LabelledDiagram",
         "type": "object"
       },
       "LearnerCredentialOut": {
@@ -788,6 +1837,170 @@
           "isNew"
         ],
         "title": "LoginResult",
+        "type": "object"
+      },
+      "MatchingItem": {
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "explanation": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "hints": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Hints",
+            "type": "array"
+          },
+          "instruction": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Instruction",
+            "type": "string"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/MatchingPair"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Pairs",
+            "type": "array"
+          },
+          "type": {
+            "const": "matching",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "instruction",
+          "pairs",
+          "explanation",
+          "difficulty"
+        ],
+        "title": "MatchingItem",
+        "type": "object"
+      },
+      "MatchingPair": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Left",
+            "type": "string"
+          },
+          "right": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Right",
+            "type": "string"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "title": "MatchingPair",
+        "type": "object"
+      },
+      "McqItem": {
+        "additionalProperties": false,
+        "properties": {
+          "correctIndex": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Correctindex",
+            "type": "integer"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty",
+            "type": "integer"
+          },
+          "distractorRationales": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Distractorrationales",
+            "type": "array"
+          },
+          "explanation": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "hints": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Hints",
+            "type": "array"
+          },
+          "mathCheck": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mathcheck"
+          },
+          "options": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Options",
+            "type": "array"
+          },
+          "stem": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Stem",
+            "type": "string"
+          },
+          "type": {
+            "const": "mcq",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "stem",
+          "options",
+          "correctIndex",
+          "explanation",
+          "difficulty"
+        ],
+        "title": "McqItem",
         "type": "object"
       },
       "MeOut": {
@@ -1257,6 +2470,59 @@
         "title": "NodeUpdate",
         "type": "object"
       },
+      "NumberLine": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "maxLength": 160,
+            "title": "Caption",
+            "type": "string"
+          },
+          "highlight": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 4,
+            "title": "Highlight",
+            "type": "array"
+          },
+          "marks": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 12,
+            "title": "Marks",
+            "type": "array"
+          },
+          "max": {
+            "title": "Max",
+            "type": "number"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "step": {
+            "exclusiveMinimum": 0.0,
+            "title": "Step",
+            "type": "number"
+          },
+          "template": {
+            "const": "number_line",
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "min",
+          "max",
+          "step",
+          "caption"
+        ],
+        "title": "NumberLine",
+        "type": "object"
+      },
       "OtpRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1642,6 +2908,38 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "Resolution": {
+        "additionalProperties": false,
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/JourneySummary"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "guidedMode": {
+            "default": false,
+            "title": "Guidedmode",
+            "type": "boolean"
+          },
+          "journey": {
+            "$ref": "#/components/schemas/JourneySummary"
+          },
+          "resolution": {
+            "const": "library",
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "journey",
+          "alternatives"
+        ],
+        "title": "Resolution",
+        "type": "object"
+      },
       "SelfProfileCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1674,6 +2972,183 @@
           "displayName"
         ],
         "title": "SelfProfileCreate",
+        "type": "object"
+      },
+      "SessionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "completedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          },
+          "currentItem": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentitem"
+          },
+          "currentStep": {
+            "title": "Currentstep",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "journeyAvailable": {
+            "title": "Journeyavailable",
+            "type": "boolean"
+          },
+          "journeyId": {
+            "format": "uuid",
+            "title": "Journeyid",
+            "type": "string"
+          },
+          "journeyTitle": {
+            "title": "Journeytitle",
+            "type": "string"
+          },
+          "journeyVersion": {
+            "title": "Journeyversion",
+            "type": "integer"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "title": "Lastactivityat",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "catalogue",
+              "search",
+              "recommendation",
+              "free_text",
+              "assignment",
+              "review"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "title": "Startedat",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in_progress",
+              "completed",
+              "abandoned"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "journeyId",
+          "journeyVersion",
+          "journeyTitle",
+          "origin",
+          "currentStep",
+          "currentItem",
+          "status",
+          "startedAt",
+          "lastActivityAt",
+          "completedAt",
+          "journeyAvailable"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionStart": {
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "format": "uuid",
+            "title": "Journeyid",
+            "type": "string"
+          },
+          "origin": {
+            "default": "catalogue",
+            "enum": [
+              "catalogue",
+              "search",
+              "recommendation",
+              "free_text",
+              "assignment",
+              "review"
+            ],
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "journeyId"
+        ],
+        "title": "SessionStart",
+        "type": "object"
+      },
+      "SessionUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "currentItem": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentitem"
+          },
+          "currentStep": {
+            "anyOf": [
+              {
+                "maximum": 7.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentstep"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "completed",
+                  "abandoned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "SessionUpdate",
         "type": "object"
       },
       "SignupDetails": {
@@ -1718,6 +3193,95 @@
           "termsVersion"
         ],
         "title": "SignupDetails",
+        "type": "object"
+      },
+      "StepView": {
+        "additionalProperties": false,
+        "properties": {
+          "cards": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cards"
+          },
+          "hook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hook"
+          },
+          "itemPositions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itempositions"
+          },
+          "kind": {
+            "enum": [
+              "discover",
+              "understand",
+              "visualise",
+              "practise",
+              "create",
+              "evaluate",
+              "recommend"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "recap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recap"
+          },
+          "visuals": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visuals"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "StepView",
         "type": "object"
       },
       "SubjectOut": {
@@ -1770,6 +3334,58 @@
           "required"
         ],
         "title": "TimeLimitRange",
+        "type": "object"
+      },
+      "Timeline": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "maxLength": 160,
+            "title": "Caption",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            },
+            "maxItems": 8,
+            "minItems": 2,
+            "title": "Events",
+            "type": "array"
+          },
+          "template": {
+            "const": "timeline",
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "events",
+          "caption"
+        ],
+        "title": "Timeline",
+        "type": "object"
+      },
+      "TimelineEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "maxLength": 120,
+            "title": "What",
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 40,
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "when",
+          "what"
+        ],
+        "title": "TimelineEvent",
         "type": "object"
       },
       "TopicHit": {
@@ -1914,6 +3530,60 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "Visual": {
+        "additionalProperties": false,
+        "properties": {
+          "notice": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Notice",
+            "type": "array"
+          },
+          "spec": {
+            "discriminator": {
+              "mapping": {
+                "bar_model": "#/components/schemas/BarModel",
+                "comparison_table": "#/components/schemas/ComparisonTable",
+                "flowchart": "#/components/schemas/Flowchart",
+                "labelled_diagram": "#/components/schemas/LabelledDiagram",
+                "number_line": "#/components/schemas/NumberLine",
+                "timeline": "#/components/schemas/Timeline"
+              },
+              "propertyName": "template"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NumberLine"
+              },
+              {
+                "$ref": "#/components/schemas/BarModel"
+              },
+              {
+                "$ref": "#/components/schemas/LabelledDiagram"
+              },
+              {
+                "$ref": "#/components/schemas/Flowchart"
+              },
+              {
+                "$ref": "#/components/schemas/Timeline"
+              },
+              {
+                "$ref": "#/components/schemas/ComparisonTable"
+              }
+            ],
+            "title": "Spec"
+          }
+        },
+        "required": [
+          "spec",
+          "notice"
+        ],
+        "title": "Visual",
         "type": "object"
       }
     }
@@ -2067,6 +3737,249 @@
           }
         },
         "summary": "Remove Edge",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/journeys": {
+      "post": {
+        "operationId": "create_journey_api_v1_admin_content_journeys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JourneyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Journey",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/journeys/{journey_id}": {
+      "get": {
+        "operationId": "get_journey_api_v1_admin_content_journeys__journey_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "journey_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Journey Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Journey",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/journeys/{journey_id}/publish": {
+      "post": {
+        "operationId": "publish_journey_api_v1_admin_content_journeys__journey_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "journey_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Journey Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JourneyPublish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Journey",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/journeys/{journey_id}/unpublish": {
+      "post": {
+        "operationId": "unpublish_journey_api_v1_admin_content_journeys__journey_id__unpublish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "journey_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Journey Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JourneyUnpublish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unpublish Journey",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/journeys/{journey_id}/versions": {
+      "post": {
+        "operationId": "add_journey_version_api_v1_admin_content_journeys__journey_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "journey_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Journey Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JourneyVersionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyAdminView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Journey Version",
         "tags": [
           "admin:content"
         ]
@@ -3394,6 +5307,369 @@
         "summary": "Exit Child Mode",
         "tags": [
           "identity"
+        ]
+      }
+    },
+    "/api/v1/studio/catalogue": {
+      "get": {
+        "operationId": "catalogue_api_v1_studio_catalogue_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nodeId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Nodeid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z_]{2,30}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JourneySummary"
+                  },
+                  "title": "Response Catalogue Api V1 Studio Catalogue Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Catalogue",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/api/v1/studio/journeys": {
+      "post": {
+        "operationId": "request_journey_api_v1_studio_journeys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JourneyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resolution"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Journey",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/api/v1/studio/journeys/{journey_id}": {
+      "get": {
+        "operationId": "journey_api_v1_studio_journeys__journey_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "journey_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Journey Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Journey",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/api/v1/studio/sessions": {
+      "get": {
+        "operationId": "list_sessions_api_v1_studio_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "in_progress",
+                    "completed",
+                    "abandoned"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response List Sessions Api V1 Studio Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sessions",
+        "tags": [
+          "studio"
+        ]
+      },
+      "post": {
+        "operationId": "start_session_api_v1_studio_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Session",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/api/v1/studio/sessions/{session_id}": {
+      "get": {
+        "operationId": "get_session_api_v1_studio_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session",
+        "tags": [
+          "studio"
+        ]
+      },
+      "patch": {
+        "operationId": "update_session_api_v1_studio_sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Session",
+        "tags": [
+          "studio"
         ]
       }
     }

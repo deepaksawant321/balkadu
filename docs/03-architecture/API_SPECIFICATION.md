@@ -23,6 +23,11 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 |---|---|---|---|---|
 | POST | `/api/v1/admin/content/edges` | `EdgeCreate` | 204 — | staff |
 | POST | `/api/v1/admin/content/edges/delete` | `EdgeCreate` | 204 — | staff |
+| POST | `/api/v1/admin/content/journeys` | `JourneyCreate` | 201 `JourneyAdminView` | staff |
+| GET | `/api/v1/admin/content/journeys/{journey_id}` | — | 200 `JourneyAdminView` | staff |
+| POST | `/api/v1/admin/content/journeys/{journey_id}/publish` | `JourneyPublish` | 200 `JourneyAdminView` | staff |
+| POST | `/api/v1/admin/content/journeys/{journey_id}/unpublish` | `JourneyUnpublish` | 200 `JourneyAdminView` | staff |
+| POST | `/api/v1/admin/content/journeys/{journey_id}/versions` | `JourneyVersionCreate` | 201 `JourneyAdminView` | staff |
 | POST | `/api/v1/admin/content/nodes` | `NodeCreate` | 201 `NodeDetail` | staff |
 | PATCH | `/api/v1/admin/content/nodes/{node_id}` | `NodeUpdate` | 200 `NodeDetail` | staff |
 | PUT | `/api/v1/admin/content/nodes/{node_id}/board-tags` | `BoardTag[]` | 204 — | staff |
@@ -79,13 +84,28 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 |---|---|---|---|---|
 | GET | `/api/health` | — | 200 JSON | public |
 
+### studio
+
+| Method | Path | Request | Success | Access |
+|---|---|---|---|---|
+| GET | `/api/v1/studio/catalogue` | — | 200 `JourneySummary[]` | public |
+| POST | `/api/v1/studio/journeys` | `JourneyRequest` | 200 `Resolution` | public |
+| GET | `/api/v1/studio/journeys/{journey_id}` | — | 200 `JourneyView` | public |
+| GET | `/api/v1/studio/sessions` | — | 200 `SessionOut[]` | public |
+| POST | `/api/v1/studio/sessions` | `SessionStart` | 201 `SessionOut` | public |
+| GET | `/api/v1/studio/sessions/{session_id}` | — | 200 `SessionOut` | public |
+| PATCH | `/api/v1/studio/sessions/{session_id}` | `SessionUpdate` | 200 `SessionOut` | public |
+
 ## Schemas
 
 - **AccountOut**: `id`, `locale`, `phoneMasked`, `isStaff`
 - **ActiveProfileSet**: `profileId`, `childMode`?
+- **Bar**: `label`, `parts`, `filled`
+- **BarModel**: `template`, `bars`, `caption`
 - **BoardOut**: `code`, `name`
 - **BoardTag**: `boardCode`, `classLevel`, `chapterRef`?
 - **ChildProfileCreate**: `displayName`, `birthYear`, `birthMonth`, `preferredLanguage`?, `accessMode`?, `schoolName`?, `classLevel`?, `board`?, `avatarKey`?, `interests`?, `consent`
+- **ComparisonTable**: `template`, `columns`, `rows`, `caption`
 - **ConsentGrant**: `noticeId`, `purposes`, `declaration`
 - **ConsentNoticeOut**: `id`, `version`, `language`, `purposes`
 - **ControlCaps**: `band`, `timeLimit`, `maxFollowupsPerDay`, `generationsAllowed`, `maxGenerationsPerDay`, `conversationReviewAvailable`, `blockableCategories`
@@ -95,17 +115,39 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **DeletionScheduled**: `subjectId`, `graceUntil`
 - **DeviceOut**: `id`, `createdAt`, `lastUsedAt`, `thisDevice`
 - **EdgeCreate**: `fromNode`, `toNode`, `relation`, `weight`?
+- **ExplainBackPrompt**: `type`?, `question`, `rubricKeyIdeas`, `exemplarAnswer`, `difficulty`
+- **ExplanationCard**: `heading`, `body`, `example`?, `keyTerms`?
+- **FillBlankItem**: `type`, `sentence`, `answerKind`, `accepted`, `tolerance`?, `unit`?, `mathCheck`?, `hints`?, `explanation`, `difficulty`
+- **FlashcardItem**: `type`, `front`, `back`, `difficulty`
+- **Flowchart**: `template`, `steps`, `caption`
 - **I18nText**: `en`, `hi`?, `mr`?
+- **ItemView**: `id`, `position`, `type`, `difficulty`, `prompt`, `hints`, `scored`
+- **JourneyAdminView**: `id`, `nodeId`, `title`, `language`, `band`, `difficulty`, `source`, `status`, `currentVersion`, `requestCount`, `publishedAt`, `versions`, `latestContent`
+- **JourneyContent**: `title`, `learningObjective`, `hook`, `cards`, `visuals`?, `items`, `createPrompt`?, `recap`, `estimatedMinutes`
+- **JourneyCreate**: `nodeId`, `language`, `ageBand`, `difficulty`, `content`
+- **JourneyPublish**: `version`
+- **JourneyRequest**: `nodeId`?, `topic`?
+- **JourneySummary**: `id`, `nodeId`, `title`, `language`, `band`, `difficulty`, `estimatedMinutes`, `aiLabel`, `languageFallback`?
+- **JourneyUnpublish**: `reason`
+- **JourneyVersionCreate**: `content`
+- **JourneyVersionInfo**: `version`, `createdAt`, `aiMade`
+- **JourneyView**: `id`, `nodeId`, `title`, `language`, `band`, `difficulty`, `estimatedMinutes`, `aiLabel`, `languageFallback`?, `version`, `learningObjective`, `steps`, `items`
+- **KeyTerm**: `term`, `definition`
+- **LabelledDiagram**: `template`, `base`, `labels`, `caption`
 - **LearnerCredentialOut**: `username`, `kind`
 - **LearnerCredentialSet**: `secret`, `username`?
 - **LearnerLogin**: `username`, `secret`
 - **LearnerLoginResult**: `profileId`, `mustChangePassword`
 - **LoginResult**: `account`, `isNew`
+- **MatchingItem**: `type`, `instruction`, `pairs`, `hints`?, `explanation`, `difficulty`
+- **MatchingPair**: `left`, `right`
+- **McqItem**: `type`, `stem`, `options`, `correctIndex`, `distractorRationales`?, `hints`?, `explanation`, `mathCheck`?, `difficulty`
 - **MeOut**: `kind`, `account`, `learnerProfileId`, `activeProfileId`, `childMode`
 - **NodeCreate**: `kind`, `code`?, `subjectCode`?, `title`, `description`?, `classMin`?, `classMax`?, `parentId`?, `status`?
 - **NodeDetail**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `parent`, `children`, `prerequisites`, `boardTags`
 - **NodeOut**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`
 - **NodeUpdate**: `title`?, `description`?, `classMin`?, `classMax`?, `status`?
+- **NumberLine**: `template`, `min`, `max`, `step`, `marks`?, `highlight`?, `caption`
 - **OtpRequest**: `phone`
 - **OtpRequestResult**: `status`?, `resendAfterSeconds`
 - **OtpVerify**: `phone`, `code`, `signup`?, `cancelDeletion`?
@@ -114,8 +156,16 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **PinVerify**: `pin`
 - **ProfileOut**: `id`, `kind`, `displayName`, `band`, `preferredLanguage`, `avatarKey`, `accessMode`, `status`, `schoolName`, `classLevel`, `board`, `interests`, `username`?, `controls`?, `createdAt`
 - **ProfileUpdate**: `displayName`?, `preferredLanguage`?, `avatarKey`?, `interests`?, `schoolName`?, `classLevel`?, `board`?
+- **Resolution**: `resolution`, `journey`, `alternatives`, `guidedMode`?
 - **SelfProfileCreate**: `displayName`, `preferredLanguage`?, `interests`?
+- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`
+- **SessionStart**: `journeyId`, `origin`?
+- **SessionUpdate**: `currentStep`?, `currentItem`?, `status`?
 - **SignupDetails**: `birthYear`, `birthMonth`, `locale`?, `acceptTerms`, `termsVersion`
+- **StepView**: `kind`, `hook`?, `cards`?, `visuals`?, `itemPositions`?, `recap`?
 - **SubjectOut**: `code`, `name`, `sortOrder`, `isCuriosity`
 - **TimeLimitRange**: `min`, `max`, `required`
+- **Timeline**: `template`, `events`, `caption`
+- **TimelineEvent**: `when`, `what`
 - **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `score`
+- **Visual**: `spec`, `notice`

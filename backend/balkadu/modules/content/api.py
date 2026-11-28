@@ -7,7 +7,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
-from balkadu.modules.content import service
+from balkadu.modules.content import library, service
+from balkadu.modules.content.library_schemas import (
+    JourneyAdminView,
+    JourneyCreate,
+    JourneyPublish,
+    JourneyUnpublish,
+    JourneyVersionCreate,
+)
 from balkadu.modules.content.schemas import (
     BoardOut,
     BoardTag,
@@ -104,3 +111,46 @@ async def board_tags(
 ) -> Response:
     await service.set_board_tags(session, ctx, node_id, body, request.state.request_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ----------------------------------------------------------------------------- journey library (staff)
+@admin.post(
+    "/journeys", status_code=status.HTTP_201_CREATED, response_model=JourneyAdminView, response_model_by_alias=True
+)
+async def create_journey(body: JourneyCreate, request: Request, ctx: StaffDep, session: SessionDep) -> JourneyAdminView:
+    journey = await library.create_journey(session, ctx, body, request.state.request_id)
+    return await library.admin_view(session, journey.id)
+
+
+@admin.get("/journeys/{journey_id}", response_model=JourneyAdminView, response_model_by_alias=True)
+async def get_journey(journey_id: UUID, ctx: StaffDep, session: SessionDep) -> JourneyAdminView:
+    return await library.admin_view(session, journey_id)
+
+
+@admin.post(
+    "/journeys/{journey_id}/versions",
+    status_code=status.HTTP_201_CREATED,
+    response_model=JourneyAdminView,
+    response_model_by_alias=True,
+)
+async def add_journey_version(
+    journey_id: UUID, body: JourneyVersionCreate, request: Request, ctx: StaffDep, session: SessionDep
+) -> JourneyAdminView:
+    await library.add_version(session, ctx, journey_id, body.content, request.state.request_id)
+    return await library.admin_view(session, journey_id)
+
+
+@admin.post("/journeys/{journey_id}/publish", response_model=JourneyAdminView, response_model_by_alias=True)
+async def publish_journey(
+    journey_id: UUID, body: JourneyPublish, request: Request, ctx: StaffDep, session: SessionDep
+) -> JourneyAdminView:
+    await library.publish(session, ctx, journey_id, body.version, request.state.request_id)
+    return await library.admin_view(session, journey_id)
+
+
+@admin.post("/journeys/{journey_id}/unpublish", response_model=JourneyAdminView, response_model_by_alias=True)
+async def unpublish_journey(
+    journey_id: UUID, body: JourneyUnpublish, request: Request, ctx: StaffDep, session: SessionDep
+) -> JourneyAdminView:
+    await library.unpublish(session, ctx, journey_id, body.reason, request.state.request_id)
+    return await library.admin_view(session, journey_id)

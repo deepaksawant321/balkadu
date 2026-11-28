@@ -1,7 +1,7 @@
 # BALKADU · Implementation Status
 
-**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 in progress (parent controls API, AI gateway)
-**Test result:** `uv run pytest` → **219 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
+**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 in progress (parent controls API, AI gateway, journey library and Studio, first slice)
+**Test result:** `uv run pytest` → **276 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
@@ -143,6 +143,34 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - per-profile allowances (follow-ups, generations per day) belong to the calling modules with the parent controls; the gateway enforces only the money budgets;
   - not yet called against live Vertex AI.
 
+### 7. Journey library (increment 2)
+- **Plan:** PRD §6.2 journey structure, FR-M2-12, BR-CNT-1…6; AI_ARCHITECTURE §3.3–§3.5, §5.1–§5.2.
+- **Built** (`modules/content/journey_schema.py`, `library.py`):
+  - `JourneyContent` v1: hook, 2–5 explanation cards, up to 2 template diagrams (number line, bar model, labelled diagram, flowchart, timeline, comparison table, with geometry checks), 4–10 items (MCQ, matching, fill-in, flashcard), explain-back prompt, recap; camelCase over HTTP;
+  - per-band rules (`validate_for_band`): words per card, sentence length, card and key-term counts, which item types each band gets, explain-back required for 13+ and not used under 13, no "all/none of the above", no negative stems under 13, at least 3 scored items. All problems are returned together;
+  - storage: learner-safe steps in `journey_versions.content`; items with answer keys in `content.items`; immutable versions;
+  - staff API (`/api/v1/admin/content/journeys`): create, add version, publish, unpublish, read (rebuilds the authored document). Publishing by a reviewer is the human review: source becomes `library_reviewed` and MCQ/matching/fill-in keys are marked verified by a human (explain-back stays rubric-graded, flashcards never scored). All audited;
+  - learner view: answer keys, rationales and explanations stripped; MCQ options and matching right-hand column in a stable per-(learner, item) shuffled order that scoring will reuse; `scored` flag per item (FR-M3-01); "Made with AI" / "Made with AI · reviewed" labels (FR-M2-12); English fallback marked; band must match exactly and under-13s see only reviewed content (also a database CHECK);
+  - library lookup by topic node: learner's language first, then difficulty nearest the target (2 until mastery exists, US-M2-02 AC2), then popularity; each hit counted, and an auto-validated journey requested 3 times enters human review once (BR-CNT-5).
+- **Tests:** 21 integration tests (`test_journeys.py`) plus unit tests.
+
+### 8. Studio, first slice (increment 2)
+- **Plan:** PRD FR-M2-01…03, FR-M2-13, US-M2-01 AC1/AC4, US-M2-04; AI_ARCHITECTURE §3.1–§3.2, §11.5, §14.2; D-012.
+- **Built** (`modules/studio/`, routes under `/api/v1/studio`):
+  - `POST /journeys` by `nodeId` (library lookup) or typed `topic`: 5–8 get 403 `free_text_not_allowed` (tap choices only); 9–12 search the reviewed catalogue with no AI (D-012); 13+ and adults go through `topic.classify` and the policy table (tier × safety category → allow, reviewed-only, block, safety protocol), then clarify (409 with options), too broad (422 with suggestions), library hit (200, with up to 3 alternatives and `guidedMode` for homework-copy intent) or `not_in_library` (404 with journeys from the same subject). An AI outage returns 503 instead of serving unclassified free text (FR-M2-02);
+  - safety protocol (FR-M7-05): fixed supportive text in EN/HI/MR with helplines (Tele-MANAS 14416, plus Childline 1098 for minors) and a P1 `safety.cases` row written after the request, so it survives the error response; the learner's words are not stored;
+  - `GET /catalogue` (by node or subject) and `GET /journeys/{id}` (current version, or a version the learner has a session on);
+  - sessions: `POST /sessions` starts or resumes the open session (201/200), `GET /sessions[?status=]`, `GET`/`PATCH /sessions/{id}` for step and item position, completion and abandonment; positions are checked against the pinned version; sessions keep their version when a journey is revised or unpublished (`journeyAvailable: false` → "This lesson is being improved");
+  - `family.current_learner()`: the profile a request acts for (PIN/teen login, or the account's active profile), with the consent check.
+- **Tests:** 24 integration tests (`test_studio.py`) and policy/shuffle unit tests.
+- **Outstanding (next slices):**
+  - generating a journey on a library miss: generation jobs, stage 1 and 2 prompts, validation, the answer-key verifier, SSE progress, allowance accounting and refunds (US-M2-01 AC2/AC3);
+  - activities: submitting answers, scoring with the same option order, XP and mastery (M3, M4);
+  - follow-ups and "explain another way"; blocked-category filtering once content is tagged (Q-19); time limits;
+  - topic requests from 9–12 that miss the catalogue aren't queued for review yet (needs a topic-request table);
+  - parent notification for safety cases (notifications module, playbook [L]); crisis text and helplines need review (Q-20);
+  - embedding-based library matching (after F18); matching is by fuzzy topic search for now.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
@@ -165,4 +193,4 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend (`frontend/`) hasn't started.
-5. Increment 2, in progress: parent controls API (done) → AI gateway (done, not yet run against live Vertex AI) → journey library and Studio.
+5. Increment 2, in progress: parent controls API (done) → AI gateway (done, not yet run against live Vertex AI) → journey library and Studio first slice (done) → journey generation on a library miss → activities and scoring.

@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-11-29 (Increment 2: journey library and Studio, first slice)
+- Code: `JourneyContent` v1 schema with per-band rules; staff journey authoring, versioning, publishing and unpublishing; learner journey views (keys stripped, stable option shuffle, AI labels); Studio journey requests with classification, policy table and safety protocol; catalogue; journey sessions with resume. Tests: 276 passed, 4 skipped (was 219).
+- Docs: IMPLEMENTATION_STATUS (modules 7 and 8), OPEN_QUESTIONS Q-20 (crisis text and safety SLA), SECURITY.md, backend README, regenerated API specification.
+
 ## 2026-11-29 (Increment 2: AI gateway)
 - Code: `modules/ai_gateway` with contracts, typed task registry and Jinja prompt templates (`topic.classify` v1), budget guard, cache, retries, circuit breaker, repair, `ai.calls` ledger, prompt-version pinning, FakeProvider and Gemini adapter (`google-genai`); new settings for the provider and model IDs with production guards. New dependencies: `google-genai`, `jinja2`. Tests: 219 passed, 4 skipped (was 171).
 - Docs: IMPLEMENTATION_STATUS (module 6, design changes), PROMPTS.md (where templates live), SECURITY.md, backend README, `.env.example`.

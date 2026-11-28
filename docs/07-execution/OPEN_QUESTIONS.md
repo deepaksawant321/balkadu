@@ -23,4 +23,5 @@
 | Q-16 | Which syllabus boards first: CBSE + Maharashtra SSC, or one only? | Pilot syllabus mapping effort | F + R | Phase 2 |
 | Q-17 | Will you hire or contract a native Marathi content reviewer and a subject-matter reviewer for the pilot? | Content validation quality (R04, R11) | F | Phase 5 |
 | Q-18 | What is the budget ceiling for AI spend per month during the pilot? | Sets quotas and alerts | F | Phase 4 |
+| Q-20 | Who reviews the fixed crisis-support text (EN/HI/MR), confirms the helpline numbers (Tele-MANAS 14416, Childline 1098) and sets the P1 safety-case response time (the code assumes 1 hour)? | FR-M7-05 safety protocol; wrong numbers or wording could harm a learner at risk | F + L + R | Before pilot |
 | Q-19 | Which topic categories may parents block? The API uses an assumed MVP list (`family/policy.py` `BLOCKABLE_CATEGORIES`: war and conflict, crime and law, natural disasters, human body and health, religion and mythology, politics and current affairs, scary and supernatural, money and business). | FR-M7-01 / US-M4-03; content must be tagged with the same codes | F + R | Before content tagging for the pilot catalogue |
