@@ -96,6 +96,39 @@ async def test_logout_requires_csrf_and_revokes(client: AsyncClient, sms: Captur
     assert (await client.get("/api/v1/auth/me")).status_code == 401
 
 
+async def test_unsafe_requests_must_prove_same_origin(client: AsyncClient) -> None:
+    """Review F10: login endpoints run before any CSRF cookie exists, so an unsafe request
+    with no Origin, no Sec-Fetch-Site and no Referer is rejected rather than trusted."""
+    url, body = "/api/v1/auth/otp/request", {"phone": "+919876543210"}
+    del client.headers["Origin"]
+    r = await client.post(url, json=body)
+    assert r.status_code == 403 and r.json()["code"] == "bad_origin"
+    r = await client.post(url, json=body, headers={"Sec-Fetch-Site": "cross-site"})
+    assert r.status_code == 403
+    r = await client.post(url, json=body, headers={"Sec-Fetch-Site": "same-site"})
+    assert r.status_code == 403
+    r = await client.post(url, json=body, headers={"Referer": "https://evil.example/login"})
+    assert r.status_code == 403
+    r = await client.post(url, json=body, headers={"Origin": "null"})
+    assert r.status_code == 403
+    # Any one positive same-origin signal is enough.
+    assert (await client.post(url, json=body, headers={"Sec-Fetch-Site": "same-origin"})).status_code == 202
+    r = await client.post(
+        "/api/v1/auth/otp/request",
+        json={"phone": "+919876543211"},
+        headers={"Referer": "https://localhost:3000/login?x=1"},
+    )
+    assert r.status_code == 202
+    # Origin is decisive: a forged same-origin Sec-Fetch-Site does not rescue a foreign Origin.
+    r = await client.post(url, json=body, headers={"Origin": "https://evil.example", "Sec-Fetch-Site": "same-origin"})
+    assert r.status_code == 403
+
+
+async def test_safe_requests_need_no_origin(client: AsyncClient) -> None:
+    del client.headers["Origin"]
+    assert (await client.get("/api/health")).status_code == 200
+
+
 async def test_cross_origin_writes_rejected(client: AsyncClient, sms: CaptureSmsSender) -> None:
     await login(client, sms)
     r = await client.post("/api/v1/auth/logout", headers={**csrf(client), "Origin": "https://evil.example"})

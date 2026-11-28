@@ -10,9 +10,7 @@ from balkadu.main import create_app
 from balkadu.modules.identity.sms import CaptureSmsSender
 from balkadu.platform.db import Database
 from balkadu.platform.kv import InMemoryKV
-from tests.integration.helpers import login, post, put
-
-from tests.conftest import ORIGIN  # noqa: E402
+from tests.integration.helpers import ORIGIN, login, post, put
 
 pytestmark = pytest.mark.integration
 
@@ -95,7 +93,9 @@ async def test_admin_requires_staff_role(client: AsyncClient, sms: CaptureSmsSen
 async def test_admin_api_hidden_when_disabled(settings, engine, sms: CaptureSmsSender, clean_db) -> None:  # type: ignore[no-untyped-def]
     settings.admin_api_enabled = False
     app = create_app(settings, db=Database(settings, engine=engine), kv=InMemoryKV(), sms=sms)
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://testserver", headers={"Origin": ORIGIN}) as c:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="https://testserver", headers={"Origin": ORIGIN}
+    ) as c:
         c.app = app  # type: ignore[attr-defined]
         await _make_staff(c, sms)
         r = await post(c, "/api/v1/admin/content/nodes", {"kind": "topic", "title": {"en": "Volcanoes"}})

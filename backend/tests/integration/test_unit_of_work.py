@@ -15,8 +15,7 @@ from balkadu.platform.config import Settings
 from balkadu.platform.db import Database
 from balkadu.platform.deps import SessionDep
 from balkadu.platform.kv import InMemoryKV
-
-from tests.conftest import ORIGIN  # noqa: E402
+from tests.integration.helpers import ORIGIN
 
 pytestmark = pytest.mark.integration
 
@@ -65,7 +64,9 @@ async def test_failed_commit_is_not_reported_as_success(
     settings: Settings, engine: AsyncEngine, clean_db: dict[str, str]
 ) -> None:
     app = _app(settings, FailingCommitDatabase(settings, engine=engine))
-    async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="https://t", headers={"Origin": ORIGIN}) as c:
+    async with AsyncClient(
+        transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="https://t", headers={"Origin": ORIGIN}
+    ) as c:
         r = await c.post("/api/test/write")
     assert r.status_code == 500, r.text
     assert r.json()["code"] == "internal_error"
@@ -80,7 +81,6 @@ async def test_successful_commit_is_visible_when_the_response_arrives(
         r = await c.post("/api/test/write")
     assert r.status_code == 201, r.text
     assert await _count(engine) == 1
-
 
 
 async def test_after_request_writes_survive_a_failed_request(

@@ -9,6 +9,7 @@ from httpx import AsyncClient, Response
 from balkadu.modules.identity.sms import CaptureSmsSender
 from balkadu.platform.timeutil import ist_today
 
+ORIGIN = "https://localhost:3000"  # the web app; every test client sends it (review F10)
 SIGNUP = {"birthYear": 1990, "birthMonth": 5, "locale": "en", "acceptTerms": True, "termsVersion": "2026-11"}
 
 

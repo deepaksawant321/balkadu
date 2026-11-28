@@ -12,7 +12,6 @@ from balkadu.platform.ages import age_band_for, age_years, is_adult
 from balkadu.platform.config import Settings
 from balkadu.platform.kv import InMemoryKV
 from balkadu.platform.logging import redact
-from balkadu.platform.timeutil import add_years
 from balkadu.platform.security import (
     constant_time_equal,
     hash_secret,
@@ -21,6 +20,7 @@ from balkadu.platform.security import (
     pseudonymous_ref,
     verify_secret,
 )
+from balkadu.platform.timeutil import add_years
 
 
 class TestAges:

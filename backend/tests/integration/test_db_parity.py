@@ -7,6 +7,7 @@ from datetime import date
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from balkadu.platform.ages import age_band_for
 
@@ -31,3 +32,12 @@ async def test_uuid_v7_is_time_ordered(client: AsyncClient) -> None:
     assert len(set(ids)) == 50
     prefixes = [str(u)[:13] for u in ids]  # 48-bit millisecond timestamp
     assert prefixes == sorted(prefixes)
+
+
+async def test_policy_values_are_not_duplicated_in_config(engine: AsyncEngine) -> None:
+    """Review F11: per-band defaults, caps and quotas live only in family/policy.py."""
+    async with engine.connect() as conn:
+        rows = await conn.execute(
+            text("SELECT key FROM platform.config WHERE key LIKE 'quota.%' OR key LIKE 'time.default_minutes.%'")
+        )
+        assert rows.scalars().all() == []

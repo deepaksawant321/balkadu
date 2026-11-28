@@ -8,6 +8,7 @@ from balkadu.modules.family.policy import (
     BAND_CAPS,
     DEFAULT_CONTROLS,
     ai_free_text_allowed,
+    validate_controls,
     validate_secret_for_kind,
 )
 from balkadu.modules.identity.service import InvalidPhone, OtpService, OtpUnavailable, mask_phone, normalise_phone
@@ -118,6 +119,46 @@ class TestPolicy:
         assert ai_free_text_allowed("13-17") and ai_free_text_allowed("18+")
         assert d.ai_followups_per_day <= cap.max_followups_per_day
         assert d.generations_per_day <= cap.max_generations_per_day
+
+    @pytest.mark.parametrize("band", ["5-8", "9-12", "13-17"])
+    def test_every_default_passes_its_own_caps(self, band: str) -> None:
+        """Review F11: defaults and caps live in one module and must agree."""
+        d = DEFAULT_CONTROLS[band]
+        assert (
+            validate_controls(
+                band,
+                daily_time_limit_min=d.daily_time_limit_min,
+                ai_followups_per_day=d.ai_followups_per_day,
+                generations_enabled=d.generations_enabled,
+                generations_per_day=d.generations_per_day,
+            )
+            is None
+        )
+
+    @pytest.mark.parametrize(
+        ("band", "change", "problem"),
+        [
+            ("9-12", {"ai_followups_per_day": 1}, "followups_over_cap"),
+            ("9-12", {"generations_enabled": True}, "generations_not_allowed"),
+            ("5-8", {"daily_time_limit_min": None}, "time_limit_required"),
+            ("5-8", {"daily_time_limit_min": 120}, "time_limit_out_of_range"),
+            ("9-12", {"daily_time_limit_min": 10}, "time_limit_out_of_range"),
+            ("13-17", {"ai_followups_per_day": 16}, "followups_over_cap"),
+            ("13-17", {"generations_per_day": 6}, "generations_over_cap"),
+            ("13-17", {"ai_followups_per_day": -1}, "followups_over_cap"),
+            ("13-17", {"daily_time_limit_min": None}, None),
+            ("13-17", {"ai_followups_per_day": 15, "generations_per_day": 5}, None),
+        ],
+    )
+    def test_caps_enforced(self, band: str, change: dict, problem: str | None) -> None:
+        d = DEFAULT_CONTROLS[band]
+        values = {
+            "daily_time_limit_min": d.daily_time_limit_min,
+            "ai_followups_per_day": d.ai_followups_per_day,
+            "generations_enabled": d.generations_enabled,
+            "generations_per_day": d.generations_per_day,
+        } | change
+        assert validate_controls(band, **values) == problem
 
 
 async def test_global_daily_sms_budget_stops_sending() -> None:

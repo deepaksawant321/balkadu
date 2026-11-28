@@ -1,4 +1,8 @@
-"""Band rules for profiles (PRD §4.1, FR-M1-10). Pure functions."""
+"""Band rules for profiles (PRD §4.1, FR-M1-10). Pure functions.
+
+This module is the ONLY source of per-band defaults, caps and quotas (review F11). They
+used to be seeded in platform.config as well; migration 0013 removed those rows so the two
+copies can't drift apart. Change a value here, in version control, with its test."""
 
 from __future__ import annotations
 
@@ -34,18 +38,56 @@ DEFAULT_CONTROLS: dict[str, ControlDefaults] = {
 
 @dataclass(frozen=True)
 class BandCaps:
-    """Upper limits a parent may set (BR-AI-1). The controls endpoint (FR-M7-01) must clamp to these."""
+    """What a parent may set for a child in this band (BR-AI-1, PRD §4.1).
+    `validate_controls` enforces these; the controls endpoint (FR-M7-01) must call it."""
 
     max_followups_per_day: int
     generations_allowed: bool
     max_generations_per_day: int
+    min_time_limit_min: int
+    max_time_limit_min: int
+    time_limit_required: bool  # False: "no daily limit" (None) is allowed
 
 
 BAND_CAPS: dict[str, BandCaps] = {
-    "5-8": BandCaps(0, False, 0),
-    "9-12": BandCaps(0, False, 0),
-    "13-17": BandCaps(15, True, 5),
+    "5-8": BandCaps(0, False, 0, 10, 90, True),
+    "9-12": BandCaps(0, False, 0, 15, 180, True),
+    # 10–240 is the database's own range for daily_time_limit_min.
+    "13-17": BandCaps(15, True, 5, 10, 240, False),
 }
+
+
+@dataclass(frozen=True)
+class AdultQuotas:
+    followups_per_day_free: int
+    generations_per_day: int
+
+
+ADULT_QUOTAS = AdultQuotas(followups_per_day_free=5, generations_per_day=3)
+
+
+def validate_controls(
+    band: str,
+    *,
+    daily_time_limit_min: int | None,
+    ai_followups_per_day: int,
+    generations_enabled: bool,
+    generations_per_day: int,
+) -> str | None:
+    """Return an error code if these controls break the band's caps, else None."""
+    caps = BAND_CAPS[band]
+    if daily_time_limit_min is None:
+        if caps.time_limit_required:
+            return "time_limit_required"
+    elif not caps.min_time_limit_min <= daily_time_limit_min <= caps.max_time_limit_min:
+        return "time_limit_out_of_range"
+    if not 0 <= ai_followups_per_day <= caps.max_followups_per_day:
+        return "followups_over_cap"
+    if generations_enabled and not caps.generations_allowed:
+        return "generations_not_allowed"
+    if not 0 <= generations_per_day <= caps.max_generations_per_day:
+        return "generations_over_cap"
+    return None
 
 
 def ai_free_text_allowed(band: str) -> bool:

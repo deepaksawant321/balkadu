@@ -27,12 +27,12 @@ from balkadu.platform.config import Settings
 from balkadu.platform.db import Database
 from balkadu.platform.kv import InMemoryKV
 from balkadu.platform.migrate import apply_all
+from tests.integration.helpers import ORIGIN
 
 if sys.platform == "win32":
     # psycopg's async driver cannot use the Proactor loop.
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())  # type: ignore[attr-defined]
 
-ORIGIN = "https://localhost:3000"
 
 _TRUNCATE = """
 TRUNCATE identity.accounts, identity.sessions, identity.enrolled_devices, identity.parent_pins, identity.staff_roles,
