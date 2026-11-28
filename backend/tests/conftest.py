@@ -102,7 +102,9 @@ def settings(pg_dsn: str) -> Settings:
         otp_max_requests_per_hour=50,
         admin_api_enabled=True,
         allowed_origins=[ORIGIN],
-        secret_key="test-secret-key-0123456789-abcdefghijklmnop",  # type: ignore[arg-type]
+        otp_pepper="test-otp-pepper-0123456789-abcdefghijklmnop",  # type: ignore[arg-type]
+        hash_key="test-hash-key-0123456789-abcdefghijklmnopqr",  # type: ignore[arg-type]
+        ref_keys={1: "test-ref-key-v1-0123456789-abcdefghijklmn"},  # type: ignore[dict-item]
     )
 
 

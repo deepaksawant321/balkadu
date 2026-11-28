@@ -21,8 +21,20 @@ class Settings(BaseSettings):
     redis_url: str | None = None  # None → in-process store (development/test only)
 
     # --- secrets -------------------------------------------------------------------
-    # HMAC key for OTP hashes and pseudonymous references. Must be ≥ 32 chars.
-    secret_key: SecretStr = SecretStr("dev-only-secret-key-change-me-0123456789")
+    # One key per purpose (review F9), each ≥ 32 characters, from Secret Manager in production.
+    # A leak of one does not expose the others, and each can be rotated on its own schedule.
+    # OTP code and phone-number hashing. Rotating it only invalidates codes in flight.
+    otp_pepper: SecretStr = SecretStr("dev-only-otp-pepper-change-me-0123456789")
+    # IP and user-agent hashing (sessions, consent evidence, rate-limit keys).
+    hash_key: SecretStr = SecretStr("dev-only-hash-key-change-me-0123456789ab")
+    # Pseudonymous references kept after erasure (consent evidence, safety cases). Versioned:
+    # every reference stores the version that made it, so a new key can be introduced
+    # (BALKADU_REF_KEYS='{"1": "...", "2": "..."}', BALKADU_REF_KEY_VERSION=2) while old
+    # evidence stays linkable with the old key. Never delete a version still referenced.
+    ref_keys: dict[int, SecretStr] = Field(
+        default_factory=lambda: {1: SecretStr("dev-only-ref-key-v1-change-me-0123456789")}
+    )
+    ref_key_version: int = Field(default=1, ge=1)
 
     # --- sessions & cookies ---------------------------------------------------------
     session_cookie_name: str = "__Host-bk_session"
@@ -77,10 +89,26 @@ class Settings(BaseSettings):
     # --- features -------------------------------------------------------------------
     admin_api_enabled: bool = False  # staff API stays off until staff MFA/IAP exists
 
+    def ref_key(self, version: int | None = None) -> tuple[int, str]:
+        """(version, key) for pseudonymous references: the current key by default."""
+        v = self.ref_key_version if version is None else version
+        return v, self.ref_keys[v].get_secret_value()
+
+    def _secrets(self) -> dict[str, str]:
+        named = {"BALKADU_OTP_PEPPER": self.otp_pepper, "BALKADU_HASH_KEY": self.hash_key}
+        named |= {f"BALKADU_REF_KEYS[{v}]": k for v, k in self.ref_keys.items()}
+        return {name: key.get_secret_value() for name, key in named.items()}
+
     @model_validator(mode="after")
     def _production_guards(self) -> Settings:
-        if len(self.secret_key.get_secret_value()) < 32:
-            raise ValueError("BALKADU_SECRET_KEY must be at least 32 characters")
+        secrets = self._secrets()
+        for name, value in secrets.items():
+            if len(value) < 32:
+                raise ValueError(f"{name} must be at least 32 characters")
+        if len(set(secrets.values())) != len(secrets):
+            raise ValueError("BALKADU_OTP_PEPPER, BALKADU_HASH_KEY and each BALKADU_REF_KEYS entry must all differ")
+        if self.ref_key_version not in self.ref_keys:
+            raise ValueError(f"BALKADU_REF_KEY_VERSION {self.ref_key_version} has no key in BALKADU_REF_KEYS")
         if self.env == "production":
             problems = []
             if self.redis_url is None:
@@ -94,8 +122,9 @@ class Settings(BaseSettings):
                     "BALKADU_TRUSTED_PROXY_HOPS must be set in production (2 behind the Google Cloud load balancer); "
                     "otherwise every visitor shares the load balancer's IP for rate limiting"
                 )
-            if self.secret_key.get_secret_value().startswith("dev-only"):
-                problems.append("BALKADU_SECRET_KEY must be set in production")
+            unset = [name for name, value in secrets.items() if value.startswith("dev-only")]
+            if unset:
+                problems.append(f"{', '.join(unset)} must be set in production")
             if problems:
                 raise ValueError("; ".join(problems))
         return self

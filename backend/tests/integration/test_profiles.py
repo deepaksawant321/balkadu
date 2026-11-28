@@ -38,6 +38,25 @@ async def _parent_with_child(client: AsyncClient, sms: CaptureSmsSender, notice_
 
 
 # ---------------------------------------------------------------- creation & consent
+async def test_consent_refs_use_the_versioned_reference_key(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str
+) -> None:
+    """Review F9: references are made with the reference key (not the OTP or hashing key)
+    and record which key version made them."""
+    from uuid import UUID
+
+    from balkadu.platform.security import pseudonymous_ref
+
+    child = await _parent_with_child(client, sms, notice_id)
+    version, key = client.app.state.settings.ref_key()  # type: ignore[attr-defined]
+    stored = await _scalar(
+        client, "SELECT ref_key_version FROM family.consent_records WHERE profile_id = :p", p=child["id"]
+    )
+    ref = await _scalar(client, "SELECT subject_ref FROM family.consent_records WHERE profile_id = :p", p=child["id"])
+    assert stored == version == 1
+    assert bytes(ref) == pseudonymous_ref(key, "profile", UUID(child["id"]))
+
+
 async def test_child_created_on_leap_day(
     client: AsyncClient, sms: CaptureSmsSender, notice_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

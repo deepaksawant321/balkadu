@@ -301,14 +301,16 @@ async def create_child_profile(
         )
     )
 
-    key = settings.secret_key.get_secret_value()
+    ref_version, ref_key = settings.ref_key()
+    key = settings.hash_key.get_secret_value()
     if result.verified:
         session.add(
             ConsentRecord(
                 profile_id=profile.id,
-                subject_ref=pseudonymous_ref(key, "profile", profile.id),
+                subject_ref=pseudonymous_ref(ref_key, "profile", profile.id),
                 parent_account_id=account.id,
-                parent_ref=pseudonymous_ref(key, "account", account.id),
+                parent_ref=pseudonymous_ref(ref_key, "account", account.id),
+                ref_key_version=ref_version,
                 notice_id=notice.id,
                 purposes=sorted(purposes),
                 method=result.method,

@@ -123,7 +123,26 @@ class TestInMemoryKV:
 class TestConfig:
     def test_short_secret_rejected(self) -> None:
         with pytest.raises(ValidationError):
-            Settings(secret_key="short")  # type: ignore[arg-type]
+            Settings(otp_pepper="short")  # type: ignore[arg-type]
+
+    def test_one_key_per_purpose(self) -> None:  # review F9
+        same = "x" * 40
+        with pytest.raises(ValidationError, match="must all differ"):
+            Settings(otp_pepper=same, hash_key=same)  # type: ignore[arg-type]
+
+    def test_current_ref_key_version_must_exist(self) -> None:
+        with pytest.raises(ValidationError, match="no key"):
+            Settings(ref_key_version=2)
+
+    def test_ref_keys_are_versioned(self) -> None:
+        s = Settings(ref_keys={1: "a" * 40, 2: "b" * 40}, ref_key_version=2)  # type: ignore[dict-item]
+        assert s.ref_key() == (2, "b" * 40)
+        assert s.ref_key(1) == (1, "a" * 40)
+
+    def test_ref_keys_from_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("BALKADU_REF_KEYS", '{"1": "' + "a" * 40 + '", "3": "' + "c" * 40 + '"}')
+        monkeypatch.setenv("BALKADU_REF_KEY_VERSION", "3")
+        assert Settings().ref_key() == (3, "c" * 40)
 
     def test_production_guards(self) -> None:
         with pytest.raises(ValidationError) as exc:
@@ -131,6 +150,7 @@ class TestConfig:
         msg = str(exc.value)
         assert "REDIS_URL" in msg and "SMS provider" in msg and "consent method" in msg
         assert "TRUSTED_PROXY_HOPS" in msg
+        assert "BALKADU_OTP_PEPPER" in msg and "BALKADU_HASH_KEY" in msg and "BALKADU_REF_KEYS[1]" in msg
 
     def test_development_defaults_ok(self) -> None:
         assert Settings(env="development").admin_api_enabled is False

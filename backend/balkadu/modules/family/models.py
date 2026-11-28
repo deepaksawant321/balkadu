@@ -71,6 +71,7 @@ class ConsentRecord(Base):
     subject_ref: Mapped[bytes] = mapped_column(LargeBinary)
     parent_account_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
     parent_ref: Mapped[bytes] = mapped_column(LargeBinary)
+    ref_key_version: Mapped[int] = mapped_column(SmallInteger)
     notice_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True))
     purposes: Mapped[list[str]] = mapped_column(ARRAY(Text))
     scope_ref: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))

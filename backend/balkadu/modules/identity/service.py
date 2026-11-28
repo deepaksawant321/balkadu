@@ -96,7 +96,8 @@ class OtpService:
         self.s = settings
         self.kv = kv
         self.sms = sms
-        self._key = settings.secret_key.get_secret_value()
+        self._key = settings.otp_pepper.get_secret_value()
+        self._hash_key = settings.hash_key.get_secret_value()
 
     def _pk(self, phone: str) -> str:
         return hmac_hex(self._key, f"phone:{phone}")
@@ -122,7 +123,7 @@ class OtpService:
                 code="otp_rate_limited",
                 extra={"retryAfter": await self.kv.ttl(f"otp:rate:{pk}")},
             )
-        ip_key = f"otp:ip:{hmac_hex(self._key, f'ip:{ip}')}"
+        ip_key = f"otp:ip:{hmac_hex(self._hash_key, f'ip:{ip}')}"
         if await self.kv.incr(ip_key, 3600) > self.s.otp_max_requests_per_ip_per_hour:
             raise TooManyRequests(
                 "Too many codes requested. Try again later.",
@@ -288,7 +289,7 @@ async def create_session(
 ) -> IssuedSession:
     days = settings.session_ttl_days_adult if account_id else settings.session_ttl_days_teen
     token = new_session_token()
-    key = settings.secret_key.get_secret_value()
+    key = settings.hash_key.get_secret_value()
     session.add(
         Session(
             token_sha256=sha256(token),
@@ -586,7 +587,7 @@ async def learner_login(
     4. the per-credential lockout, recorded in the audit log for the parent.
     Teen passwords always contain a non-digit (policy), so digits-only means the PIN path,
     and no username lookup is needed to decide whether a device is required."""
-    key = settings.secret_key.get_secret_value()
+    key = settings.hash_key.get_secret_value()
     bad = AppError("Username or PIN/password is incorrect.", code="login_failed", status=401)
     ip_key = f"login:ipfail:{hmac_hex(key, f'ip:{attempt.ip}')}"
     if int(await kv.get(ip_key) or 0) >= settings.learner_login_max_failures_per_ip:

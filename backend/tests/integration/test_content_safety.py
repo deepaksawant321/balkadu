@@ -125,9 +125,8 @@ async def test_nightly_job_runs_the_sampling(engine: AsyncEngine, clean_content:
             )
 
 
-async def test_9_12_quota_config_is_zero(engine: AsyncEngine, clean_db: dict[str, str]) -> None:
-    for key in ("quota.followups.9-12.default", "quota.followups.9-12.max", "quota.generations.9-12"):
-        assert await _scalar(engine, "SELECT value #>> '{}' FROM platform.config WHERE key = :k", k=key) == "0"
+# 9-12 quotas being zero is checked in tests/unit (TestPolicy): since review F11 they live only
+# in family/policy.py, and test_db_parity checks the old platform.config copies are gone.
 
 
 @pytest.mark.needs_real_postgres
