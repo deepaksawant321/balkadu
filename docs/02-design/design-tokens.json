@@ -1,0 +1,104 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "$description": "BALKADU design tokens v0.1 (Phase 3). Source of truth for CSS variables (--bk-*) and the Tailwind theme. Names are stable; values may be tuned.",
+  "color": {
+    "brand": {
+      "ink":         { "$value": "#1F2A6B", "$description": "Primary brand indigo. Buttons, links, active nav, journey ring. 11.9:1 on white." },
+      "ink-strong":  { "$value": "#141A47", "$description": "Hover/pressed ink, dark hero bands." },
+      "ink-soft":    { "$value": "#E8EAF7", "$description": "Ink tint for selected rows, chips." },
+      "marigold":    { "$value": "#F4A623", "$description": "Signature accent. Fills, highlights, XP. Never as text on light surfaces." },
+      "marigold-text": { "$value": "#8F5400", "$description": "Marigold for text/icons on light surfaces (5.6:1 on white)." },
+      "marigold-soft": { "$value": "#FFF1D6", "$description": "Marigold tint backgrounds." }
+    },
+    "neutral": {
+      "paper":     { "$value": "#FAF8F4", "$description": "App background (warm off-white)." },
+      "surface":   { "$value": "#FFFFFF", "$description": "Cards, sheets." },
+      "surface-2": { "$value": "#F3F0EA", "$description": "Sunken areas, inputs, secondary cards." },
+      "line":      { "$value": "#E4DFD5", "$description": "Dividers, card borders." },
+      "line-strong": { "$value": "#C9C2B4", "$description": "Input borders (3:1 on surface)." },
+      "text":      { "$value": "#1A1D2E", "$description": "Primary text (16.1:1 on paper)." },
+      "text-muted": { "$value": "#565B70", "$description": "Secondary text (6.6:1 on paper)." },
+      "text-faint": { "$value": "#64687C", "$description": "Captions, meta (≈5.2:1 on paper). Lightest colour allowed for any text." }
+    },
+    "feedback": {
+      "success":      { "$value": "#1C7C54", "$description": "Correct, mastered (5.2:1 on white)." },
+      "success-soft": { "$value": "#E2F3EA" },
+      "danger":       { "$value": "#B4323A", "$description": "Errors, destructive (6.0:1 on white). Not used for wrong answers to children (see 'retry')." },
+      "danger-soft":  { "$value": "#FBE7E8" },
+      "retry":        { "$value": "#9A5B00", "$description": "Gentle 'try again' state for learners (5.1:1 on white)." },
+      "retry-soft":   { "$value": "#FFF1D6" },
+      "info":         { "$value": "#2366B0", "$description": "Info, practising state (5.9:1 on white)." },
+      "info-soft":    { "$value": "#E3EEFA" }
+    },
+    "mastery": {
+      "not-started": { "$value": "#C9C2B4", "$description": "Outline only; paired with a dashed ring." },
+      "learning":    { "$value": "#F4A623", "$description": "Marigold fill + 'Learning' label." },
+      "practising":  { "$value": "#2366B0", "$description": "Blue fill + 'Practising' label." },
+      "mastered":    { "$value": "#1C7C54", "$description": "Leaf fill + check icon + 'Mastered' label." },
+      "fading":      { "$value": "#8A8FA3", "$description": "Grey fill + clock icon + 'Review' label." }
+    },
+    "dark": {
+      "paper":      { "$value": "#0F1226" },
+      "surface":    { "$value": "#171B36" },
+      "surface-2":  { "$value": "#1F2445" },
+      "line":       { "$value": "#2E3460" },
+      "text":       { "$value": "#EEF0FA" },
+      "text-muted": { "$value": "#B2B7D3" },
+      "ink":        { "$value": "#A9B4FF", "$description": "Ink used as accent on dark." },
+      "marigold":   { "$value": "#F6B740" },
+      "success":    { "$value": "#4CC48E" },
+      "danger":     { "$value": "#FF8A8F" },
+      "info":       { "$value": "#7DB4F2" }
+    }
+  },
+  "font": {
+    "family": {
+      "display": { "$value": "'Anek Latin', 'Anek Devanagari', system-ui, sans-serif", "$description": "Headings for Studio/Focus skins. Devanagari via Anek Devanagari (same design family)." },
+      "body":    { "$value": "'Mukta', 'Noto Sans Devanagari', system-ui, sans-serif", "$description": "Body/UI text in EN, HI, MR." },
+      "playful": { "$value": "'Baloo 2', 'Mukta', system-ui, sans-serif", "$description": "Headings for Sprout (5–8) and Explorer (9–12) skins. Covers Devanagari." },
+      "mono":    { "$value": "'JetBrains Mono', ui-monospace, monospace", "$description": "Code activities (P2)." }
+    },
+    "weight": { "regular": { "$value": 400 }, "medium": { "$value": 500 }, "semibold": { "$value": 600 }, "bold": { "$value": 700 }, "extrabold": { "$value": 800 } },
+    "scale": {
+      "$description": "size/line-height in px for the Studio skin. Devanagari text uses line-height × 1.15 (lang='hi'|'mr'). Sprout multiplies sizes by 1.25, Explorer by 1.125.",
+      "display": { "$value": "56/60" },
+      "h1": { "$value": "40/48" },
+      "h2": { "$value": "30/38" },
+      "h3": { "$value": "22/30" },
+      "h4": { "$value": "18/26" },
+      "body-lg": { "$value": "18/28" },
+      "body": { "$value": "16/26" },
+      "small": { "$value": "14/22" },
+      "caption": { "$value": "12/18", "$description": "Minimum text size anywhere. Not used for Sprout." }
+    }
+  },
+  "space": { "0": "0", "1": "4px", "2": "8px", "3": "12px", "4": "16px", "5": "20px", "6": "24px", "8": "32px", "10": "40px", "12": "48px", "16": "64px", "24": "96px" },
+  "radius": {
+    "xs": "6px", "sm": "10px", "md": "14px", "lg": "20px", "xl": "28px", "pill": "999px",
+    "$skins": { "studio": "md", "focus": "md", "explorer": "lg", "sprout": "xl" }
+  },
+  "shadow": {
+    "1": { "$value": "0 1px 2px rgba(20,26,71,.06), 0 1px 1px rgba(20,26,71,.04)" },
+    "2": { "$value": "0 4px 12px rgba(20,26,71,.08), 0 1px 3px rgba(20,26,71,.06)" },
+    "3": { "$value": "0 16px 40px rgba(20,26,71,.12), 0 4px 12px rgba(20,26,71,.06)" }
+  },
+  "motion": {
+    "duration": { "fast": "150ms", "base": "250ms", "slow": "400ms", "celebrate": "900ms" },
+    "easing": { "standard": "cubic-bezier(.2,.0,0,1)", "enter": "cubic-bezier(0,0,0,1)", "exit": "cubic-bezier(.3,0,1,1)", "spring": "cubic-bezier(.34,1.56,.64,1)" },
+    "$description": "All motion respects prefers-reduced-motion: celebrations become a static badge + text."
+  },
+  "breakpoint": { "xs": "0", "sm": "480px", "md": "768px", "lg": "1024px", "xl": "1280px", "2xl": "1536px" },
+  "layout": {
+    "container-max": "1200px",
+    "grid": {
+      "phone":   { "columns": 4,  "margin": "16px", "gutter": "16px" },
+      "tablet":  { "columns": 8,  "margin": "24px", "gutter": "24px" },
+      "desktop": { "columns": 12, "margin": "32px", "gutter": "24px" }
+    },
+    "touch-target": { "min": "44px", "sprout": "56px" },
+    "nav-rail-width": "88px",
+    "top-bar-height": "64px",
+    "bottom-nav-height": "64px"
+  },
+  "z": { "base": 0, "sticky": 10, "drawer": 30, "modal": 40, "toast": 50, "celebration": 60 }
+}

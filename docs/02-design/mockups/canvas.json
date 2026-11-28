@@ -1,0 +1,33 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-28T18:30:00Z" },
+  "title": "BALKADU Web App Design",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 2100, "title": "Design system · tokens, type, colour, components", "expand": "fill" },
+    "Landing.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 3000, "title": "Landing page", "expand": "fill" },
+    "AgeSkins.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 1100, "title": "Age skins · one brand, four experiences", "expand": "fill" },
+    "LearnerHome.dc.html": { "x": 0, "y": 3400, "w": 1440, "h": 1100, "title": "Learner dashboard (Explorer, 9–12)", "expand": "fill" },
+    "Studio.dc.html": { "x": 1520, "y": 3400, "w": 1440, "h": 1000, "title": "AI Learning Studio · journey", "expand": "fill" },
+    "Activity.dc.html": { "x": 3040, "y": 3400, "w": 1440, "h": 1000, "title": "Activities · MCQ, matching, explain-it-back", "expand": "fill", "is_interactive": true },
+    "Rewards.dc.html": { "x": 4560, "y": 3400, "w": 1440, "h": 1100, "title": "Rewards & progress", "expand": "fill" },
+    "Parent.dc.html": { "x": 0, "y": 4900, "w": 1440, "h": 1100, "title": "Parent dashboard", "expand": "fill" },
+    "School.dc.html": { "x": 1520, "y": 4900, "w": 1440, "h": 1100, "title": "School dashboard (Phase 2)", "expand": "fill" },
+    "Mobile.dc.html": { "x": 0, "y": 6400, "w": 1910, "h": 1000, "title": "Mobile layouts · 390 px" },
+    "Tablet.dc.html": { "x": 1990, "y": 6400, "w": 1200, "h": 900, "title": "Tablet layout · Studio at 1024 px" }
+  },
+  "order": [
+    "Main.dc.html", "Landing.dc.html", "AgeSkins.dc.html",
+    "LearnerHome.dc.html", "Studio.dc.html", "Activity.dc.html", "Rewards.dc.html",
+    "Parent.dc.html", "School.dc.html",
+    "Mobile.dc.html", "Tablet.dc.html"
+  ],
+  "notes": {
+    "t-foundations": { "x": 0, "y": -300, "text": "Foundations · design system, landing, age skins", "kind": "title1", "maxW": 4480 },
+    "t-learner": { "x": 0, "y": 3100, "text": "Learner app · desktop", "kind": "title1", "maxW": 6000 },
+    "t-parent": { "x": 0, "y": 4600, "text": "Parents & schools", "kind": "title1", "maxW": 2960 },
+    "t-responsive": { "x": 0, "y": 6100, "text": "Responsive · mobile & tablet", "kind": "title1", "maxW": 3190 }
+  },
+  "designSystems": []
+}

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learner home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@600;700;800&amp;family=Mukta:wght@400;500;600;700&amp;family=Baloo+2:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAF8F4;color:#1A1D2E;font-family:'Mukta',system-ui,sans-serif}
+a{color:#1F2A6B}a:hover{color:#141A47}
+.lh-shell{display:flex;min-height:100vh}
+.lh-rail{width:88px;flex:0 0 88px;background:#FFFFFF;border-right:1px solid #E4DFD5;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0}
+.lh-body{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:24px}
+.lh-recs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lh-search{display:flex}
+.lh-bottom{display:none}
+@media (max-width:1023px){.lh-body{grid-template-columns:1fr}.lh-recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.lh-rail{display:none}.lh-search{display:none}.lh-recs{grid-template-columns:1fr}.lh-bottom{display:flex}}
+</style>
+</helmet>
+<div class="lh-shell">
+  <nav class="lh-rail" aria-label="Primary">
+    <svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true" style="margin-bottom:18px"><g fill="none" stroke-width="12" stroke-linecap="round"><circle cx="50" cy="50" r="38" stroke="#F4A623" stroke-dasharray="31 208" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#1F2A6B" stroke-dasharray="207 239" transform="rotate(-38.6 50 50)"></circle></g></svg>
+    <a href="#" aria-current="page" style="width:72px;padding:10px 0;border-radius:16px;background:#E8EAF7;color:#1F2A6B;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="#1F2A6B" stroke-width="1.75" stroke-linejoin="round"></path></svg>Home</a>
+    <a href="#" style="width:72px;padding:10px 0;border-radius:16px;color:#565B70;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" fill="none" stroke="#565B70" stroke-width="1.75"></path></svg>Learn</a>
+    <a href="#" style="width:72px;padding:10px 0;border-radius:16px;color:#565B70;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5" fill="none" stroke="#565B70" stroke-width="1.75"></circle><circle cx="12" cy="8" r="2.5" fill="none" stroke="#565B70" stroke-width="1.75"></circle><circle cx="18" cy="16" r="2.5" fill="none" stroke="#565B70" stroke-width="1.75"></circle><path d="M7.5 16l3-6M14 9.5l3 4.5" stroke="#565B70" stroke-width="1.75"></path></svg>Skills</a>
+    <a href="#" style="position:relative;width:72px;padding:10px 0;border-radius:16px;color:#565B70;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5" fill="none" stroke="#565B70" stroke-width="1.75"></circle><path d="M9 13.5L7.5 21l4.5-2.5 4.5 2.5-1.5-7.5" fill="none" stroke="#565B70" stroke-width="1.75" stroke-linejoin="round"></path></svg>Rewards<span style="position:absolute;top:8px;right:20px;width:9px;height:9px;border-radius:50%;background:#F4A623"></span></a>
+  </nav>
+
+  <div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column">
+    <header style="height:64px;border-bottom:1px solid #E4DFD5;background:#FAF8F4;display:flex;align-items:center;gap:16px;padding:0 24px">
+      <label class="lh-search" style="flex:1 1 auto;max-width:560px;align-items:center;gap:10px;background:#FFFFFF;border:1.5px solid #E4DFD5;border-radius:20px;padding:0 14px;min-height:44px">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="#565B70" stroke-width="1.75"></circle><path d="M16 16l4 4" stroke="#565B70" stroke-width="1.75" stroke-linecap="round"></path></svg>
+        <span style="position:absolute;width:1px;height:1px;overflow:hidden">Learn anything</span>
+        <input type="text" placeholder="Learn anything… e.g. why do we have seasons?" style="flex:1;border:0;outline:0;background:transparent;font:400 16px 'Mukta',sans-serif;min-height:40px">
+      </label>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:12px">
+        <span style="display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#F3F0EA;font-size:14px">
+          <span style="display:flex;gap:3px"><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#C9C2B4"></span></span>4 questions left
+        </span>
+        <button type="button" aria-label="Switch profile: Aarav" style="width:44px;height:44px;border-radius:50%;border:2px solid #F4A623;background:#E8EAF7;color:#1F2A6B;font:700 17px 'Baloo 2',sans-serif">A</button>
+      </div>
+    </header>
+
+    <main style="padding:28px 24px 96px;max-width:1240px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <h1 style="margin:0;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:36px;line-height:1.1">Good evening, Aarav</h1>
+          <span style="color:#565B70;font-size:17px">2 of 3 journeys done this week. One more reaches your goal.</span>
+        </div>
+      </div>
+
+      <div class="lh-body">
+        <div style="display:flex;flex-direction:column;gap:24px;min-width:0">
+          <a href="#" style="text-decoration:none;color:#FFFFFF;background:#1F2A6B;border-radius:20px;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center">
+            <svg width="112" height="112" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="9" stroke-linecap="round"><circle cx="50" cy="50" r="40" stroke="#FFFFFF" stroke-dasharray="33 218.3" transform="rotate(-88 50 50)"></circle><circle cx="50" cy="50" r="40" stroke="#FFFFFF" stroke-dasharray="33 218.3" transform="rotate(-36.6 50 50)"></circle><circle cx="50" cy="50" r="40" stroke="#FFFFFF" stroke-dasharray="33 218.3" transform="rotate(14.9 50 50)"></circle><circle cx="50" cy="50" r="40" stroke="#F4A623" stroke-dasharray="33 218.3" transform="rotate(66.3 50 50)"></circle><circle cx="50" cy="50" r="40" stroke="#3A4590" stroke-dasharray="33 218.3" transform="rotate(117.7 50 50)"></circle><circle cx="50" cy="50" r="40" stroke="#3A4590" stroke-dasharray="33 218.3" transform="rotate(169.1 50 50)"></circle><circle cx="50" cy="50" r="40" stroke="#3A4590" stroke-dasharray="33 218.3" transform="rotate(220.6 50 50)"></circle></g><text x="50" y="57" text-anchor="middle" font-family="Anek Latin" font-weight="700" font-size="20" fill="#FFFFFF">4/7</text></svg>
+            <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:13px;font-weight:700;color:#F6B740">CONTINUE · STEP 4 OF 7 · PRACTISE</span>
+              <strong style="font-family:'Baloo 2',sans-serif;font-weight:700;font-size:28px;line-height:1.15">Comparing fractions</strong>
+              <span style="color:#D6D9F0;font-size:15px">Maths · Class 5 · about 6 minutes left</span>
+            </div>
+            <span style="min-height:48px;display:inline-flex;align-items:center;padding:0 22px;border-radius:16px;background:#F4A623;color:#141A47;font-weight:700">Continue</span>
+          </a>
+
+          <section style="display:flex;flex-direction:column;gap:14px" aria-labelledby="upnext">
+            <h2 id="upnext" style="margin:0;font-family:'Baloo 2',sans-serif;font-weight:700;font-size:24px">Up next for you</h2>
+            <div class="lh-recs">
+              <a href="#" style="text-decoration:none;color:inherit;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px">
+                <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#565B70"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#565B70" stroke-width="2"></circle><path d="M12 8v4l3 2" stroke="#565B70" stroke-width="2" stroke-linecap="round"></path></svg>QUICK REVIEW</span>
+                <strong style="font-size:18px;line-height:1.3">States of matter</strong>
+                <span style="color:#565B70;font-size:14px">Because you mastered it 3 weeks ago. 3 questions, 2 min.</span>
+              </a>
+              <a href="#" style="text-decoration:none;color:inherit;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px">
+                <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#2366B0"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16" stroke="#2366B0" stroke-width="2" stroke-linecap="round"></path></svg>PRACTISE</span>
+                <strong style="font-size:18px;line-height:1.3">Equivalent fractions</strong>
+                <span style="color:#565B70;font-size:14px">Because you're practising it (mastery 64).</span>
+              </a>
+              <a href="#" style="text-decoration:none;color:inherit;background:#FFF1D6;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px">
+                <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#8F5400"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" fill="none" stroke="#8F5400" stroke-width="2" stroke-linejoin="round"></path></svg>CURIOUS?</span>
+                <strong style="font-size:18px;line-height:1.3">Why does the monsoon arrive in June?</strong>
+                <span style="color:#3E4258;font-size:14px">Because you liked "Clouds and rain".</span>
+              </a>
+            </div>
+          </section>
+
+          <section style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px" aria-labelledby="learnany">
+            <h2 id="learnany" style="margin:0;font-family:'Baloo 2',sans-serif;font-weight:700;font-size:24px">What do you want to learn today?</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:10px">
+              <button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #C9C2B4;background:#FFFFFF;font:500 15px 'Mukta',sans-serif;color:#1A1D2E">How do plants drink water?</button>
+              <button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #C9C2B4;background:#FFFFFF;font:500 15px 'Mukta',sans-serif;color:#1A1D2E">What is a decimal?</button>
+              <button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #C9C2B4;background:#FFFFFF;font:500 15px 'Mukta',sans-serif;color:#1A1D2E">Why is the sky blue?</button>
+              <button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #C9C2B4;background:#FFFFFF;font:500 15px 'Mukta',sans-serif;color:#1A1D2E">Shivaji's forts</button>
+            </div>
+            <span style="color:#64687C;font-size:14px">New journeys today: 2 left · ready lessons are always free</span>
+          </section>
+        </div>
+
+        <aside style="display:flex;flex-direction:column;gap:16px;min-width:0" aria-label="Your progress">
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:20px;padding:20px;display:flex;align-items:center;gap:16px">
+            <svg width="72" height="72" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#EFE9DE" stroke-width="5"></circle><circle cx="24" cy="24" r="19" fill="none" stroke="#F4A623" stroke-width="5" stroke-linecap="round" stroke-dasharray="80 120" transform="rotate(-90 24 24)"></circle><text x="24" y="28" text-anchor="middle" font-family="Anek Latin" font-weight="700" font-size="12" fill="#1A1D2E">2/3</text></svg>
+            <div style="display:flex;flex-direction:column;gap:2px"><strong style="font-size:17px">Weekly goal</strong><span style="color:#565B70;font-size:14px">3 journeys · resets Monday</span></div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><strong style="font-family:'Baloo 2',sans-serif;font-size:22px">Level 7</strong><span style="color:#565B70;font-size:14px;font-variant-numeric:tabular-nums">540 / 800 XP</span></div>
+            <div style="height:10px;border-radius:999px;background:#F3F0EA;overflow:hidden"><div style="width:67%;height:100%;background:#F4A623;border-radius:999px"></div></div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#3E4258">
+              <span style="width:40px;height:40px;border-radius:12px;background:#E8EAF7;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" fill="#F4A623"></path></svg></span>
+              New badge: <b>Curious Explorer</b>
+            </div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px">
+            <strong style="font-size:17px">Your skills</strong>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:15px">
+              <div style="display:flex;align-items:center;gap:10px"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#1C7C54" stroke-width="6"></circle><path d="M16 24.5l5.5 5.5L32 19" fill="none" stroke="#1C7C54" stroke-width="4" stroke-linecap="round"></path></svg><span style="flex:1">Food chains</span><span style="color:#1C7C54;font-weight:600;font-size:13px">Mastered</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#EFE9DE" stroke-width="6"></circle><circle cx="24" cy="24" r="19" fill="none" stroke="#2366B0" stroke-width="6" stroke-dasharray="76 120" transform="rotate(-90 24 24)"></circle></svg><span style="flex:1">Equivalent fractions</span><span style="color:#2366B0;font-weight:600;font-size:13px">Practising</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#EFE9DE" stroke-width="6"></circle><circle cx="24" cy="24" r="19" fill="none" stroke="#F4A623" stroke-width="6" stroke-dasharray="40 120" transform="rotate(-90 24 24)"></circle></svg><span style="flex:1">Comparing fractions</span><span style="color:#8F5400;font-weight:600;font-size:13px">Learning</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#8A8FA3" stroke-width="6"></circle><path d="M24 15v10l6 4" fill="none" stroke="#8A8FA3" stroke-width="4" stroke-linecap="round"></path></svg><span style="flex:1">States of matter</span><span style="color:#565B70;font-weight:600;font-size:13px">Review</span></div>
+            </div>
+            <a href="#" style="font-weight:600;font-size:15px">See all skills</a>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <nav class="lh-bottom" aria-label="Primary" style="position:fixed;left:0;right:0;bottom:0;height:64px;background:#FFFFFF;border-top:1px solid #E4DFD5;justify-content:space-around;align-items:center">
+      <a href="#" aria-current="page" style="color:#1F2A6B;font-weight:700;font-size:13px;text-decoration:none">Home</a>
+      <a href="#" style="color:#565B70;font-size:13px;text-decoration:none">Learn</a>
+      <a href="#" style="color:#565B70;font-size:13px;text-decoration:none">Skills</a>
+      <a href="#" style="color:#565B70;font-size:13px;text-decoration:none">Rewards</a>
+    </nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

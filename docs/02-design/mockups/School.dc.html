@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@600;700;800&amp;family=Mukta:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAF8F4;color:#1A1D2E;font-family:'Mukta',system-ui,sans-serif}
+a{color:#1F2A6B}a:hover{color:#141A47}
+.sc-shell{display:flex;flex-wrap:wrap;min-height:100vh}
+.sc-side{flex:1 1 240px;max-width:280px;background:#141A47;color:#FFFFFF;padding:20px 16px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box}
+.sc-main{flex:999 1 560px;min-width:0}
+.sc-two{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:20px;align-items:start}
+@media (max-width:900px){.sc-side{max-width:none}.sc-two{grid-template-columns:1fr}}
+</style>
+</helmet>
+<div class="sc-shell">
+  <nav class="sc-side" aria-label="School">
+    <span style="display:flex;align-items:center;gap:8px">
+      <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="12" stroke-linecap="round"><circle cx="50" cy="50" r="38" stroke="#F4A623" stroke-dasharray="31 208" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#FFFFFF" stroke-dasharray="207 239" transform="rotate(-38.6 50 50)"></circle></g></svg>
+      <span style="font-family:'Anek Latin',sans-serif;font-weight:800;font-size:21px">balkadu</span>
+      <span style="padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);font-size:12px">Schools · Phase 2</span>
+    </span>
+    <div style="display:flex;flex-direction:column;gap:2px;font-size:15px">
+      <a href="#" style="padding:10px 12px;border-radius:12px;color:#D6D9F0;text-decoration:none">Classes</a>
+      <a href="#" style="padding:10px 12px;border-radius:12px;color:#D6D9F0;text-decoration:none">Assignments</a>
+      <a href="#" style="padding:10px 12px;border-radius:12px;color:#D6D9F0;text-decoration:none">Reports</a>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:12px;font-weight:700;color:#A9AECB">MY CLASSES</span>
+      <a href="#" aria-current="page" style="padding:10px 12px;border-radius:12px;background:#F4A623;color:#141A47;text-decoration:none;font-weight:700;display:flex;justify-content:space-between">6 B · Maths <span>34</span></a>
+      <a href="#" style="padding:10px 12px;border-radius:12px;color:#D6D9F0;text-decoration:none;display:flex;justify-content:space-between">6 A · Maths <span>31</span></a>
+      <a href="#" style="padding:10px 12px;border-radius:12px;color:#D6D9F0;text-decoration:none;display:flex;justify-content:space-between">7 B · Science <span>36</span></a>
+    </div>
+    <span style="margin-top:auto;font-size:13px;color:#A9AECB;line-height:1.5">Teachers see progress only. Never students' questions, safety cases or times of day.</span>
+  </nav>
+
+  <main class="sc-main" style="padding:28px 28px 64px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="color:#565B70;font-size:14px">Sunrise English School, Pune · Maharashtra Board</span>
+        <h1 style="margin:0;font-family:'Anek Latin',sans-serif;font-weight:700;font-size:34px">Class 6 B · Fractions</h1>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" style="min-height:44px;padding:0 16px;border-radius:14px;border:1.5px solid #C9C2B4;background:#FFFFFF;font:600 15px 'Mukta',sans-serif;color:#1F2A6B">Projector mode</button>
+        <button type="button" style="min-height:44px;padding:0 18px;border-radius:14px;border:0;background:#1F2A6B;color:#FFFFFF;font:600 15px 'Mukta',sans-serif">Assign a journey</button>
+      </div>
+    </div>
+
+    <section style="background:#FFF1D6;border-radius:14px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="none" stroke="#8F5400" stroke-width="1.75" stroke-linejoin="round"></path></svg>
+      <span style="flex:1 1 400px;font-size:17px;line-height:1.5"><b>This week's insight:</b> 14 of 34 students are stuck on <b>comparing fractions</b>. Most of them confuse a bigger denominator with a bigger fraction. Try the bar-model journey together in class.</span>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
+      <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px"><span style="color:#565B70;font-size:14px">Active this week</span><strong style="font-family:'Anek Latin',sans-serif;font-size:30px">29 / 34</strong></div>
+      <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px"><span style="color:#565B70;font-size:14px">Chapter mastery (avg)</span><strong style="font-family:'Anek Latin',sans-serif;font-size:30px">61</strong></div>
+      <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px"><span style="color:#565B70;font-size:14px">Pre → post diagnostic</span><strong style="font-family:'Anek Latin',sans-serif;font-size:30px">42 → 63</strong></div>
+      <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px"><span style="color:#565B70;font-size:14px">Assignment done</span><strong style="font-family:'Anek Latin',sans-serif;font-size:30px">76%</strong></div>
+    </div>
+
+    <div class="sc-two">
+      <section style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0" aria-labelledby="heat">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 id="heat" style="margin:0;font-family:'Anek Latin',sans-serif;font-size:20px">Skills in this chapter</h2><span style="color:#565B70;font-size:14px">Number of students in each state</span></div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;min-width:560px;border-collapse:separate;border-spacing:4px;font-size:15px">
+            <thead><tr style="text-align:left;color:#565B70;font-size:13px"><th scope="col" style="font-weight:600;padding:4px 6px">Skill</th><th scope="col" style="font-weight:600">Learning</th><th scope="col" style="font-weight:600">Practising</th><th scope="col" style="font-weight:600">Mastered</th><th scope="col" style="font-weight:600">Not started</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="text-align:left;font-weight:600;padding:6px">Fractions of a whole</th><td style="background:#FFF7E6;border-radius:8px;text-align:center;padding:10px">2</td><td style="background:#C9DCF2;border-radius:8px;text-align:center">6</td><td style="background:#1C7C54;color:#FFFFFF;border-radius:8px;text-align:center;font-weight:700">24</td><td style="background:#F3F0EA;border-radius:8px;text-align:center">2</td></tr>
+              <tr><th scope="row" style="text-align:left;font-weight:600;padding:6px">Equivalent fractions</th><td style="background:#FDE3B0;border-radius:8px;text-align:center;padding:10px">6</td><td style="background:#7FAADC;border-radius:8px;text-align:center;font-weight:700">13</td><td style="background:#5FA884;color:#FFFFFF;border-radius:8px;text-align:center;font-weight:700">12</td><td style="background:#F3F0EA;border-radius:8px;text-align:center">3</td></tr>
+              <tr><th scope="row" style="text-align:left;font-weight:600;padding:6px">Comparing fractions</th><td style="background:#F4A623;border-radius:8px;text-align:center;padding:10px;font-weight:700">14</td><td style="background:#A9C6E8;border-radius:8px;text-align:center">10</td><td style="background:#C4E6D3;border-radius:8px;text-align:center">5</td><td style="background:#F3F0EA;border-radius:8px;text-align:center">5</td></tr>
+              <tr><th scope="row" style="text-align:left;font-weight:600;padding:6px">Adding like fractions</th><td style="background:#FFF7E6;border-radius:8px;text-align:center;padding:10px">3</td><td style="background:#E3EEFA;border-radius:8px;text-align:center">4</td><td style="background:#E2F3EA;border-radius:8px;text-align:center">1</td><td style="background:#DCD6CA;border-radius:8px;text-align:center;font-weight:700">26</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px" aria-labelledby="help">
+        <h2 id="help" style="margin:0;font-family:'Anek Latin',sans-serif;font-size:20px">Needs help</h2>
+        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column">
+          <li style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #EFE9DE;font-size:15px"><span><b>Ishaan K.</b><br><span style="color:#565B70;font-size:14px">Comparing fractions · 4 sessions</span></span><a href="#" style="font-size:14px;align-self:center">Suggest</a></li>
+          <li style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #EFE9DE;font-size:15px"><span><b>Sana M.</b><br><span style="color:#565B70;font-size:14px">Equivalent fractions · 3 sessions</span></span><a href="#" style="font-size:14px;align-self:center">Suggest</a></li>
+          <li style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-size:15px"><span><b>Omkar P.</b><br><span style="color:#565B70;font-size:14px">Not started this week</span></span><a href="#" style="font-size:14px;align-self:center">Remind</a></li>
+        </ul>
+        <a href="#" style="font-weight:600;font-size:15px">See all 14</a>
+      </section>
+    </div>
+
+    <section style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:20px">Assignments</h2><a href="#" style="font-size:14px">Export weekly report (PDF / CSV)</a></div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><span style="flex:1 1 240px;font-size:16px"><b>Bar models for fractions</b> · due Fri 29 Nov</span><div style="flex:1 1 200px;height:10px;border-radius:999px;background:#F3F0EA;overflow:hidden"><div style="width:76%;height:100%;background:#1F2A6B"></div></div><span style="font-variant-numeric:tabular-nums;font-weight:600">26 / 34</span></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><span style="flex:1 1 240px;font-size:16px"><b>Equivalent fractions practice</b> · due Wed 4 Dec</span><div style="flex:1 1 200px;height:10px;border-radius:999px;background:#F3F0EA;overflow:hidden"><div style="width:32%;height:100%;background:#1F2A6B"></div></div><span style="font-variant-numeric:tabular-nums;font-weight:600">11 / 34</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

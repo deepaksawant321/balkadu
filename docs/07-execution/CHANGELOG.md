@@ -1,0 +1,64 @@
+# BALKADU Documentation Changelog
+
+## 2026-11-29 (Review P0 fix: F5)
+- Decision D-012 (answers Q-15): under-13s get human-reviewed content only and no AI free text in the MVP; 5% human-review sampling of auto content for 13+.
+- Code: migration 0012 (CHECKs, follow-up trigger, quota config, sampling function and error-rate view); 9–12 control defaults to 0; `BAND_CAPS` and `ai_free_text_allowed()`; sampling in the nightly job. Tests: 125 passed, 4 skipped.
+- Docs: PRD (permission matrix, band table, FR-M2-11, BR-CNT-1/2, BR-AI-1, A5), USER_JOURNEYS J4, SCREEN_CATALOGUE, AI_ARCHITECTURE §3.1/§4.4/§17, LEARNING_INTELLIGENCE §9.3, DATABASE_DESIGN, OPEN_QUESTIONS, IMPLEMENTATION_STATUS, SECURITY.md, review.
+
+## 2026-11-29 (Review P0 fix: F3)
+- Code: device enrolment for child PIN login (`/api/v1/devices`, migration 0011 `identity.enrolled_devices`); per-IP and global learner-login throttles before hashing; no remote lockout of a known child; `learner.login_locked` audit rows; random username suffixes; Argon2 in a bounded thread pool. Tests: 112 passed, 3 skipped.
+- Docs: D-011 (PIN login only on enrolled devices), IMPLEMENTATION_STATUS, SECURITY.md, review update line, regenerated API specification, backend README.
+
+## 2026-11-29 (Review P0 fixes: F1, F2, F4)
+- Code: commit-before-response unit of work (F1); right-most trusted `X-Forwarded-For` with `BALKADU_TRUSTED_PROXY_HOPS`, a production guard and a global daily OTP SMS cap (F2); nightly maintenance job `balkadu.platform.maintenance` for deletions and retention (F4). Tests: 104 passed, 3 skipped (was 91).
+- Docs: IMPLEMENTATION_STATUS (review-fixes table, remaining deployment work), SECURITY.md controls and open work, review update line, backend README.
+
+## 2026-11-29 (Status consistency fixes)
+- OPEN_QUESTIONS: Q-13 and Q-14 marked answered (D-003, D-004); removed the reference to the merged `06-mvp-recommendation.md`.
+- SYSTEM_ARCHITECTURE §16–17: ADR-001…009 and D-005 shown as confirmed, matching the decision log; stale "next steps" (Phases 5–7) replaced with a pointer to IMPLEMENTATION_STATUS.
+- DECISION_LOG: D-003 source link fixed; D-007's migration caveat dated and updated (applied on PGlite, not yet on real PostgreSQL).
+- IMPLEMENTATION_STATUS: states that the review's 5 P0 and 9 P1 findings are still open and come before the next increment.
+
+## 2026-11-29 (Repository restructure, D-010)
+- Adopted the numbered docs layout (00–07) plus `frontend/`, `backend/`, `database/`. Moved `apps/api` → `backend/`, `db/` → `database/`; updated code paths; 91 tests still pass.
+- Split documents: MARKET_RESEARCH (from the business blueprint), USER_JOURNEYS (from the PRD), ER_DIAGRAM (from the database design), AI_ARCHITECTURE / PROMPTS / LEARNING_INTELLIGENCE (from the AI engine spec). Merged UX_SPECIFICATION (layout + components) and ROADMAP (MVP plan + 3-year strategy).
+- New: SECURITY.md (threat model and open work), FINANCIAL_PLAN.md, GO_TO_MARKET.md, generated API_SPECIFICATION.md + openapi.json (`backend/scripts/export_openapi.py`), `docs/README.md` index with a source-of-truth table, `frontend/README.md` placeholder.
+- All 166 internal links and anchors verified.
+
+## 2026-11-28 (Independent review)
+- Added `docs/07-execution/reviews/2026-11-28-independent-technical-review.md`: 10-principle scorecard, 29 findings (5 P0, 9 P1, 9 P2, 6 P3) with business impact and fixes, and an assessment and mapping for the proposed docs/frontend/backend/database folder structure. Verdict: not approved for pilot until P0/P1 are fixed.
+
+## 2026-11-28 (Phase 8, increment 1)
+- D-005 to D-008 confirmed (the founder asked to implement the approved MVP). Logged D-009 (implementation choices).
+- New monorepo: root git repository, `backend` FastAPI backend with platform kernel, identity (OTP, sessions, PIN, learner logins), family (profiles, consent, child mode, credentials, deletion) and content (subjects, boards, knowledge graph, search) modules; 91 tests passing, 3 skipped (real-Postgres-only).
+- Migrations executed for the first time (on PGlite): removed the `pgcrypto` dependency (0001) and fixed config keys (0010).
+- Added `docs/07-execution/IMPLEMENTATION_STATUS.md`, root `README.md`, `backend/README.md`, `.env.example`.
+
+## 2026-11-28 (Phase 6)
+- Added `docs/05-ai-engine/AI_ARCHITECTURE.md` v0.1: gateway interfaces, Gemini integration, staged lesson generation, personalisation, activity generation and key verification, deterministic scoring, knowledge graph workflow, mastery (`elo-v1`) and memory (`mem-v1`) models with verified worked examples, recommender, layered safety, eval datasets and gates, cost controls, engine APIs and test plan.
+- Logged D-008 (AI Learning Engine) as Proposed.
+
+## 2026-11-28 (Phase 5)
+- Added `docs/04-database/DATABASE_DESIGN.md` v0.1 (ER diagrams, conventions, table catalogue, design decisions, indexing, partitioning, RLS tenancy, retention and erasure, privileges).
+- Added `database/migrations/0001`–`0010` SQL migrations, `9999_dev_reset.sql` and `db/README.md`. Not yet executed against a database.
+- Logged D-007 (database design) as Proposed.
+
+## 2026-11-28 (Phase 4)
+- Added `docs/03-architecture/SYSTEM_ARCHITECTURE.md` v0.1: technology rationale, context/container/sequence diagrams, modular monolith and module map, frontend and backend architecture, auth and permissions, AI orchestration, caching and jobs, observability, deployment, security, scalability, cost, ADR-001 to ADR-009.
+- Logged D-006 (technical architecture) as Proposed.
+
+## 2026-11-28 (Phase 3)
+- Added `docs/phase-3/`: design system, design tokens (JSON), responsive layouts and navigation architecture, screen-by-screen specs, component library requirements, and the README index.
+- Published 11 mockup boards on the "BALKADU Web App Design" canvas (source copy in `docs/02-design/mockups/`).
+- Logged D-005 (visual design direction) as Proposed.
+
+## 2026-11-28 (Phase 2)
+- Founder approved the Phase 1 strategy: D-003 (Maharashtra first) and D-004 (MVP scope) marked Confirmed.
+- Added `docs/01-product/PRODUCT_REQUIREMENTS.md` v0.1: user types and permissions, age-specific experiences, 12 user journeys, MVP module requirements (M1–M7, P1–P9) with user stories, acceptance criteria and edge cases, business rules, NFRs, security and privacy, analytics and KPIs, Phase 2 and future scope.
+
+## 2026-11-28
+- Added `docs/07-execution/DECISION_LOG.md` with D-001 (all ages from day one, confirmed) and D-002 (follow the new brief's direction, proposed).
+- D-002 confirmed. Added the founder's reason to D-001 (avoid being seen as a kids' app) and the open question about the name.
+- Phase 1 (Product discovery and market validation) started.
+- Added the Phase 1 strategic analysis in `docs/phase-1/`: business strategy, product vision, module catalogue, competitive analysis, revenue model, MVP recommendation, risk register, open questions, 3-year growth strategy, sources and an index.
+- Logged proposed decisions D-003 (Maharashtra first) and D-004 (MVP scope: journeys, not chat).

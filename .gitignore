@@ -1,0 +1,32 @@
+# Legacy prototype (has its own git history; reference only, ADR-007)
+/web/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Local Claude settings
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# PGlite test runtime (npm packages + generated server script)
+/backend/tests/.pglite/

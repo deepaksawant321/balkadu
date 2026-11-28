@@ -1,0 +1,3107 @@
+{
+  "components": {
+    "schemas": {
+      "AccountOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isStaff": {
+            "title": "Isstaff",
+            "type": "boolean"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "phoneMasked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonemasked"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "phoneMasked",
+          "isStaff"
+        ],
+        "title": "AccountOut",
+        "type": "object"
+      },
+      "ActiveProfileSet": {
+        "additionalProperties": false,
+        "properties": {
+          "childMode": {
+            "default": false,
+            "title": "Childmode",
+            "type": "boolean"
+          },
+          "profileId": {
+            "format": "uuid",
+            "title": "Profileid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId"
+        ],
+        "title": "ActiveProfileSet",
+        "type": "object"
+      },
+      "BoardOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/I18nText"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "BoardOut",
+        "type": "object"
+      },
+      "BoardTag": {
+        "additionalProperties": false,
+        "properties": {
+          "boardCode": {
+            "enum": [
+              "cbse",
+              "mh_ssc",
+              "icse",
+              "other"
+            ],
+            "title": "Boardcode",
+            "type": "string"
+          },
+          "chapterRef": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapterref"
+          },
+          "classLevel": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Classlevel",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "boardCode",
+          "classLevel"
+        ],
+        "title": "BoardTag",
+        "type": "object"
+      },
+      "ChildProfileCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "accessMode": {
+            "default": "child_mode",
+            "enum": [
+              "child_mode",
+              "pin_login",
+              "teen_login"
+            ],
+            "title": "Accessmode",
+            "type": "string"
+          },
+          "avatarKey": {
+            "default": "default",
+            "pattern": "^[a-z0-9_-]{1,40}$",
+            "title": "Avatarkey",
+            "type": "string"
+          },
+          "birthMonth": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Birthmonth",
+            "type": "integer"
+          },
+          "birthYear": {
+            "maximum": 2100.0,
+            "minimum": 1990.0,
+            "title": "Birthyear",
+            "type": "integer"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cbse",
+                  "mh_ssc",
+                  "icse",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "classLevel": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classlevel"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentGrant"
+          },
+          "displayName": {
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Interests",
+            "type": "array"
+          },
+          "preferredLanguage": {
+            "default": "en",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferredlanguage",
+            "type": "string"
+          },
+          "schoolName": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schoolname"
+          }
+        },
+        "required": [
+          "displayName",
+          "birthYear",
+          "birthMonth",
+          "consent"
+        ],
+        "title": "ChildProfileCreate",
+        "type": "object"
+      },
+      "ConsentGrant": {
+        "additionalProperties": false,
+        "properties": {
+          "declaration": {
+            "title": "Declaration",
+            "type": "boolean"
+          },
+          "noticeId": {
+            "format": "uuid",
+            "title": "Noticeid",
+            "type": "string"
+          },
+          "purposes": {
+            "items": {
+              "enum": [
+                "learning_service",
+                "parent_reports",
+                "aggregate_improvement"
+              ],
+              "type": "string"
+            },
+            "minItems": 2,
+            "title": "Purposes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "noticeId",
+          "purposes",
+          "declaration"
+        ],
+        "title": "ConsentGrant",
+        "type": "object"
+      },
+      "ConsentNoticeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "purposes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Purposes",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "language",
+          "purposes"
+        ],
+        "title": "ConsentNoticeOut",
+        "type": "object"
+      },
+      "ControlsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "aiFollowupsPerDay": {
+            "title": "Aifollowupsperday",
+            "type": "integer"
+          },
+          "blockedCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockedcategories",
+            "type": "array"
+          },
+          "conversationReview": {
+            "title": "Conversationreview",
+            "type": "boolean"
+          },
+          "dailyTimeLimitMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dailytimelimitmin"
+          },
+          "generationsEnabled": {
+            "title": "Generationsenabled",
+            "type": "boolean"
+          },
+          "generationsPerDay": {
+            "title": "Generationsperday",
+            "type": "integer"
+          },
+          "weeklyEmail": {
+            "title": "Weeklyemail",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dailyTimeLimitMin",
+          "aiFollowupsPerDay",
+          "generationsEnabled",
+          "generationsPerDay",
+          "blockedCategories",
+          "conversationReview",
+          "weeklyEmail"
+        ],
+        "title": "ControlsOut",
+        "type": "object"
+      },
+      "DeletionScheduled": {
+        "additionalProperties": false,
+        "properties": {
+          "graceUntil": {
+            "format": "date-time",
+            "title": "Graceuntil",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "title": "Subjectid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectId",
+          "graceUntil"
+        ],
+        "title": "DeletionScheduled",
+        "type": "object"
+      },
+      "DeviceOut": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastusedat"
+          },
+          "thisDevice": {
+            "title": "Thisdevice",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "lastUsedAt",
+          "thisDevice"
+        ],
+        "title": "DeviceOut",
+        "type": "object"
+      },
+      "EdgeCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "fromNode": {
+            "format": "uuid",
+            "title": "Fromnode",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "prerequisite",
+              "related"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "toNode": {
+            "format": "uuid",
+            "title": "Tonode",
+            "type": "string"
+          },
+          "weight": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fromNode",
+          "toNode",
+          "relation"
+        ],
+        "title": "EdgeCreate",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "I18nText": {
+        "additionalProperties": false,
+        "properties": {
+          "en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "En",
+            "type": "string"
+          },
+          "hi": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hi"
+          },
+          "mr": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mr"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "title": "I18nText",
+        "type": "object"
+      },
+      "LearnerCredentialOut": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "pin",
+              "password"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "kind"
+        ],
+        "title": "LearnerCredentialOut",
+        "type": "object"
+      },
+      "LearnerCredentialSet": {
+        "additionalProperties": false,
+        "properties": {
+          "secret": {
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Secret",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z][A-Za-z0-9]{5,23}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "title": "LearnerCredentialSet",
+        "type": "object"
+      },
+      "LearnerLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "secret": {
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Secret",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 24,
+            "minLength": 6,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "secret"
+        ],
+        "title": "LearnerLogin",
+        "type": "object"
+      },
+      "LearnerLoginResult": {
+        "additionalProperties": false,
+        "properties": {
+          "mustChangePassword": {
+            "title": "Mustchangepassword",
+            "type": "boolean"
+          },
+          "profileId": {
+            "format": "uuid",
+            "title": "Profileid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId",
+          "mustChangePassword"
+        ],
+        "title": "LearnerLoginResult",
+        "type": "object"
+      },
+      "LoginResult": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountOut"
+          },
+          "isNew": {
+            "title": "Isnew",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account",
+          "isNew"
+        ],
+        "title": "LoginResult",
+        "type": "object"
+      },
+      "MeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activeProfileId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activeprofileid"
+          },
+          "childMode": {
+            "title": "Childmode",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "account",
+              "learner"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "learnerProfileId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learnerprofileid"
+          }
+        },
+        "required": [
+          "kind",
+          "account",
+          "learnerProfileId",
+          "activeProfileId",
+          "childMode"
+        ],
+        "title": "MeOut",
+        "type": "object"
+      },
+      "NodeCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "classMax": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmax"
+          },
+          "classMin": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmin"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z0-9_.]{3,80}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/I18nText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "subject",
+              "chapter",
+              "skill",
+              "topic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentid"
+          },
+          "status": {
+            "default": "active",
+            "enum": [
+              "draft",
+              "active"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z_]{2,30}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "title": {
+            "$ref": "#/components/schemas/I18nText"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "NodeCreate",
+        "type": "object"
+      },
+      "NodeDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "boardTags": {
+            "items": {
+              "$ref": "#/components/schemas/BoardTag"
+            },
+            "title": "Boardtags",
+            "type": "array"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "classMax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmax"
+          },
+          "classMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmin"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/I18nText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "subject",
+              "chapter",
+              "skill",
+              "topic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prerequisites": {
+            "items": {
+              "$ref": "#/components/schemas/NodeOut"
+            },
+            "title": "Prerequisites",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "title": {
+            "$ref": "#/components/schemas/I18nText"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "subjectCode",
+          "title",
+          "description",
+          "classMin",
+          "classMax",
+          "status",
+          "parent",
+          "children",
+          "prerequisites",
+          "boardTags"
+        ],
+        "title": "NodeDetail",
+        "type": "object"
+      },
+      "NodeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "classMax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmax"
+          },
+          "classMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmin"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/I18nText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "subject",
+              "chapter",
+              "skill",
+              "topic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "title": {
+            "$ref": "#/components/schemas/I18nText"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "subjectCode",
+          "title",
+          "description",
+          "classMin",
+          "classMax",
+          "status"
+        ],
+        "title": "NodeOut",
+        "type": "object"
+      },
+      "NodeUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "classMax": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmax"
+          },
+          "classMin": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmin"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/I18nText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "active",
+                  "retired"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/I18nText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "NodeUpdate",
+        "type": "object"
+      },
+      "OtpRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "phone": {
+            "maxLength": 20,
+            "minLength": 10,
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "OtpRequest",
+        "type": "object"
+      },
+      "OtpRequestResult": {
+        "additionalProperties": false,
+        "properties": {
+          "resendAfterSeconds": {
+            "title": "Resendafterseconds",
+            "type": "integer"
+          },
+          "status": {
+            "const": "sent",
+            "default": "sent",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resendAfterSeconds"
+        ],
+        "title": "OtpRequestResult",
+        "type": "object"
+      },
+      "OtpVerify": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^\\d{6}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 10,
+            "title": "Phone",
+            "type": "string"
+          },
+          "signup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignupDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ],
+        "title": "OtpVerify",
+        "type": "object"
+      },
+      "PasswordChange": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Current",
+            "type": "string"
+          },
+          "new": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current",
+          "new"
+        ],
+        "title": "PasswordChange",
+        "type": "object"
+      },
+      "PinSet": {
+        "additionalProperties": false,
+        "properties": {
+          "pin": {
+            "pattern": "^\\d{4,6}$",
+            "title": "Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin"
+        ],
+        "title": "PinSet",
+        "type": "object"
+      },
+      "PinVerify": {
+        "additionalProperties": false,
+        "properties": {
+          "pin": {
+            "pattern": "^\\d{4,6}$",
+            "title": "Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin"
+        ],
+        "title": "PinVerify",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "additionalProperties": false,
+        "properties": {
+          "accessMode": {
+            "enum": [
+              "self",
+              "child_mode",
+              "pin_login",
+              "teen_login"
+            ],
+            "title": "Accessmode",
+            "type": "string"
+          },
+          "avatarKey": {
+            "title": "Avatarkey",
+            "type": "string"
+          },
+          "band": {
+            "enum": [
+              "5-8",
+              "9-12",
+              "13-17",
+              "18+"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cbse",
+                  "mh_ssc",
+                  "icse",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "classLevel": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classlevel"
+          },
+          "controls": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "self",
+              "child"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "preferredLanguage": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferredlanguage",
+            "type": "string"
+          },
+          "schoolName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schoolname"
+          },
+          "status": {
+            "enum": [
+              "pending_consent",
+              "active",
+              "locked",
+              "pending_deletion"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "displayName",
+          "band",
+          "preferredLanguage",
+          "avatarKey",
+          "accessMode",
+          "status",
+          "schoolName",
+          "classLevel",
+          "board",
+          "interests",
+          "createdAt"
+        ],
+        "title": "ProfileOut",
+        "type": "object"
+      },
+      "ProfileUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarKey": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9_-]{1,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatarkey"
+          },
+          "board": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cbse",
+                  "mh_ssc",
+                  "icse",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board"
+          },
+          "classLevel": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classlevel"
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "interests": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interests"
+          },
+          "preferredLanguage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "hi",
+                  "mr"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferredlanguage"
+          },
+          "schoolName": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schoolname"
+          }
+        },
+        "title": "ProfileUpdate",
+        "type": "object"
+      },
+      "SelfProfileCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Interests",
+            "type": "array"
+          },
+          "preferredLanguage": {
+            "default": "en",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferredlanguage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "title": "SelfProfileCreate",
+        "type": "object"
+      },
+      "SignupDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "acceptTerms": {
+            "title": "Acceptterms",
+            "type": "boolean"
+          },
+          "birthMonth": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Birthmonth",
+            "type": "integer"
+          },
+          "birthYear": {
+            "maximum": 2100.0,
+            "minimum": 1900.0,
+            "title": "Birthyear",
+            "type": "integer"
+          },
+          "locale": {
+            "default": "en",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "termsVersion": {
+            "maxLength": 20,
+            "title": "Termsversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "birthYear",
+          "birthMonth",
+          "acceptTerms",
+          "termsVersion"
+        ],
+        "title": "SignupDetails",
+        "type": "object"
+      },
+      "SubjectOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "isCuriosity": {
+            "title": "Iscuriosity",
+            "type": "boolean"
+          },
+          "name": {
+            "$ref": "#/components/schemas/I18nText"
+          },
+          "sortOrder": {
+            "title": "Sortorder",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "sortOrder",
+          "isCuriosity"
+        ],
+        "title": "SubjectOut",
+        "type": "object"
+      },
+      "TopicHit": {
+        "additionalProperties": false,
+        "properties": {
+          "classMax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmax"
+          },
+          "classMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmin"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/I18nText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "subject",
+              "chapter",
+              "skill",
+              "topic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "title": {
+            "$ref": "#/components/schemas/I18nText"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "subjectCode",
+          "title",
+          "description",
+          "classMin",
+          "classMax",
+          "status",
+          "score"
+        ],
+        "title": "TopicHit",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "BALKADU API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Api Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/account": {
+      "delete": {
+        "operationId": "delete_account_api_v1_account_delete",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionScheduled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Delete Account",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/account/pin": {
+      "put": {
+        "operationId": "set_pin_api_v1_account_pin_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Pin",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/admin/content/edges": {
+      "post": {
+        "operationId": "add_edge_api_v1_admin_content_edges_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdgeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Edge",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/edges/delete": {
+      "post": {
+        "operationId": "remove_edge_api_v1_admin_content_edges_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdgeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Edge",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/nodes": {
+      "post": {
+        "operationId": "create_node_api_v1_admin_content_nodes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Node",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/nodes/{node_id}": {
+      "patch": {
+        "operationId": "update_node_api_v1_admin_content_nodes__node_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Node",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/content/nodes/{node_id}/board-tags": {
+      "put": {
+        "operationId": "board_tags_api_v1_admin_content_nodes__node_id__board_tags_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/BoardTag"
+                },
+                "title": "Body",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board Tags",
+        "tags": [
+          "admin:content"
+        ]
+      }
+    },
+    "/api/v1/auth/learner/login": {
+      "post": {
+        "operationId": "learner_login_api_v1_auth_learner_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerLoginResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Learner Login",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/learner/password": {
+      "post": {
+        "operationId": "change_password_api_v1_auth_learner_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Password",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "operationId": "logout_all_api_v1_auth_logout_all_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout All",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/request": {
+      "post": {
+        "operationId": "request_otp_api_v1_auth_otp_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Otp",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "verify_otp_api_v1_auth_otp_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Otp",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/consent/notice": {
+      "get": {
+        "operationId": "consent_notice_api_v1_consent_notice_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi",
+                "mr"
+              ],
+              "title": "Language",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentNoticeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Consent Notice",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/content/boards": {
+      "get": {
+        "operationId": "boards_api_v1_content_boards_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BoardOut"
+                  },
+                  "title": "Response Boards Api V1 Content Boards Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Boards",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/nodes": {
+      "get": {
+        "operationId": "nodes_api_v1_content_nodes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "subject",
+                    "chapter",
+                    "skill",
+                    "topic"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z_]{2,30}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject"
+            }
+          },
+          {
+            "in": "query",
+            "name": "parentId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parentid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "board",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cbse",
+                    "mh_ssc",
+                    "icse",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Board"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classLevel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 12,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Classlevel"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NodeOut"
+                  },
+                  "title": "Response Nodes Api V1 Content Nodes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nodes",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/nodes/{node_id}": {
+      "get": {
+        "operationId": "node_api_v1_content_nodes__node_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Node",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/subjects": {
+      "get": {
+        "operationId": "subjects_api_v1_content_subjects_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubjectOut"
+                  },
+                  "title": "Response Subjects Api V1 Content Subjects Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Subjects",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/topics/search": {
+      "get": {
+        "operationId": "search_api_v1_content_topics_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z_]{2,30}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TopicHit"
+                  },
+                  "title": "Response Search Api V1 Content Topics Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "operationId": "list_devices_api_v1_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceOut"
+                  },
+                  "title": "Response List Devices Api V1 Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Devices",
+        "tags": [
+          "identity"
+        ]
+      },
+      "post": {
+        "description": "Approve the device making this request for the parent's children's PIN logins.\nIdempotent: a device this account already enrolled is returned unchanged.",
+        "operationId": "enrol_device_api_v1_devices_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Enrol Device",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/devices/{device_id}": {
+      "delete": {
+        "operationId": "revoke_device_api_v1_devices__device_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Device",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/profiles": {
+      "get": {
+        "operationId": "list_profiles_api_v1_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileOut"
+                  },
+                  "title": "Response List Profiles Api V1 Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Profiles",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/children": {
+      "post": {
+        "operationId": "create_child_api_v1_profiles_children_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildProfileCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Child",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/self": {
+      "post": {
+        "operationId": "create_self_api_v1_profiles_self_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfProfileCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Self",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}": {
+      "delete": {
+        "operationId": "delete_profile_api_v1_profiles__profile_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionScheduled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Profile",
+        "tags": [
+          "family"
+        ]
+      },
+      "get": {
+        "operationId": "get_profile_api_v1_profiles__profile_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Profile",
+        "tags": [
+          "family"
+        ]
+      },
+      "patch": {
+        "operationId": "update_profile_api_v1_profiles__profile_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Profile",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/consent/withdraw": {
+      "post": {
+        "operationId": "withdraw_consent_api_v1_profiles__profile_id__consent_withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionScheduled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Consent",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/credential": {
+      "put": {
+        "operationId": "set_credential_api_v1_profiles__profile_id__credential_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerCredentialSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerCredentialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Credential",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/deletion/cancel": {
+      "post": {
+        "operationId": "cancel_deletion_api_v1_profiles__profile_id__deletion_cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Deletion",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/session/active-profile": {
+      "post": {
+        "operationId": "set_active_profile_api_v1_session_active_profile_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveProfileSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Active Profile",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/session/exit-child-mode": {
+      "post": {
+        "operationId": "exit_child_mode_api_v1_session_exit_child_mode_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exit Child Mode",
+        "tags": [
+          "identity"
+        ]
+      }
+    }
+  }
+}

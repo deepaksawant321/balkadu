@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balkadu Business Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mukta:wght@400;500;700&display=swap">
+<style>
+/* Layout: single reading column (~62rem) with full-width hero band; sections separated by space, cards only for the core loop and pricing */
+:root{
+  --bg:#f6f8fc; --surface:#ffffff; --fg:#1b2440; --muted:#5a6684; --line:#dfe4ef;
+  --ink:#2a3a8f; --marigold:#f2a516; --marigold-soft:#fff3d6; --leaf:#1f8a5b; --leaf-soft:#e2f4ea; --rose:#c43d4b; --rose-soft:#fbe6e8;
+  --display:"Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --body:"Mukta", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10142a; --surface:#181e3a; --fg:#e8ecf8; --muted:#a3acc8; --line:#2b3358;
+  --ink:#9fb0ff; --marigold:#f5b83d; --marigold-soft:#3a2f12; --leaf:#5fd19c; --leaf-soft:#173528; --rose:#ff8a96; --rose-soft:#3d1c22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10142a; --surface:#181e3a; --fg:#e8ecf8; --muted:#a3acc8; --line:#2b3358;
+  --ink:#9fb0ff; --marigold:#f5b83d; --marigold-soft:#3a2f12; --leaf:#5fd19c; --leaf-soft:#173528; --rose:#ff8a96; --rose-soft:#3d1c22; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.6}
+.wrap{max-width:62rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.6rem,3vw,2.1rem);color:var(--ink)}
+h3{font-size:1.2rem}
+p{margin:0}
+.prose{max-width:65ch}
+.eyebrow{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;color:var(--muted)}
+section{padding-block:2.75rem;border-top:1px solid var(--line);display:grid;gap:1.25rem}
+.hero{background:var(--ink);color:var(--surface);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem);padding-bottom:3rem}
+:root[data-theme="dark"] .hero, .hero{}
+.hero .wrap{display:grid;gap:1rem}
+.hero h1{font-size:clamp(2.6rem,7vw,4.2rem);font-weight:800}
+.hero .tag{font-family:var(--display);font-size:clamp(1.25rem,3vw,1.7rem);font-weight:600}
+.hero .tag mark{background:var(--marigold);color:#1b2440;padding:0 .3em;border-radius:.3em}
+.hero p.lede{max-width:60ch;opacity:.9}
+.meta{font-size:.9rem;opacity:.75}
+/* core loop */
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.75rem;list-style:none;padding:0;margin:0;counter-reset:s}
+.loop li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem;display:grid;gap:.35rem;counter-increment:s;align-content:start}
+.loop li::before{content:counter(s);font-family:var(--display);font-weight:800;font-size:1.1rem;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--marigold-soft);color:var(--fg)}
+.loop li.key{border:2px solid var(--marigold)}
+.loop b{font-family:var(--display);font-size:1.05rem}
+.loop span{color:var(--muted);font-size:.95rem;line-height:1.45}
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:40rem}
+th,td{text-align:left;vertical-align:top;padding:.75rem .9rem;border-bottom:1px solid var(--line);font-size:.97rem}
+th{font-family:var(--display);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.no{color:var(--muted)}
+/* lists */
+ul.clean{margin:0;padding-left:1.2rem;display:grid;gap:.45rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem}
+.two > div{min-width:0;display:grid;gap:.6rem;align-content:start}
+.callout{border-radius:12px;padding:1rem 1.15rem;display:grid;gap:.4rem}
+.callout.warn{background:var(--rose-soft)} .callout.warn h3{color:var(--rose)}
+.callout.good{background:var(--leaf-soft)} .callout.good h3{color:var(--leaf)}
+.callout.note{background:var(--marigold-soft)}
+/* revenue */
+.rev{display:grid;gap:.6rem;list-style:none;padding:0;margin:0}
+.rev li{display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;padding:.9rem 1rem;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.rev li > div{min-width:0}
+.rev .price{font-family:var(--display);font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rev small{color:var(--muted);display:block;font-size:.93rem;line-height:1.45}
+.pill{display:inline-block;font-size:.75rem;font-family:var(--display);font-weight:700;letter-spacing:.04em;padding:.05rem .55rem;border-radius:99px;margin-left:.4rem;vertical-align:middle}
+.pill.now{background:var(--leaf-soft);color:var(--leaf)} .pill.later{background:var(--marigold-soft);color:var(--fg)}
+/* timeline */
+.weeks{display:grid;gap:.75rem}
+.week{display:grid;grid-template-columns:7.5rem 1fr;gap:1rem;align-items:start}
+.week .w{font-family:var(--display);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.week > div{min-width:0}
+@media (max-width:520px){.week{grid-template-columns:1fr;gap:.15rem}.rev li{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.75rem}
+.kpi{border-left:3px solid var(--marigold);padding:.2rem 0 .2rem .85rem;display:grid;gap:.15rem}
+.kpi b{font-family:var(--display)}
+.kpi span{color:var(--muted);font-size:.93rem;line-height:1.45}
+footer{padding-block:2.5rem;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--marigold);outline-offset:2px}
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow" style="color:inherit;opacity:.75">Business plan · draft v1 · November 2026</div>
+    <h1>Balkadu</h1>
+    <p class="tag">The app where kids <mark>earn their screen time</mark> by learning.</p>
+    <p class="lede">A learning app for children aged 8–12 that teaches through activities, games, speaking and drawing, and pays them in short educational reels. Parents get control and honest progress reports. AI makes each child's path personal without an expensive subscription.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <div class="eyebrow">The problem</div>
+  <h2>Parents can't take the phone away, and they don't like what's on it</h2>
+  <div class="two">
+    <div><p class="prose">Children already spend hours scrolling short videos. Parents feel guilty but can't fully ban screens. Most learning apps feel like homework, so kids drift back to entertainment apps within minutes.</p></div>
+    <div><p class="prose">Balkadu doesn't fight the scroll. It puts a learning gate in front of it. Reels are still fun, but they're educational, limited each day, and earned by solving something.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">How it works</div>
+  <h2>The core loop</h2>
+  <ol class="loop">
+    <li><b>Watch</b><span>A few free educational reels each day, curated for the child's age and syllabus.</span></li>
+    <li><b>Hit the limit</b><span>The daily free reel allowance runs out. The parent sets how many.</span></li>
+    <li class="key"><b>Solve to unlock</b><span>A short quiz, a drawing task, a spoken answer or a mini game unlocks the next batch.</span></li>
+    <li><b>Earn rewards</b><span>Points, badges and streaks. Rewards are for effort and learning, never for time spent scrolling.</span></li>
+    <li><b>Parent sees it</b><span>A weekly report shows what was learned, where the child is stuck and total screen time.</span></li>
+  </ol>
+  <p class="prose" style="color:var(--muted)">Step 3 is the product. Everything else exists to make it work well.</p>
+</section>
+
+<section>
+  <div class="eyebrow">Focus</div>
+  <h2>Start narrow, then expand</h2>
+  <p class="prose">The full vision covers four businesses: an AI tutor, a short-video platform, an education news feed and a games platform. A small team can't win all four at once. Win one niche first.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Phase</th><th>Build</th><th>Not yet</th></tr></thead>
+    <tbody>
+      <tr><td><b>1 · MVP</b><br>months 0–6</td><td>Ages 8–12 only. Maths, Science and English. Curated reels you make or license. Quiz, drawing and speaking activities to unlock. Points and badges. Weekly parent report. English plus one Indian language.</td><td class="no">User uploads, news feed, all subjects</td></tr>
+      <tr><td><b>2 · Growth</b><br>months 6–18</td><td>AI that adapts difficulty to each child. More Indian languages. School and teacher dashboard. Streaks and class leaderboards among friends.</td><td class="no">Public social features</td></tr>
+      <tr><td><b>3 · Platform</b><br>18 months +</td><td>Verified teacher-creators upload reels and earn money. Education news and research digest. Interest and career guidance built from learning data, with parent consent.</td><td class="no">Anything not yet tested with real users</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <div class="eyebrow">AI strategy</div>
+  <h2>Personal AI without a costly subscription</h2>
+  <p class="prose">Every AI response costs money, so "free unlimited AI" isn't sustainable. These choices keep the cost per child low:</p>
+  <div class="two">
+    <div>
+      <h3>Generate once, reuse many times</h3>
+      <p>Use AI to create activities, hints and explanations ahead of time. A teacher reviews them, then they're stored as a content library that costs almost nothing to serve.</p>
+    </div>
+    <div>
+      <h3>Run small models on the phone</h3>
+      <p>Answer checking, handwriting and drawing recognition, and speech-to-text can run on the device. That's cheaper, works offline and keeps children's data on the phone.</p>
+    </div>
+    <div>
+      <h3>Daily AI allowance</h3>
+      <p>Free users get a few live AI tutor questions a day. The family plan raises the limit. This also protects children from over-relying on AI.</p>
+    </div>
+    <div>
+      <h3>Don't build your own model</h3>
+      <p>Use the best available AI models through their APIs and keep the option to switch providers. Spend your effort on the learning experience, not the model.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Trust and law</div>
+  <h2>Child safety decides the design</h2>
+  <div class="two">
+    <div class="callout warn">
+      <h3>Legal requirements</h3>
+      <ul class="clean">
+        <li><b>India, DPDP Act 2023:</b> verifiable parental consent for anyone under 18. No behavioural tracking of children. No targeted ads aimed at children.</li>
+        <li><b>US (COPPA) and EU (GDPR):</b> similar rules apply if you go global.</li>
+        <li>Get a lawyer to review consent and data flows before launch.</li>
+      </ul>
+    </div>
+    <div class="callout good">
+      <h3>Product rules that follow</h3>
+      <ul class="clean">
+        <li>Children can't upload public reels or chat with strangers.</li>
+        <li>All reels are reviewed before kids see them.</li>
+        <li>No ad targeting. Revenue comes from families and schools.</li>
+        <li>Parents can see and delete their child's data at any time.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="prose">Handled well, this becomes the main marketing message: <b>the safest learning app for your child.</b></p>
+</section>
+
+<section>
+  <div class="eyebrow">Revenue</div>
+  <h2>How Balkadu makes money</h2>
+  <p class="prose" style="color:var(--muted)">Prices are starting points to test with parents, not final figures.</p>
+  <ul class="rev">
+    <li><div><b>Family plan</b><span class="pill now">Phase 1</span><small>Free core loop for everyone. Paid plan adds unlimited activities, more AI tutor questions, detailed reports and up to 4 children.</small></div><div class="price">₹99–199 / month</div></li>
+    <li><div><b>Yearly pass</b><span class="pill now">Phase 1</span><small>A one-time yearly payment for parents who dislike monthly subscriptions. It matches your "no subscription" idea.</small></div><div class="price">₹799–1,499 / year</div></li>
+    <li><div><b>Schools</b><span class="pill later">Phase 2</span><small>Teacher dashboard, homework set as Balkadu activities, class analytics. Often the steadiest income in Indian edtech.</small></div><div class="price">per student / year</div></li>
+    <li><div><b>CSR and government programmes</b><span class="pill later">Phase 2</span><small>An offline, low-data, regional-language version for NGOs and government schools, funded by company CSR budgets.</small></div><div class="price">grants & contracts</div></li>
+    <li><div><b>Creator marketplace</b><span class="pill later">Phase 3</span><small>Verified teachers sell courses and reel series. Balkadu keeps a share.</small></div><div class="price">20–30% share</div></li>
+    <li><div><b>Sponsored challenges and kits</b><span class="pill later">Phase 3</span><small>Untargeted sponsorships, such as a museum's science week, plus physical activity kits and workbooks linked to app progress.</small></div><div class="price">per campaign</div></li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">Market</div>
+  <h2>Who else is here</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Player</th><th>Strength</th><th>Where Balkadu differs</th></tr></thead>
+    <tbody>
+      <tr><td><b>YouTube Kids</b></td><td>Huge video library, free</td><td>No learning gate, no progress reports, made for entertainment</td></tr>
+      <tr><td><b>Duolingo</b></td><td>Best-in-class gamification and streaks</td><td>Language only. Balkadu covers school subjects for Indian syllabi</td></tr>
+      <tr><td><b>Khan Academy / Khanmigo</b></td><td>Free, trusted, has an AI tutor</td><td>Feels like school. No reels or screen-time control</td></tr>
+      <tr><td><b>PhysicsWallah, Vedantu and others</b></td><td>Strong brands, exam focus</td><td>Aimed at older students and exams, not daily habits for ages 8–12</td></tr>
+      <tr><td><b>BYJU'S</b></td><td>Was the category leader</td><td>A warning: heavy sales pressure and overspending. Grow slowly and earn trust</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <div class="eyebrow">Long-term defence</div>
+  <h2>Surviving in the AI world</h2>
+  <p class="prose">AI will become cheap and available to everyone, so AI alone won't set Balkadu apart. These are things large AI companies won't bother to build:</p>
+  <div class="two">
+    <div><h3>Local depth</h3><p>CBSE and state-board syllabus mapping, Indian languages, local examples and culture.</p></div>
+    <div><h3>Parent trust</h3><p>Strict safety, real screen-time control, honest reports. Trust takes years to earn and can't be copied quickly.</p></div>
+    <div><h3>Your own learning data</h3><p>Knowing which activities actually help an 8-year-old learn fractions. It gets better every month, and nobody else has it.</p></div>
+    <div><h3>Communities</h3><p>Teachers, schools and parent groups. Distribution matters more than features.</p></div>
+    <div><h3>Works in hard conditions</h3><p>Offline mode, cheap phones, slow internet. Big players neglect this.</p></div>
+    <div><h3>Ready to switch AI providers</h3><p>Never depend on a single AI provider. Swap in a better or cheaper model whenever one appears.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Next steps</div>
+  <h2>The first 90 days</h2>
+  <div class="weeks">
+    <div class="week"><div class="w">Weeks 1–3</div><div><b>Talk to 20–30 parents and 5 teachers.</b> Ask about screen time, what they'd pay for and what worries them. Write down their exact words.</div></div>
+    <div class="week"><div class="w">Week 4</div><div><b>Decide the focus.</b> One age group, two subjects, one language besides English.</div></div>
+    <div class="week"><div class="w">Weeks 5–8</div><div><b>Build a clickable prototype</b> of the core loop: watch, hit the limit, solve, unlock, earn a badge, parent report. Make 50–100 reels.</div></div>
+    <div class="week"><div class="w">Weeks 9–12</div><div><b>Test with 50 children.</b> Measure the numbers below. Interview parents again.</div></div>
+    <div class="week"><div class="w">After day 90</div><div><b>Decide with evidence:</b> funding, team, and whether to build the full app.</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Measure</div>
+  <h2>Numbers that show it's working</h2>
+  <div class="kpis">
+    <div class="kpi"><b>Day-7 return rate</b><span>Share of kids still opening the app a week after their first use.</span></div>
+    <div class="kpi"><b>Unlock solve rate</b><span>How often kids solve the activity instead of quitting at the gate.</span></div>
+    <div class="kpi"><b>Learning gain</b><span>Score on the same topic, before and after two weeks of use.</span></div>
+    <div class="kpi"><b>Parent satisfaction</b><span>Would parents recommend it to another parent (0–10)?</span></div>
+    <div class="kpi"><b>Willingness to pay</b><span>Share of test parents who would pay for the family plan.</span></div>
+    <div class="kpi"><b>AI cost per child</b><span>Monthly AI spend divided by active children. It must stay well below the plan price.</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">Risks</div>
+  <h2>What could go wrong</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Risk</th><th>How to reduce it</th></tr></thead>
+    <tbody>
+      <tr><td>Kids find the gate annoying and leave</td><td>Keep activities short (under 2 minutes), playful and matched to the child's level. Test this first.</td></tr>
+      <tr><td>AI costs grow faster than revenue</td><td>Use pre-generated content, run small models on the phone, set daily limits, and track cost per child weekly.</td></tr>
+      <tr><td>Making enough good reels is slow</td><td>Use templates, AI-assisted scripts and partner teachers. Start with 100 strong reels, not 10,000 weak ones.</td></tr>
+      <tr><td>Legal or safety failure</td><td>Legal review before launch, consent built in from day one, and no user uploads by children.</td></tr>
+      <tr><td>A big player copies the unlock idea</td><td>Move fast on local syllabi, languages and school partnerships, where you can win.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</main>
+<footer><div class="wrap">Balkadu business plan, first draft. Prices and timelines are assumptions to test with real parents, schools and children.</div></footer>

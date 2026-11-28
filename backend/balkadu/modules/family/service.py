@@ -1,0 +1,640 @@
+"""Family service: learner profiles, guardianship, consent, child mode, learner
+credentials and deletion scheduling (PRD M1, M7; DPDP consent)."""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass
+from datetime import timedelta
+from uuid import UUID
+
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from balkadu.modules.family import policy
+from balkadu.modules.family.consent import OPTIONAL_PURPOSES, REQUIRED_PURPOSES, ConsentVerifier
+from balkadu.modules.family.models import ChildControls, ConsentNotice, ConsentRecord, Guardianship, LearnerProfile
+from balkadu.modules.family.schemas import (
+    ChildProfileCreate,
+    ControlsOut,
+    ProfileOut,
+    ProfileUpdate,
+    SelfProfileCreate,
+)
+from balkadu.modules.identity import service as identity
+from balkadu.modules.identity.schemas import AuthContext
+from balkadu.platform.ages import age_band_for
+from balkadu.platform.audit import audit
+from balkadu.platform.config import Settings
+from balkadu.platform.errors import AppError, Conflict, Forbidden, NotFound, Unprocessable
+from balkadu.platform.models import DeletionRequest
+from balkadu.platform.security import hmac_hex, pseudonymous_ref
+from balkadu.platform.timeutil import add_years, ist_today, utcnow
+
+
+@dataclass(frozen=True)
+class RequestMeta:
+    request_id: str | None
+    ip: str
+    user_agent: str | None
+
+
+# =============================================================================
+# Reads and access control
+# =============================================================================
+async def _guardian_ids(session: AsyncSession, profile_id: UUID) -> set[UUID]:
+    rows = await session.execute(select(Guardianship.guardian_account_id).where(Guardianship.profile_id == profile_id))
+    return set(rows.scalars().all())
+
+
+async def load_accessible(
+    session: AsyncSession, ctx: AuthContext, profile_id: UUID, *, manage: bool = False
+) -> LearnerProfile:
+    """Return the profile if the caller may access it.
+
+    manage=False: owner, a guardian, or the learner's own PIN/teen session.
+    manage=True:  owner or guardian acting as an adult (not in child mode)."""
+    profile = await session.get(LearnerProfile, profile_id)
+    if profile is None:
+        raise NotFound("Profile not found.", code="profile_not_found")
+    if ctx.kind == "learner":
+        if manage or ctx.learner_profile_id != profile.id:
+            raise NotFound("Profile not found.", code="profile_not_found")
+        return profile
+    if ctx.child_mode and manage:
+        raise Forbidden("Exit child mode first.", code="child_mode_active")
+    if ctx.account_id == profile.owner_account_id or ctx.account_id in await _guardian_ids(session, profile.id):
+        if ctx.child_mode and ctx.active_profile_id != profile.id:
+            raise NotFound("Profile not found.", code="profile_not_found")
+        return profile
+    raise NotFound("Profile not found.", code="profile_not_found")  # never reveal existence
+
+
+async def has_active_consent(session: AsyncSession, profile_id: UUID, purpose: str = "learning_service") -> bool:
+    row = await session.execute(
+        select(ConsentRecord.id)
+        .where(
+            ConsentRecord.profile_id == profile_id,
+            ConsentRecord.withdrawn_at.is_(None),
+            ConsentRecord.superseded_by.is_(None),
+            ConsentRecord.purposes.any(purpose),
+        )
+        .limit(1)
+    )
+    return row.first() is not None
+
+
+async def is_learner_eligible(session: AsyncSession, profile_id: UUID) -> bool:
+    """Consent gate (architecture §7.4): a profile may be used for learning only if
+    active, and — for children — backed by active parental consent."""
+    profile = await session.get(LearnerProfile, profile_id)
+    if profile is None or profile.status != "active":
+        return False
+    if profile.kind == "self":
+        return True
+    return await has_active_consent(session, profile_id, "learning_service")
+
+
+async def is_guardian(session: AsyncSession, account_id: UUID, profile_id: UUID) -> bool:
+    """Whether the account owns or guards the profile. Identity uses this to decide whether a
+    device that account enrolled may unlock the child's PIN login (review F3)."""
+    profile = await session.get(LearnerProfile, profile_id)
+    if profile is None:
+        return False
+    return account_id == profile.owner_account_id or account_id in await _guardian_ids(session, profile_id)
+
+
+async def require_eligible(session: AsyncSession, profile_id: UUID) -> None:
+    if not await is_learner_eligible(session, profile_id):
+        raise Forbidden("Ask your grown-up to open BALKADU.", code="profile_unavailable")
+
+
+async def to_out(session: AsyncSession, profile: LearnerProfile, *, include_controls: bool) -> ProfileOut:
+    controls = None
+    if include_controls and profile.kind == "child":
+        c = await session.get(ChildControls, profile.id)
+        if c is not None:
+            controls = ControlsOut(
+                daily_time_limit_min=c.daily_time_limit_min,
+                ai_followups_per_day=c.ai_followups_per_day,
+                generations_enabled=c.generations_enabled,
+                generations_per_day=c.generations_per_day,
+                blocked_categories=list(c.blocked_categories or []),
+                conversation_review=c.conversation_review,
+                weekly_email=c.weekly_email,
+            )
+    return ProfileOut(
+        id=profile.id,
+        kind=profile.kind,
+        display_name=profile.display_name,
+        band=profile.current_band,
+        preferred_language=profile.preferred_language,
+        avatar_key=profile.avatar_key,
+        access_mode=profile.access_mode,
+        status=profile.status,
+        school_name=profile.school_name,
+        class_level=profile.class_level,
+        board=profile.board,
+        interests=list(profile.interests or []),
+        username=await identity.get_learner_username(session, profile.id) if profile.kind == "child" else None,
+        controls=controls,
+        created_at=profile.created_at,
+    )
+
+
+async def list_profiles(session: AsyncSession, ctx: AuthContext) -> list[LearnerProfile]:
+    if ctx.kind == "learner":
+        assert ctx.learner_profile_id is not None
+        p = await session.get(LearnerProfile, ctx.learner_profile_id)
+        return [p] if p else []
+    guarded = select(Guardianship.profile_id).where(Guardianship.guardian_account_id == ctx.account_id)
+    stmt = (
+        select(LearnerProfile)
+        .where((LearnerProfile.owner_account_id == ctx.account_id) | LearnerProfile.id.in_(guarded))
+        .order_by(LearnerProfile.kind.desc(), LearnerProfile.created_at)
+    )  # 'self' first
+    profiles = list((await session.execute(stmt)).scalars().all())
+    if ctx.child_mode:
+        profiles = [p for p in profiles if p.id == ctx.active_profile_id]
+    return profiles
+
+
+# =============================================================================
+# Creation
+# =============================================================================
+async def create_self_profile(
+    session: AsyncSession, ctx: AuthContext, data: SelfProfileCreate, meta: RequestMeta
+) -> LearnerProfile:
+    assert ctx.account_id is not None
+    account = await identity.get_account(session, ctx.account_id)
+    existing = (
+        await session.execute(
+            select(LearnerProfile).where(LearnerProfile.owner_account_id == account.id, LearnerProfile.kind == "self")
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise Conflict("You already have a learner profile.", code="self_profile_exists")
+    profile = LearnerProfile(
+        owner_account_id=account.id,
+        kind="self",
+        display_name=data.display_name,
+        birth_year=account.birth_year,
+        birth_month=12,  # month unknown for adults; December is conservative
+        current_band="18+",
+        preferred_language=data.preferred_language,
+        access_mode="self",
+        interests=data.interests,
+        status="active",
+    )
+    session.add(profile)
+    await session.flush()
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=account.id,
+        action="profile.created",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+        metadata={"kind": "self"},
+    )
+    return profile
+
+
+async def current_notice(session: AsyncSession, language: str) -> ConsentNotice:
+    notice = (
+        await session.execute(
+            select(ConsentNotice)
+            .where(ConsentNotice.language == language, ConsentNotice.retired_at.is_(None))
+            .order_by(ConsentNotice.published_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if notice is None:
+        raise NotFound("No consent notice is published for this language.", code="consent_notice_missing")
+    return notice
+
+
+async def create_child_profile(
+    session: AsyncSession,
+    settings: Settings,
+    verifier: ConsentVerifier,
+    ctx: AuthContext,
+    data: ChildProfileCreate,
+    meta: RequestMeta,
+) -> LearnerProfile:
+    assert ctx.account_id is not None
+    account = await identity.get_account(session, ctx.account_id)
+    today = ist_today()
+
+    band = age_band_for(data.birth_year, data.birth_month, today)
+    if band == "under-5":
+        raise Unprocessable("BALKADU is for learners aged 5 and up.", code="too_young")
+    if band == "18+":
+        raise Unprocessable("This person can create their own account.", code="is_adult")
+    if data.access_mode not in policy.ACCESS_MODES_BY_BAND[band]:
+        raise Unprocessable(
+            "That sign-in option isn't available for this age.",
+            code="access_mode_not_allowed",
+            extra={"allowed": sorted(policy.ACCESS_MODES_BY_BAND[band])},
+        )
+
+    children = await session.scalar(
+        select(func.count())
+        .select_from(LearnerProfile)
+        .where(LearnerProfile.owner_account_id == account.id, LearnerProfile.kind == "child")
+    )
+    if (children or 0) >= settings.max_child_profiles:
+        raise Conflict("You can add up to 6 children.", code="child_limit_reached")
+
+    # --- consent -----------------------------------------------------------------
+    purposes = set(data.consent.purposes)
+    if not REQUIRED_PURPOSES.issubset(purposes):
+        raise Unprocessable("Learning and parent reports consent are required.", code="consent_purposes_required")
+    if not purposes.issubset(REQUIRED_PURPOSES | OPTIONAL_PURPOSES):
+        raise Unprocessable("Unknown consent purpose.", code="consent_purpose_invalid")
+    notice = await session.get(ConsentNotice, data.consent.notice_id)
+    if notice is None or notice.retired_at is not None:
+        raise Unprocessable("Please review the current consent notice.", code="consent_notice_invalid")
+    result = await verifier.verify(
+        account_id=account.id,
+        phone_verified=account.phone_verified_at is not None,
+        declaration=data.consent.declaration,
+    )
+
+    profile = LearnerProfile(
+        owner_account_id=account.id,
+        kind="child",
+        display_name=data.display_name,
+        birth_year=data.birth_year,
+        birth_month=data.birth_month,
+        current_band=band,
+        preferred_language=data.preferred_language,
+        avatar_key=data.avatar_key,
+        school_name=data.school_name,
+        class_level=data.class_level,
+        board=data.board,
+        access_mode=data.access_mode,
+        interests=data.interests,
+        status="active" if result.verified else "pending_consent",
+    )
+    session.add(profile)
+    try:
+        await session.flush()
+    except IntegrityError as exc:  # DB trigger enforces the child limit under races
+        raise Conflict("You can add up to 6 children.", code="child_limit_reached") from exc
+
+    session.add(
+        Guardianship(profile_id=profile.id, guardian_account_id=account.id, relationship="parent", is_primary=True)
+    )
+    d = policy.DEFAULT_CONTROLS[band]
+    session.add(
+        ChildControls(
+            profile_id=profile.id,
+            daily_time_limit_min=d.daily_time_limit_min,
+            ai_followups_per_day=d.ai_followups_per_day,
+            generations_enabled=d.generations_enabled,
+            generations_per_day=d.generations_per_day,
+            blocked_categories=[],
+            updated_by=account.id,
+        )
+    )
+
+    key = settings.secret_key.get_secret_value()
+    if result.verified:
+        session.add(
+            ConsentRecord(
+                profile_id=profile.id,
+                subject_ref=pseudonymous_ref(key, "profile", profile.id),
+                parent_account_id=account.id,
+                parent_ref=pseudonymous_ref(key, "account", account.id),
+                notice_id=notice.id,
+                purposes=sorted(purposes),
+                method=result.method,
+                verification_ref=result.reference,
+                ip_hash=bytes.fromhex(hmac_hex(key, f"ip:{meta.ip}")),
+                device_hash=bytes.fromhex(hmac_hex(key, f"ua:{meta.user_agent or ''}")),
+                retain_until=add_years(today, settings.consent_retention_years),
+            )
+        )
+    await session.flush()
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=account.id,
+        action="profile.created",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+        metadata={"kind": "child", "band": band},
+    )
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=account.id,
+        action="consent.granted" if result.verified else "consent.pending",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+        metadata={"method": result.method, "notice_version": notice.version, "purposes": sorted(purposes)},
+    )
+    return profile
+
+
+# =============================================================================
+# Updates
+# =============================================================================
+async def update_profile(
+    session: AsyncSession, ctx: AuthContext, profile_id: UUID, patch: ProfileUpdate, meta: RequestMeta
+) -> LearnerProfile:
+    profile = await load_accessible(session, ctx, profile_id, manage=True)
+    if profile.status == "pending_deletion":
+        raise Conflict("This profile is scheduled for deletion.", code="profile_pending_deletion")
+    changes = patch.model_dump(exclude_unset=True)
+    if profile.kind == "self":
+        for school_field in ("school_name", "class_level", "board"):
+            changes.pop(school_field, None)
+    for field_name, value in changes.items():
+        if field_name in {"display_name", "preferred_language", "avatar_key"} and value is None:
+            raise Unprocessable(f"{field_name} cannot be empty.", code="field_required")
+        setattr(profile, field_name, value)
+    await session.flush()
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="profile.updated",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+        metadata={"fields": sorted(changes)},
+    )
+    return profile
+
+
+# =============================================================================
+# Child mode and active profile (FR-M1-10, US-M1-04)
+# =============================================================================
+async def set_active_profile(session: AsyncSession, ctx: AuthContext, profile_id: UUID, child_mode: bool) -> None:
+    if ctx.kind != "account":
+        raise Forbidden("Not available for this login.", code="account_required")
+    if ctx.child_mode:
+        raise Forbidden("Exit child mode with your PIN first.", code="child_mode_active")
+    profile = await load_accessible(session, ctx, profile_id)
+    await require_eligible(session, profile.id)
+    if child_mode:
+        if profile.kind != "child":
+            raise Unprocessable("Child mode is only for children's profiles.", code="child_mode_invalid")
+        assert ctx.account_id is not None
+        if not await identity.has_parent_pin(session, ctx.account_id):
+            raise Conflict("Set a parent PIN before using child mode.", code="pin_not_set")
+    elif profile.kind == "child":
+        # On a parent's device a child's profile is only used in locked child mode;
+        # teens with their own login sign in separately.
+        raise Unprocessable("Use child mode for this profile.", code="child_mode_required")
+    await identity.set_active_profile(session, ctx.session_id, profile.id, child_mode)
+
+
+# =============================================================================
+# Learner credentials (PIN login 9–12, teen login 13–17)
+# =============================================================================
+_ADJ = ["Blue", "Brave", "Bright", "Calm", "Clever", "Happy", "Kind", "Lucky", "Quick", "Sunny", "Swift", "Wise"]
+_NOUN = ["Tiger", "Peacock", "Elephant", "Falcon", "Dolphin", "Lotus", "Comet", "Kite", "Mango", "River", "Banyan"]
+
+
+# Unambiguous characters only (no 0/O, 1/I/L), so a child can copy the username reliably.
+_SUFFIX_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+_SUFFIX_LEN = 4
+
+
+def suggest_username() -> str:
+    """e.g. BraveTiger7KQ2: 12 x 11 x 31^4, about 122 million combinations (was about 119,000,
+    review F3). Guessing usernames matters less now that PINs need an enrolled device."""
+    suffix = "".join(secrets.choice(_SUFFIX_ALPHABET) for _ in range(_SUFFIX_LEN))
+    return f"{secrets.choice(_ADJ)}{secrets.choice(_NOUN)}{suffix}"
+
+
+async def set_learner_credential(
+    session: AsyncSession, ctx: AuthContext, profile_id: UUID, secret: str, username: str | None, meta: RequestMeta
+) -> tuple[str, str]:
+    profile = await load_accessible(session, ctx, profile_id, manage=True)
+    kind = policy.CREDENTIAL_KIND_BY_MODE.get(profile.access_mode)
+    if profile.kind != "child" or kind is None:
+        raise Conflict("This profile uses child mode, not its own login.", code="access_mode_mismatch")
+    await require_eligible(session, profile.id)
+    problem = policy.validate_secret_for_kind(kind, secret)
+    if problem:
+        raise Unprocessable("Choose a stronger PIN or password.", code=problem)
+
+    current = await identity.get_learner_username(session, profile.id)
+    if username is None:
+        username = current
+    if username is None:
+        for _ in range(10):
+            candidate = suggest_username()
+            if not await identity.username_taken(session, candidate):
+                username = candidate
+                break
+        else:  # pragma: no cover - astronomically unlikely
+            raise AppError("Could not create a username. Try again.", code="username_unavailable", status=503)
+    if profile.display_name.lower() in username.lower():
+        raise Unprocessable("Usernames must not contain the child's name.", code="username_contains_name")
+    if current is not None and username != current:
+        raise Conflict("Usernames cannot be changed.", code="username_fixed")
+    await identity.upsert_learner_credential(session, profile.id, username=username, kind=kind, secret=secret)
+    await identity.revoke_profile_sessions(session, profile.id, "password_change")
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="credential.set",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+        metadata={"kind": kind},
+    )
+    return username, kind
+
+
+# =============================================================================
+# Deletion and consent withdrawal (J10, US-M7-03, BR-PRV-3)
+# =============================================================================
+async def _schedule(
+    session: AsyncSession, settings: Settings, subject_type: str, subject_id: UUID, reason: str, actor: UUID | None
+) -> DeletionRequest:
+    existing = (
+        await session.execute(
+            select(DeletionRequest).where(
+                DeletionRequest.subject_type == subject_type,
+                DeletionRequest.subject_id == subject_id,
+                DeletionRequest.status.in_(("scheduled", "executing")),
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return existing
+    req = DeletionRequest(
+        subject_type=subject_type,
+        subject_id=subject_id,
+        reason=reason,
+        requested_by=actor,
+        grace_until=utcnow() + timedelta(days=settings.deletion_grace_days),
+    )
+    session.add(req)
+    await session.flush()
+    return req
+
+
+async def schedule_profile_deletion(
+    session: AsyncSession,
+    settings: Settings,
+    ctx: AuthContext,
+    profile_id: UUID,
+    meta: RequestMeta,
+    reason: str = "user_request",
+) -> DeletionRequest:
+    profile = await load_accessible(session, ctx, profile_id, manage=True)
+    profile.status = "pending_deletion"
+    req = await _schedule(session, settings, "profile", profile.id, reason, ctx.account_id)
+    await identity.revoke_profile_sessions(session, profile.id, "profile_deleted")
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="profile.deletion_scheduled",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        reason_code=reason,
+        request_id=meta.request_id,
+    )
+    return req
+
+
+async def cancel_profile_deletion(
+    session: AsyncSession, ctx: AuthContext, profile_id: UUID, meta: RequestMeta
+) -> LearnerProfile:
+    profile = await load_accessible(session, ctx, profile_id, manage=True)
+    req = (
+        await session.execute(
+            select(DeletionRequest).where(
+                DeletionRequest.subject_type == "profile",
+                DeletionRequest.subject_id == profile.id,
+                DeletionRequest.status == "scheduled",
+            )
+        )
+    ).scalar_one_or_none()
+    if req is None:
+        raise Conflict("No deletion is scheduled.", code="no_deletion_scheduled")
+    if req.reason == "consent_withdrawn":
+        raise Conflict("Consent was withdrawn; add the child again to give consent.", code="consent_withdrawn")
+    req.status = "cancelled"
+    profile.status = "active"
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="profile.deletion_cancelled",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+    )
+    return profile
+
+
+async def withdraw_consent(
+    session: AsyncSession, settings: Settings, ctx: AuthContext, profile_id: UUID, meta: RequestMeta
+) -> DeletionRequest:
+    profile = await load_accessible(session, ctx, profile_id, manage=True)
+    if profile.kind != "child":
+        raise Conflict("Consent applies to children's profiles.", code="not_child_profile")
+    await session.execute(
+        update(ConsentRecord)
+        .where(ConsentRecord.profile_id == profile.id, ConsentRecord.withdrawn_at.is_(None))
+        .values(withdrawn_at=utcnow())
+    )
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="consent.withdrawn",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+    )
+    return await schedule_profile_deletion(session, settings, ctx, profile.id, meta, reason="consent_withdrawn")
+
+
+async def schedule_account_deletion(
+    session: AsyncSession, settings: Settings, ctx: AuthContext, meta: RequestMeta
+) -> DeletionRequest:
+    assert ctx.account_id is not None
+    children = await session.scalar(
+        select(func.count())
+        .select_from(LearnerProfile)
+        .where(
+            LearnerProfile.owner_account_id == ctx.account_id,
+            LearnerProfile.kind == "child",
+            LearnerProfile.status != "pending_deletion",
+        )
+    )
+    if children:
+        raise Conflict("Delete your children's profiles first.", code="children_exist")
+    await session.execute(
+        update(LearnerProfile)
+        .where(LearnerProfile.owner_account_id == ctx.account_id, LearnerProfile.kind == "self")
+        .values(status="pending_deletion")
+    )
+    req = await _schedule(session, settings, "account", ctx.account_id, "user_request", ctx.account_id)
+    await identity.mark_account_pending_deletion(session, ctx.account_id)
+    await identity.revoke_account_sessions(session, ctx.account_id, "logout_all")
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="account.deletion_scheduled",
+        resource_type="account",
+        resource_ref=ctx.account_id,
+        request_id=meta.request_id,
+    )
+    return req
+
+
+async def cancel_account_deletion(session: AsyncSession, account_id: UUID, request_id: str | None) -> None:
+    """Undo `schedule_account_deletion` when the owner signs in during the grace period and
+    chooses to keep the account (review F6). Identity reactivates the account itself."""
+    req = (
+        await session.execute(
+            select(DeletionRequest).where(
+                DeletionRequest.subject_type == "account",
+                DeletionRequest.subject_id == account_id,
+                DeletionRequest.status == "scheduled",
+            )
+        )
+    ).scalar_one_or_none()
+    if req is not None:
+        req.status = "cancelled"
+    self_profile = (
+        await session.execute(
+            select(LearnerProfile).where(LearnerProfile.owner_account_id == account_id, LearnerProfile.kind == "self")
+        )
+    ).scalar_one_or_none()
+    if self_profile is not None and self_profile.status == "pending_deletion":
+        own_request = await session.scalar(
+            select(DeletionRequest.id).where(
+                DeletionRequest.subject_type == "profile",
+                DeletionRequest.subject_id == self_profile.id,
+                DeletionRequest.status == "scheduled",
+            )
+        )
+        if own_request is None:  # suspended only because of the account deletion
+            self_profile.status = "active"
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=account_id,
+        action="account.deletion_cancelled",
+        resource_type="account",
+        resource_ref=account_id,
+        request_id=request_id,
+    )

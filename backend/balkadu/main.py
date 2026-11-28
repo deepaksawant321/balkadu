@@ -1,0 +1,76 @@
+"""Application factory for the BALKADU API (modular monolith, ADR-001)."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from sqlalchemy import text
+
+from balkadu.modules.content import api as content_api
+from balkadu.modules.family import api as family_api
+from balkadu.modules.family import service as family_service
+from balkadu.modules.family.consent import ConsentVerifier, build_verifier
+from balkadu.modules.identity import api as identity_api
+from balkadu.modules.identity.sms import SmsSender, build_sms_sender
+from balkadu.platform.config import Settings, get_settings
+from balkadu.platform.db import Database
+from balkadu.platform.errors import install_error_handlers
+from balkadu.platform.http import RequestContextMiddleware
+from balkadu.platform.kv import InMemoryKV, KeyValueStore, RedisKV
+from balkadu.platform.logging import configure_logging
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    db: Database | None = None,
+    kv: KeyValueStore | None = None,
+    sms: SmsSender | None = None,
+    consent_verifier: ConsentVerifier | None = None,
+) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(json=settings.env != "development")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        await app.state.kv.close()
+        await app.state.db.dispose()
+
+    app = FastAPI(
+        title="BALKADU API",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/api/docs" if settings.env != "production" else None,
+        redoc_url=None,
+        openapi_url="/api/openapi.json" if settings.env != "production" else None,
+    )
+    app.state.settings = settings
+    app.state.db = db or Database(settings)
+    app.state.kv = kv or (RedisKV(settings.redis_url) if settings.redis_url else InMemoryKV())
+    app.state.sms = sms or build_sms_sender(settings.sms_provider)
+    app.state.consent_verifier = consent_verifier or build_verifier(settings.consent_method)
+    # Dependency inversion: identity asks family whether a learner may sign in.
+    app.state.learner_eligibility = family_service.is_learner_eligible
+    # ...and whether a device a given account enrolled may unlock a child's PIN login.
+    app.state.device_authority = family_service.is_guardian
+    # ...and to cancel a scheduled account deletion when its owner signs in and asks to (F6).
+    app.state.account_deletion_canceller = family_service.cancel_account_deletion
+
+    app.add_middleware(RequestContextMiddleware, settings=settings)
+    install_error_handlers(app)
+
+    app.include_router(identity_api.router)
+    app.include_router(family_api.router)
+    app.include_router(content_api.router)
+    app.include_router(content_api.admin)
+
+    @app.get("/api/health", tags=["platform"])
+    async def health() -> dict[str, str]:
+        async with app.state.db.sessionmaker() as s:
+            await s.execute(text("SELECT 1"))
+        return {"status": "ok"}
+
+    return app

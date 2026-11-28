@@ -1,0 +1,119 @@
+# BALKADU · Implementation Status
+
+**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + repository restructure (D-010)
+**Test result (this increment):** `uv run pytest` → **125 passed, 4 skipped** (the 4 skips need real PostgreSQL, see "Test environment"). `ruff check` and `ruff format --check` are clean.
+
+---
+
+## Increment 1 scope
+Project setup, platform kernel, authentication, learner profiles and consent, subject/topic management. Nothing outside the approved MVP (D-004) was built.
+
+> **Not approved for pilot.** Passing tests do not cover every problem found in the [independent review](reviews/2026-11-28-independent-technical-review.md). As of 2026-11-29, **all 5 P0 findings (F1–F5) are fixed** in code and design (see "Review fixes" below). Still open: the infrastructure halves of F2 and F4; and all 9 P1 findings. These are fixed before the next feature increment and before `frontend/` starts.
+
+## Review fixes (2026-11-29)
+| Finding | What changed | Tests |
+|---|---|---|
+| **F1** failed commit returned 2xx | `SessionDep` uses `Depends(get_session, scope="function")`, so the commit runs after the handler but before the response is sent; a commit error becomes 500 `internal_error` (`platform/deps.py`) | `tests/integration/test_unit_of_work.py`: fails on the old code, passes now |
+| **F2** spoofable / collapsed client IP | `trust_forwarded_for` replaced by `BALKADU_TRUSTED_PROXY_HOPS`: the client IP is that many entries from the **right** of `X-Forwarded-For`; short or malformed headers fall back to the TCP peer (`platform/http.py`). Production refuses to start with 0. New global daily OTP SMS cap `BALKADU_OTP_MAX_SMS_PER_DAY` (default 2000) → 503 `otp_unavailable` | 7 spoofing/format unit tests, production-guard test, SMS-budget test |
+| **F4** deletions/retention never ran | New job `python -m balkadu.platform.maintenance`: runs `process_due_deletions()` in committed batches until none are due, then `run_retention()`, logs `nightly_maintenance` and writes a `maintenance.nightly_run` audit heartbeat. Exit 0 ok, 1 if any deletion request is `failed`, 2 if the job crashed (incl. unreachable DB, 10 s connect timeout) | `tests/integration/test_maintenance.py`: due deletion executed after time travel, grace period respected, multi-batch |
+| **F3** child PIN brute force | (1) Per-IP failure throttle (30 per 15 min, generous for shared school IPs) checked **before** hashing → 429 `login_rate_limited`. (2) **Device enrolment:** a parent approves a device once (`POST /api/v1/devices`, sets an HttpOnly `__Host-bk_device` cookie; list and revoke with `GET`/`DELETE /api/v1/devices`); a 6-digit PIN then works only on a device enrolled by one of that child's guardians, otherwise 403 `device_not_enrolled` with no username lookup. New table `identity.enrolled_devices` (migration 0011, token hash only). (3) Global failure breaker on the teen-password path for unenrolled devices → 429 `login_busy`. (4) Attempts from the wrong device or wrong path never count against the child's lockout, so a known child can't be locked out remotely. (5) Lockouts write a `learner.login_locked` audit row (the parent-alert source). (6) Suggested usernames end in a 4-character random suffix from an unambiguous alphabet (about 122 million combinations, was about 119,000). (7) Argon2 runs in a bounded thread pool (part of F8) | `tests/integration/test_learner_login_security.py` (8 tests); existing PIN-login tests now enrol a device first |
+| **F5** AI content reached under-13s unreviewed | Design changed (D-012, answers Q-15): under-13s see only `library_reviewed` content and get no AI follow-ups or generation in the MVP. Migration 0012 enforces it: a CHECK stops publishing non-reviewed journeys for 5–8 and 9–12, a CHECK refuses generation jobs for those bands, and a trigger refuses follow-ups for under-13 learners. 9–12 control defaults and quota config set to 0; `BAND_CAPS` and `ai_free_text_allowed()` in `family/policy.py` for the controls endpoint and Studio. Nightly 5% human-review sample of published `library_auto` content (`content.queue_review_samples()`, run by the maintenance job) with a monthly error-rate view. PRD, AI engine, journeys, screens and database docs updated | `tests/integration/test_content_safety.py` (12 run on PGlite, 1 trigger test on real PostgreSQL only); unit tests for defaults and caps |
+
+**Still to do for F3:** the parent notification itself (needs the notifications module; the audit row is ready); a device-enrolment step in the parent UI when `frontend/` starts; teen password accounts can still be locked out by someone who knows the username (only the global and per-IP limits apply there).
+
+**Still to do for F2/F4 (deployment, not code):** Cloud Armor rate rules; confirm the load balancer's `X-Forwarded-For` format on a real request (expected `<client>,<lb>` → hops = 2); Cloud Scheduler → Cloud Run Job running the maintenance job nightly; an alert on a non-zero exit or on no `nightly_maintenance` log for 26 hours.
+
+## Module reports
+
+### 1. Project setup and platform kernel
+- **Plan:** a monorepo with `backend` (uv, Python 3.12, FastAPI); a SQL-first migration runner; a shared kernel for config, DB, key-value store, crypto, logging, errors and HTTP middleware.
+- **Dependencies:** PostgreSQL 16+ (`vector`, `pg_trgm`, `citext`), Redis in production, Node/npm for tests.
+- **Built:** `balkadu/platform/*`:
+  - `Settings` with production guards (Redis, real SMS, approved consent method, real secret key all required);
+  - problem-details errors that never echo submitted input;
+  - structlog JSON with PII redaction;
+  - an Argon2id hasher, HMAC helpers and opaque tokens;
+  - middleware for request IDs, origin checks, double-submit CSRF and security headers (`no-store` for API responses);
+  - the audit-log writer;
+  - the migration runner (`python -m balkadu.platform.migrate`) with immutable-file hash checks.
+- **Tests:** 23 unit tests (ages, crypto, redaction, key-value store, config guards), plus 2 integration parity tests (Python vs SQL age bands across 320 cases; UUIDv7 ordering); all migrations applied on every test run.
+- **Security and privacy:** no personal data in logs; secrets only from the environment; strict `extra="forbid"` request models.
+
+### 2. Authentication (identity)
+- **Plan:** PRD M1 / FR-M1-01…03, 10–12, 15; architecture §7.
+- **Built:**
+  - phone OTP request and verify, with India mobile validation, HMAC-hashed codes in the key-value store, a 30 s resend cooldown, hourly per-phone and per-IP limits, and a lock after 5 wrong codes for 15 min;
+  - signup with a neutral age gate: under-18s get no account and nothing is stored, and the current terms must be accepted;
+  - opaque session tokens (only SHA-256 stored) in `__Host-` cookies (Secure, HttpOnly, SameSite=Lax), rolling 30-day (adult) and 14-day (teen) expiry;
+  - logout and logout-all with server-side revocation;
+  - a parent PIN with lockout (5 wrong attempts → 10 min);
+  - learner PIN and teen password logins: generic errors with no username enumeration, timing equalisation, lockout, and a must-change-password flow.
+- **Tests:**
+  - 13 integration tests: signup and login, under-18 refusal, terms, invalid phone, lockout, no input echo, CSRF, origin, logout and replay, logout-all, security headers, hashed token storage;
+  - OTP unit tests: single use, cooldown, lockout, hourly limit.
+- **Outstanding:**
+  - email magic-link login isn't built yet (FR-M1-01 lists phone OTP *or* email);
+  - there's no real SMS gateway adapter: DLT-registered Indian SMS is required before production;
+  - staff TOTP and Identity-Aware Proxy aren't built, so the admin API is off by default (`BALKADU_ADMIN_API_ENABLED=false`);
+  - there's no global per-IP rate limit beyond the OTP limits; this is planned at the Cloud Armor layer.
+
+### 3. Learner profiles, consent and child mode (family)
+- **Plan:** PRD M1, M7 (FR-M1-04…09, 13, 14, 16), J2, J6, J10; DPDP consent.
+- **Built:**
+  - adult self-profiles;
+  - child profiles with band derivation that mirrors the SQL functions; under-5 and 18+ are refused; allowed access modes are enforced per band; a limit of 6 children is checked by the API with the DB trigger as a race backstop;
+  - consent with required and optional purposes, a current-notice check, and a pluggable `ConsentVerifier`. `declaration_v0` is a dev placeholder, refused in production until counsel approves a method;
+  - consent records with HMAC pseudonymous references, a retention date, and a hashed IP and device;
+  - default parent controls per band (5–8: no AI, 30 min);
+  - guardianships;
+  - profile reads and updates with object-level access checks (other parents get 404, never 403);
+  - child mode: entering it requires a parent PIN; parent actions are blocked inside it; exiting requires the PIN;
+  - learner credentials: system-suggested usernames that can't contain the child's name, simple-PIN rejection, and session revocation on change;
+  - deletion scheduling with a 7-day grace period and cancellation;
+  - consent withdrawal, which withdraws the records, schedules erasure, revokes sessions and blocks login;
+  - account deletion, blocked while children exist;
+  - an audit trail for every change.
+- **Tests:** 24 integration tests, covering creation, consent, age rules, limits, privacy isolation, updates, child mode, PIN lockout, PIN/teen logins, deletion, withdrawal, account deletion, consent append-only (real Postgres only), and erasure keeping the consent evidence.
+- **Outstanding:**
+  - editing a parent-controls endpoint (FR-M7-01) comes in the next increment with the controls UI;
+  - birth-date correction (BR-ACC-3) isn't built;
+  - the 18th-birthday conversion workflow (BR-ACC-5) isn't built;
+  - the nightly band refresh job isn't built: `current_band` is set at creation, so a scheduled job must update it when children cross band boundaries;
+  - Hindi and Marathi consent notices need legal text;
+  - ~~the job that runs `platform.process_due_deletions()` and `platform.run_retention()`~~ built as `balkadu.platform.maintenance` (F4); only the Cloud Scheduler wiring remains.
+
+### 4. Subject and topic management (content)
+- **Plan:** knowledge graph per the database design §6.4, the engine spec §7, and FR-M4-01.
+- **Built:**
+  - public endpoints for subjects, boards, node listing (by kind, subject, parent, board, class), node detail (parent, children, prerequisites, board tags) and multilingual fuzzy topic search (pg_trgm across EN/HI/MR);
+  - a staff API for creating and updating nodes, with parent-kind rules (chapter under subject, skill under chapter);
+  - prerequisite and related edges, with an app-level cycle check and the DB trigger as backstop;
+  - board tags;
+  - audit entries for all staff changes.
+- **Tests:** 9 integration tests (8 run on PGlite, plus 1 DB-backstop test on real Postgres only).
+- **Outstanding:**
+  - embeddings for nodes (vector search) come with the AI gateway increment;
+  - there's no AI-assisted skill proposal workflow yet (engine §7.2);
+  - the pilot syllabus (Classes 4–9 Maths and Science) still has to be authored by reviewers.
+
+## Test environment
+- **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
+  1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
+  2. asyncpg can't talk to PGlite, so the API uses **psycopg 3** (async), which is also fine for production;
+  3. auto-prepared statements are disabled for the test engine.
+- **Real PostgreSQL in CI is required before release** (Postgres 16 + pgvector service container).
+
+## Changes made to earlier design artefacts during this increment
+| Artefact | Change | Why |
+|---|---|---|
+| `database/migrations/0001` | `pgcrypto` removed; UUIDv7 now uses core `gen_random_uuid()` bytes | One fewer extension; it isn't available in PGlite and isn't needed |
+| `database/migrations/0010` | Config keys `…18+…` renamed to `…adult…` | The key format check forbids `+` (found when the migrations were first executed) |
+| Architecture §6.1 | The SQL migration runner replaces the planned Alembic wrapper (for now) | Simpler, SQL-first, with hash-checked immutability; Alembic can still be added later |
+| Architecture §2 | Driver: psycopg 3 (async), not asyncpg | Works with the test harness; comparable in production |
+
+## Overall outstanding issues (carry forward)
+1. CI pipeline (GitHub Actions with real Postgres + pgvector), Dockerfiles, and Terraform: not started.
+2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
+3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
+4. The frontend (`frontend/`) hasn't started.
+5. Next increment, proposed: the review's P0/P1 fixes first, then parent controls API → AI gateway (FakeProvider + Gemini adapter) → journey library and Studio.

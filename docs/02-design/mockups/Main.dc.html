@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BALKADU design system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@500;600;700;800&amp;family=Anek+Devanagari:wght@500;600;700;800&amp;family=Mukta:wght@400;500;600;700&amp;family=Baloo+2:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAF8F4;color:#1A1D2E;font-family:'Mukta','Noto Sans Devanagari',system-ui,sans-serif}
+a{color:#1F2A6B}a:hover{color:#141A47}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.ds-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#FAF8F4">
+  <header style="background:#141A47;color:#FFFFFF;padding:56px 32px 64px">
+    <div style="max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:32px;align-items:flex-end;justify-content:space-between">
+      <div style="display:flex;flex-direction:column;gap:16px;max-width:680px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true">
+            <g fill="none" stroke-width="12" stroke-linecap="round">
+              <circle cx="50" cy="50" r="38" stroke="#F4A623" stroke-dasharray="31 208" transform="rotate(-90 50 50)"></circle>
+              <circle cx="50" cy="50" r="38" stroke="#FFFFFF" stroke-dasharray="31 208" transform="rotate(-38.6 50 50)"></circle>
+              <circle cx="50" cy="50" r="38" stroke="#FFFFFF" stroke-dasharray="31 208" transform="rotate(12.8 50 50)"></circle>
+              <circle cx="50" cy="50" r="38" stroke="#FFFFFF" stroke-dasharray="31 208" transform="rotate(64.3 50 50)"></circle>
+              <circle cx="50" cy="50" r="38" stroke="#FFFFFF" stroke-dasharray="31 208" transform="rotate(115.7 50 50)"></circle>
+              <circle cx="50" cy="50" r="38" stroke="#FFFFFF" stroke-dasharray="31 208" transform="rotate(167.1 50 50)"></circle>
+              <circle cx="50" cy="50" r="38" stroke="#FFFFFF" stroke-dasharray="31 208" transform="rotate(218.6 50 50)"></circle>
+            </g>
+          </svg>
+          <span style="font-family:'Anek Latin',sans-serif;font-weight:800;font-size:34px;letter-spacing:-0.01em">balkadu</span>
+        </div>
+        <h1 style="margin:0;font-family:'Anek Latin',sans-serif;font-weight:700;font-size:52px;line-height:1.05;text-wrap:balance">Journey: the BALKADU design system</h1>
+        <p style="margin:0;font-size:19px;line-height:1.55;color:#D6D9F0">Modern, premium, friendly and intelligent. Warm paper, deep ink, a single marigold accent, and one signature motif: the 7-step Journey Ring.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span style="padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);font-size:14px">v0.1 · Phase 3</span>
+        <span style="padding:6px 14px;border-radius:999px;background:#F4A623;color:#141A47;font-weight:600;font-size:14px">Tokens: design-tokens.json</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1200px;margin:0 auto;padding:48px 32px 96px;display:flex;flex-direction:column;gap:64px">
+
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:30px;color:#1F2A6B">Principles</h2>
+      <div class="ds-grid">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px">
+          <strong style="font-family:'Anek Latin',sans-serif;font-size:19px">Journeys, not chat</strong>
+          <span style="color:#565B70;font-size:15px;line-height:1.5">AI appears as structure (steps, diagrams, practice), never as an empty prompt box.</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px">
+          <strong style="font-family:'Anek Latin',sans-serif;font-size:19px">Grown-up front door</strong>
+          <span style="color:#565B70;font-size:15px;line-height:1.5">Premium for adults; playful skins only inside the child experiences.</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px">
+          <strong style="font-family:'Anek Latin',sans-serif;font-size:19px">Reward learning</strong>
+          <span style="color:#565B70;font-size:15px;line-height:1.5">XP for mastery and effort, never minutes. No feeds, no leaderboards.</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px">
+          <strong style="font-family:'Anek Latin',sans-serif;font-size:19px">Honest progress</strong>
+          <span style="color:#565B70;font-size:15px;line-height:1.5">Mastery shown with colour, shape and words. Never colour alone.</span>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:30px;color:#1F2A6B">Colour</h2>
+      <div class="ds-grid">
+        <div style="border-radius:14px;overflow:hidden;border:1px solid #E4DFD5;background:#FFFFFF">
+          <div style="height:96px;background:#1F2A6B"></div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:2px"><strong>Ink · #1F2A6B</strong><span style="color:#565B70;font-size:14px">Actions, links, active nav, ring</span></div>
+        </div>
+        <div style="border-radius:14px;overflow:hidden;border:1px solid #E4DFD5;background:#FFFFFF">
+          <div style="height:96px;background:#F4A623"></div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:2px"><strong>Marigold · #F4A623</strong><span style="color:#565B70;font-size:14px">One accent: XP, spark, the key next step</span></div>
+        </div>
+        <div style="border-radius:14px;overflow:hidden;border:1px solid #E4DFD5;background:#FFFFFF">
+          <div style="height:96px;background:#FAF8F4;border-bottom:1px solid #E4DFD5"></div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:2px"><strong>Paper · #FAF8F4</strong><span style="color:#565B70;font-size:14px">App background (warm, not clinical)</span></div>
+        </div>
+        <div style="border-radius:14px;overflow:hidden;border:1px solid #E4DFD5;background:#FFFFFF">
+          <div style="height:96px;background:#1A1D2E"></div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:2px"><strong>Text · #1A1D2E</strong><span style="color:#565B70;font-size:14px">Muted #565B70 · Faint #64687C</span></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <span style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#E2F3EA;color:#1C7C54;font-weight:600">Success · #1C7C54</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#FFF1D6;color:#9A5B00;font-weight:600">Try again · #9A5B00</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#E3EEFA;color:#2366B0;font-weight:600">Info · #2366B0</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#FBE7E8;color:#B4323A;font-weight:600">Error (adults only) · #B4323A</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#E8EAF7;color:#1F2A6B;font-weight:600">Ink soft · #E8EAF7</span>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:30px;color:#1F2A6B">Mastery states</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:16px">
+        <div style="flex:1 1 180px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;align-items:center;gap:14px">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#C9C2B4" stroke-width="5" stroke-dasharray="4 5"></circle></svg>
+          <div style="display:flex;flex-direction:column"><strong>Not started</strong><span style="color:#565B70;font-size:14px">dashed outline</span></div>
+        </div>
+        <div style="flex:1 1 180px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;align-items:center;gap:14px">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#EFE9DE" stroke-width="5"></circle><circle cx="24" cy="24" r="19" fill="none" stroke="#F4A623" stroke-width="5" stroke-linecap="round" stroke-dasharray="36 120" transform="rotate(-90 24 24)"></circle></svg>
+          <div style="display:flex;flex-direction:column"><strong>Learning</strong><span style="color:#565B70;font-size:14px">under 50</span></div>
+        </div>
+        <div style="flex:1 1 180px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;align-items:center;gap:14px">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#EFE9DE" stroke-width="5"></circle><circle cx="24" cy="24" r="19" fill="none" stroke="#2366B0" stroke-width="5" stroke-linecap="round" stroke-dasharray="86 120" transform="rotate(-90 24 24)"></circle></svg>
+          <div style="display:flex;flex-direction:column"><strong>Practising</strong><span style="color:#565B70;font-size:14px">50–79</span></div>
+        </div>
+        <div style="flex:1 1 180px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;align-items:center;gap:14px">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#1C7C54" stroke-width="5"></circle><path d="M16 24.5l5.5 5.5L32 19" fill="none" stroke="#1C7C54" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <div style="display:flex;flex-direction:column"><strong>Mastered</strong><span style="color:#565B70;font-size:14px">80+ over 2 days</span></div>
+        </div>
+        <div style="flex:1 1 180px;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:20px;display:flex;align-items:center;gap:14px">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#8A8FA3" stroke-width="5"></circle><path d="M24 15v10l6 4" fill="none" stroke="#8A8FA3" stroke-width="3.5" stroke-linecap="round"></path></svg>
+          <div style="display:flex;flex-direction:column"><strong>Review</strong><span style="color:#565B70;font-size:14px">fading after 21 days</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:30px;color:#1F2A6B">Typography</h2>
+      <div class="ds-two">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:14px">
+          <span style="font-size:13px;color:#64687C;font-weight:600">DISPLAY · ANEK LATIN / ANEK DEVANAGARI</span>
+          <span style="font-family:'Anek Latin',sans-serif;font-weight:700;font-size:56px;line-height:1.05">Learn anything.</span>
+          <span lang="hi" style="font-family:'Anek Devanagari',sans-serif;font-weight:700;font-size:40px;line-height:1.25">कुछ भी सीखें।</span>
+          <span lang="mr" style="font-family:'Anek Devanagari',sans-serif;font-weight:700;font-size:40px;line-height:1.25">काहीही शिका.</span>
+          <span style="font-family:'Anek Latin',sans-serif;font-weight:600;font-size:22px">H3 · 22/30 · Why is ⅓ bigger than ¼?</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:14px">
+          <span style="font-size:13px;color:#64687C;font-weight:600">BODY · MUKTA</span>
+          <p style="margin:0;font-size:18px;line-height:28px">Body large 18/28. When you share one bhakri among three friends, each piece is bigger than when you share it among four.</p>
+          <p lang="mr" style="margin:0;font-size:16px;line-height:30px">एक भाकरी तिघांमध्ये वाटली तर प्रत्येकाचा तुकडा चौघांमध्ये वाटल्यापेक्षा मोठा असतो. (Devanagari line-height × 1.15)</p>
+          <span style="font-size:13px;color:#64687C;font-weight:600">PLAYFUL · BALOO 2 (SPROUT &amp; EXPLORER)</span>
+          <span style="font-family:'Baloo 2',sans-serif;font-weight:700;font-size:34px;line-height:1.1;color:#1F2A6B">Pick an adventure!</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:baseline;color:#565B70;font-size:14px">
+        <span><b style="color:#1A1D2E">Display</b> 56/60</span><span><b style="color:#1A1D2E">H1</b> 40/48</span><span><b style="color:#1A1D2E">H2</b> 30/38</span><span><b style="color:#1A1D2E">H3</b> 22/30</span><span><b style="color:#1A1D2E">Body</b> 16/26</span><span><b style="color:#1A1D2E">Small</b> 14/22</span><span><b style="color:#1A1D2E">Caption</b> 12/18 (min)</span><span>Explorer ×1.125 · Sprout ×1.25</span>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:30px;color:#1F2A6B">The Journey Ring</h2>
+      <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:28px;display:flex;flex-wrap:wrap;gap:40px;align-items:center">
+        <svg width="200" height="200" viewBox="0 0 100 100" role="img" aria-label="Journey ring at step 3 of 7">
+          <g fill="none" stroke-width="9" stroke-linecap="round">
+            <circle cx="50" cy="50" r="40" stroke="#1F2A6B" stroke-dasharray="33 218.3" transform="rotate(-88 50 50)"></circle>
+            <circle cx="50" cy="50" r="40" stroke="#1F2A6B" stroke-dasharray="33 218.3" transform="rotate(-36.6 50 50)"></circle>
+            <circle cx="50" cy="50" r="40" stroke="#F4A623" stroke-dasharray="33 218.3" transform="rotate(14.9 50 50)"></circle>
+            <circle cx="50" cy="50" r="40" stroke="#E4DFD5" stroke-dasharray="33 218.3" transform="rotate(66.3 50 50)"></circle>
+            <circle cx="50" cy="50" r="40" stroke="#E4DFD5" stroke-dasharray="33 218.3" transform="rotate(117.7 50 50)"></circle>
+            <circle cx="50" cy="50" r="40" stroke="#E4DFD5" stroke-dasharray="33 218.3" transform="rotate(169.1 50 50)"></circle>
+            <circle cx="50" cy="50" r="40" stroke="#E4DFD5" stroke-dasharray="33 218.3" transform="rotate(220.6 50 50)"></circle>
+          </g>
+          <text x="50" y="48" text-anchor="middle" font-family="Anek Latin" font-weight="700" font-size="16" fill="#1A1D2E">3/7</text>
+          <text x="50" y="62" text-anchor="middle" font-family="Mukta" font-size="8" fill="#565B70">Visualise</text>
+        </svg>
+        <ol style="margin:0;padding-left:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 32px;flex:1 1 420px;font-size:16px">
+          <li>Discover <span style="color:#1C7C54">· done</span></li>
+          <li>Understand <span style="color:#1C7C54">· done</span></li>
+          <li><b>Visualise</b> <span style="color:#8F5400">· now</span></li>
+          <li>Practise</li>
+          <li>Create</li>
+          <li>Evaluate</li>
+          <li>Recommend</li>
+        </ol>
+        <p style="margin:0;flex:1 1 100%;color:#565B70;font-size:15px">Logo mark, journey progress, AI "thinking" state (segments pulse), and, for ages 5–12 only, the companion Kadu (the ring with eyes).</p>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:30px;color:#1F2A6B">Core components</h2>
+      <div class="ds-two">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:20px">
+          <span style="font-size:13px;color:#64687C;font-weight:600">BUTTONS · MIN 44 PX</span>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+            <button type="button" style="min-height:48px;padding:0 22px;border-radius:14px;border:0;background:#1F2A6B;color:#FFFFFF;font:600 16px 'Mukta',sans-serif">Continue journey</button>
+            <button type="button" style="min-height:48px;padding:0 22px;border-radius:14px;border:1.5px solid #C9C2B4;background:#FFFFFF;color:#1F2A6B;font:600 16px 'Mukta',sans-serif">Secondary</button>
+            <button type="button" style="min-height:48px;padding:0 22px;border-radius:14px;border:0;background:transparent;color:#1F2A6B;font:600 16px 'Mukta',sans-serif">Ghost</button>
+            <button type="button" style="min-height:48px;padding:0 22px;border-radius:14px;border:0;background:#F4A623;color:#141A47;font:700 16px 'Mukta',sans-serif">Start learning</button>
+          </div>
+          <span style="font-size:13px;color:#64687C;font-weight:600">CHIPS &amp; METERS</span>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <span style="padding:8px 14px;border-radius:999px;background:#E8EAF7;color:#1F2A6B;font-weight:600;font-size:14px">Science · Class 6</span>
+            <span style="padding:8px 14px;border-radius:999px;border:1px solid #C9C2B4;color:#1A1D2E;font-size:14px">Made with AI · reviewed</span>
+            <span style="padding:8px 14px;border-radius:999px;background:#F4A623;color:#141A47;font-weight:700;font-size:14px">+5 XP</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#F3F0EA;font-size:14px">
+              <span style="display:flex;gap:3px"><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#1F2A6B"></span><span style="width:8px;height:8px;border-radius:50%;background:#C9C2B4"></span></span>
+              4 of 5 questions left today
+            </span>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px">What do you want to learn today?
+            <input type="text" value="How do volcanoes erupt?" style="min-height:48px;border-radius:14px;border:1.5px solid #C9C2B4;background:#F3F0EA;padding:0 16px;font:400 16px 'Mukta',sans-serif;color:#1A1D2E">
+          </label>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <a href="#" style="text-decoration:none;color:inherit;background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:22px;display:flex;gap:18px;align-items:center">
+            <svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="10" stroke-linecap="round"><circle cx="50" cy="50" r="38" stroke="#1F2A6B" stroke-dasharray="31 208" transform="rotate(-88 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#1F2A6B" stroke-dasharray="31 208" transform="rotate(-36.6 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#1F2A6B" stroke-dasharray="31 208" transform="rotate(14.9 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#F4A623" stroke-dasharray="31 208" transform="rotate(66.3 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#E4DFD5" stroke-dasharray="31 208" transform="rotate(117.7 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#E4DFD5" stroke-dasharray="31 208" transform="rotate(169.1 50 50)"></circle><circle cx="50" cy="50" r="38" stroke="#E4DFD5" stroke-dasharray="31 208" transform="rotate(220.6 50 50)"></circle></g></svg>
+            <div style="display:flex;flex-direction:column;gap:4px;flex:1">
+              <span style="font-size:13px;color:#8F5400;font-weight:700">CONTINUE · STEP 4 OF 7</span>
+              <strong style="font-family:'Anek Latin',sans-serif;font-size:20px">Comparing fractions</strong>
+              <span style="color:#565B70;font-size:14px">Maths · Class 5 · 6 min left</span>
+            </div>
+          </a>
+          <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:13px;color:#64687C;font-weight:600">ACTIVITY FEEDBACK</span>
+            <div style="border-radius:12px;background:#E2F3EA;color:#1C7C54;padding:14px 16px;font-weight:600">Correct: ⅓ is bigger, because each part is larger.</div>
+            <div style="border-radius:12px;background:#FFF1D6;color:#9A5B00;padding:14px 16px;font-weight:600">Close! Check the bottom number again. (Hint 1 of 2)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-family:'Anek Latin',sans-serif;font-size:30px;color:#1F2A6B">Shape, space &amp; breakpoints</h2>
+      <div class="ds-grid">
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px">
+          <strong>Radius by skin</strong>
+          <div style="display:flex;gap:10px;align-items:flex-end">
+            <div style="width:48px;height:48px;background:#E8EAF7;border-radius:14px"></div>
+            <div style="width:48px;height:48px;background:#E8EAF7;border-radius:20px"></div>
+            <div style="width:48px;height:48px;background:#E8EAF7;border-radius:28px"></div>
+          </div>
+          <span style="color:#565B70;font-size:14px">Studio/Focus 14 · Explorer 20 · Sprout 28</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px">
+          <strong>Spacing (4 px base)</strong>
+          <div style="display:flex;gap:6px;align-items:flex-end">
+            <div style="width:4px;height:4px;background:#1F2A6B"></div><div style="width:8px;height:8px;background:#1F2A6B"></div><div style="width:16px;height:16px;background:#1F2A6B"></div><div style="width:24px;height:24px;background:#1F2A6B"></div><div style="width:32px;height:32px;background:#1F2A6B"></div><div style="width:48px;height:48px;background:#1F2A6B"></div>
+          </div>
+          <span style="color:#565B70;font-size:14px">4 · 8 · 16 · 24 · 32 · 48 · 64 · 96</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:8px">
+          <strong>Breakpoints &amp; grids</strong>
+          <span style="color:#565B70;font-size:14px;line-height:1.6">xs 0 · 4 col / 16<br>md 768 · 8 col / 24<br>lg 1024 · 12 col / 24<br>xl 1280 · content max 1200</span>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #E4DFD5;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:8px">
+          <strong>Navigation</strong>
+          <span style="color:#565B70;font-size:14px;line-height:1.6">Phone: bottom nav (4)<br>Tablet: 88 px rail<br>Desktop: rail + top bar<br>Journeys: focus mode, no nav</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
