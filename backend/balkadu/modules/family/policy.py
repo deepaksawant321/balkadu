@@ -57,6 +57,26 @@ BAND_CAPS: dict[str, BandCaps] = {
 }
 
 
+# Topic categories a parent may block (FR-M7-01, US-M4-03). [A] An MVP list pending the
+# content taxonomy (Q-19): content will be tagged with these codes, and recommendations,
+# search and the catalogue will skip a child's blocked ones. Adding a code is safe;
+# removing one needs a migration of stored child_controls.blocked_categories.
+BLOCKABLE_CATEGORIES: tuple[str, ...] = (
+    "war_and_conflict",
+    "crime_and_law",
+    "natural_disasters",
+    "human_body_and_health",
+    "religion_and_mythology",
+    "politics_and_current_affairs",
+    "scary_and_supernatural",
+    "money_and_business",
+)
+
+# Conversation review lets a parent read a teen's AI conversations (FR-M6-03). Under-13s
+# have no AI conversations in the MVP (D-012), so the switch exists for 13-17 only.
+CONVERSATION_REVIEW_BANDS = frozenset({"13-17"})
+
+
 @dataclass(frozen=True)
 class AdultQuotas:
     followups_per_day_free: int
@@ -73,6 +93,8 @@ def validate_controls(
     ai_followups_per_day: int,
     generations_enabled: bool,
     generations_per_day: int,
+    blocked_categories: tuple[str, ...] | list[str] = (),
+    conversation_review: bool = False,
 ) -> str | None:
     """Return an error code if these controls break the band's caps, else None."""
     caps = BAND_CAPS[band]
@@ -87,6 +109,10 @@ def validate_controls(
         return "generations_not_allowed"
     if not 0 <= generations_per_day <= caps.max_generations_per_day:
         return "generations_over_cap"
+    if any(c not in BLOCKABLE_CATEGORIES for c in blocked_categories):
+        return "category_unknown"
+    if conversation_review and band not in CONVERSATION_REVIEW_BANDS:
+        return "conversation_review_not_available"
     return None
 
 

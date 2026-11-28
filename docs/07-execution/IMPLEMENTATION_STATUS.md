@@ -1,14 +1,14 @@
 # BALKADU · Implementation Status
 
-**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + repository restructure (D-010)
-**Test result (this increment):** `uv run pytest` → **152 passed, 4 skipped** (the 4 skips need real PostgreSQL, see "Test environment"; CI runs them). `ruff check` and `ruff format --check` are clean.
+**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 started (parent controls API)
+**Test result:** `uv run pytest` → **171 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
 ## Increment 1 scope
 Project setup, platform kernel, authentication, learner profiles and consent, subject/topic management. Nothing outside the approved MVP (D-004) was built.
 
-> **Not approved for pilot.** Passing tests do not cover every problem found in the [independent review](reviews/2026-11-28-independent-technical-review.md). As of 2026-11-29, **all 5 P0 findings (F1–F5) and all 9 P1 findings (F6–F14) are fixed in code** (see the two tables below). Still open: the infrastructure halves of F2 and F4, and a first green run of the new CI workflow on GitHub (F14), which is also the first time the 4 real-PostgreSQL tests and migrations 0013–0014 run on real PostgreSQL.
+> **Not approved for pilot.** Passing tests do not cover every problem found in the [independent review](reviews/2026-11-28-independent-technical-review.md). As of 2026-11-29, **all 5 P0 findings (F1–F5) and all 9 P1 findings (F6–F14) are fixed in code** (see the two tables below), and CI passes on real PostgreSQL. Still open: the infrastructure halves of F2 and F4.
 
 ## Review fixes (2026-11-29)
 | Finding | What changed | Tests |
@@ -30,7 +30,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | **F11** policy values defined twice | `family/policy.py` is the only source of band defaults, caps (now including daily time-limit ranges from PRD §4.1) and adult quotas; migration 0013 deletes the duplicate `quota.*` and `time.default_minutes.*` config rows. `validate_controls()` enforces the caps, ready for the controls endpoint (FR-M7-01) | defaults-within-caps and 10 cap cases (unit); `test_policy_values_are_not_duplicated_in_config` |
 | **F12** services committed mid-request | No service commits any more. `platform.db.write_after_request()` registers a write that runs in its own transaction after the request's transaction ends (commit or rollback); parent-PIN and learner-login failure counters, lockouts and the `learner.login_locked` audit row use it, with atomic `failed_count + 1` updates | `test_after_request_writes_survive_a_failed_request`; existing lockout tests |
 | **F13** middleware would break streaming | `RequestContextMiddleware` is pure ASGI (no `BaseHTTPMiddleware`); it only edits the response-start message | `test_streaming.py`: chunk 2 is produced only after chunk 1 reached the client; headers and log context present |
-| **F14** no CI; DB safety nets untested | `.github/workflows/ci.yml`: Postgres 16 + pgvector service, `uv sync --locked`, ruff lint and format, API-contract `--check`, full pytest with `BALKADU_TEST_DATABASE_URL`; the job fails if any test is skipped | Not yet run: needs a push to GitHub |
+| **F14** no CI; DB safety nets untested | `.github/workflows/ci.yml`: Postgres 16 + pgvector service, `uv sync --locked`, ruff lint and format, API-contract `--check`, full pytest with `BALKADU_TEST_DATABASE_URL`; the job fails if any test is skipped | First run passed on GitHub (2026-11-29) |
 
 **Still to do for F3:** the parent notification itself (needs the notifications module; the audit row is ready); a device-enrolment step in the parent UI when `frontend/` starts; teen password accounts can still be locked out by someone who knows the username (only the global and per-IP limits apply there).
 
@@ -88,7 +88,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - an audit trail for every change.
 - **Tests:** 24 integration tests, covering creation, consent, age rules, limits, privacy isolation, updates, child mode, PIN lockout, PIN/teen logins, deletion, withdrawal, account deletion, consent append-only (real Postgres only), and erasure keeping the consent evidence.
 - **Outstanding:**
-  - editing a parent-controls endpoint (FR-M7-01) comes in the next increment with the controls UI;
+  - ~~editing a parent-controls endpoint (FR-M7-01)~~ built in increment 2 (see module 5 below); the controls UI comes with `frontend/`;
   - birth-date correction (BR-ACC-3) isn't built;
   - the 18th-birthday conversion workflow (BR-ACC-5) isn't built;
   - the nightly band refresh job isn't built: `current_band` is set at creation, so a scheduled job must update it when children cross band boundaries;
@@ -109,6 +109,22 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - there's no AI-assisted skill proposal workflow yet (engine §7.2);
   - the pilot syllabus (Classes 4–9 Maths and Science) still has to be authored by reviewers.
 
+### 5. Parent controls (increment 2)
+- **Plan:** PRD FR-M7-01, FR-M7-02, US-M7-01; screen S-PAR-03; band caps from `family/policy.py` (review F11).
+- **Built:**
+  - `GET /api/v1/profiles/{id}/controls`: the child's controls plus the band's caps (time-limit range and whether a limit is required, follow-up and generation caps, whether conversation review is available, the blockable categories), so the UI can draw its sliders from the server;
+  - `PATCH /api/v1/profiles/{id}/controls`: partial update of time limit, AI follow-ups, generation on/off and count, blocked categories, conversation review and weekly email. The merged result must pass `policy.validate_controls()` for the child's current band, otherwise 422 with a specific code and the caps;
+  - guardians only, not in child mode; other parents get 404; self profiles 409 `not_child_profile`; profiles pending deletion are read-only;
+  - no cache: enforcement will read the row on each request, so changes apply to the child's next request (FR-M7-02);
+  - audit `controls.updated` (changed field names only) and `controls.conversation_review_on|off` (the source for the teen notice, FR-M6-03, until notifications exist).
+- **Tests:** 19 integration tests (`tests/integration/test_controls.py`) plus the policy unit tests.
+- **Outstanding:**
+  - nothing enforces the controls yet: the time-limit wind-down, follow-up quota and generation quota arrive with the activities and AI gateway modules;
+  - the blocked-category list is an MVP assumption (`policy.BLOCKABLE_CATEGORIES`, Q-19) and content isn't tagged with it yet (US-M4-03);
+  - the PIN-protected "extend today's limit" from US-M7-01 AC1 needs time accounting first;
+  - `current_band` is fixed at creation until the band refresh job exists, so caps follow the band at creation for now;
+  - the teen notice for conversation review needs the notifications module.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
@@ -125,8 +141,8 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | Architecture §2 | Driver: psycopg 3 (async), not asyncpg | Works with the test harness; comparable in production |
 
 ## Overall outstanding issues (carry forward)
-1. CI workflow written (F14) but not yet run on GitHub; Dockerfiles and Terraform: not started.
+1. CI runs on GitHub (F14); Dockerfiles and Terraform: not started.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend (`frontend/`) hasn't started.
-5. Next increment, proposed: confirm the first green CI run, then parent controls API (using `policy.validate_controls`) → AI gateway (FakeProvider + Gemini adapter) → journey library and Studio.
+5. Increment 2, in progress: parent controls API (done) → AI gateway (FakeProvider + Gemini adapter) → journey library and Studio.

@@ -13,6 +13,8 @@ from balkadu.modules.family.schemas import (
     ActiveProfileSet,
     ChildProfileCreate,
     ConsentNoticeOut,
+    ControlsUpdate,
+    ControlsView,
     DeletionScheduled,
     LearnerCredentialOut,
     LearnerCredentialSet,
@@ -92,6 +94,18 @@ async def update_profile(
 ) -> ProfileOut:
     profile = await service.update_profile(session, ctx, profile_id, body, _meta(request))
     return await service.to_out(session, profile, include_controls=True)
+
+
+@router.get("/profiles/{profile_id}/controls", response_model=ControlsView, response_model_by_alias=True)
+async def get_controls(profile_id: UUID, ctx: AccountDep, session: SessionDep) -> ControlsView:
+    return await service.get_controls(session, ctx, profile_id)
+
+
+@router.patch("/profiles/{profile_id}/controls", response_model=ControlsView, response_model_by_alias=True)
+async def update_controls(
+    profile_id: UUID, body: ControlsUpdate, request: Request, ctx: AccountDep, session: SessionDep
+) -> ControlsView:
+    return await service.update_controls(session, ctx, profile_id, body, _meta(request))
 
 
 @router.delete(

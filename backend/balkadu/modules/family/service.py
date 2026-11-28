@@ -17,10 +17,14 @@ from balkadu.modules.family.consent import OPTIONAL_PURPOSES, REQUIRED_PURPOSES,
 from balkadu.modules.family.models import ChildControls, ConsentNotice, ConsentRecord, Guardianship, LearnerProfile
 from balkadu.modules.family.schemas import (
     ChildProfileCreate,
+    ControlCaps,
     ControlsOut,
+    ControlsUpdate,
+    ControlsView,
     ProfileOut,
     ProfileUpdate,
     SelfProfileCreate,
+    TimeLimitRange,
 )
 from balkadu.modules.identity import service as identity
 from balkadu.modules.identity.schemas import AuthContext
@@ -115,15 +119,7 @@ async def to_out(session: AsyncSession, profile: LearnerProfile, *, include_cont
     if include_controls and profile.kind == "child":
         c = await session.get(ChildControls, profile.id)
         if c is not None:
-            controls = ControlsOut(
-                daily_time_limit_min=c.daily_time_limit_min,
-                ai_followups_per_day=c.ai_followups_per_day,
-                generations_enabled=c.generations_enabled,
-                generations_per_day=c.generations_per_day,
-                blocked_categories=list(c.blocked_categories or []),
-                conversation_review=c.conversation_review,
-                weekly_email=c.weekly_email,
-            )
+            controls = _controls_out(c)
     return ProfileOut(
         id=profile.id,
         kind=profile.kind,
@@ -639,4 +635,138 @@ async def cancel_account_deletion(session: AsyncSession, account_id: UUID, reque
         resource_type="account",
         resource_ref=account_id,
         request_id=request_id,
+    )
+
+
+# =============================================================================
+# Parent controls (FR-M7-01, FR-M7-02, US-M7-01)
+# =============================================================================
+_CONTROL_FIELDS = (
+    "daily_time_limit_min",
+    "ai_followups_per_day",
+    "generations_enabled",
+    "generations_per_day",
+    "blocked_categories",
+    "conversation_review",
+    "weekly_email",
+)
+
+
+def _controls_out(c: ChildControls) -> ControlsOut:
+    return ControlsOut(
+        daily_time_limit_min=c.daily_time_limit_min,
+        ai_followups_per_day=c.ai_followups_per_day,
+        generations_enabled=c.generations_enabled,
+        generations_per_day=c.generations_per_day,
+        blocked_categories=list(c.blocked_categories or []),
+        conversation_review=c.conversation_review,
+        weekly_email=c.weekly_email,
+    )
+
+
+def _caps_out(band: str) -> ControlCaps:
+    caps = policy.BAND_CAPS[band]
+    return ControlCaps(
+        band=band,
+        time_limit=TimeLimitRange(
+            min=caps.min_time_limit_min, max=caps.max_time_limit_min, required=caps.time_limit_required
+        ),
+        max_followups_per_day=caps.max_followups_per_day,
+        generations_allowed=caps.generations_allowed,
+        max_generations_per_day=caps.max_generations_per_day,
+        conversation_review_available=band in policy.CONVERSATION_REVIEW_BANDS,
+        blockable_categories=list(policy.BLOCKABLE_CATEGORIES),
+    )
+
+
+async def _load_child_controls(
+    session: AsyncSession, ctx: AuthContext, profile_id: UUID, *, for_update: bool = False
+) -> tuple[LearnerProfile, ChildControls]:
+    profile = await load_accessible(session, ctx, profile_id, manage=True)
+    if profile.kind != "child":
+        raise Conflict("Controls apply to children's profiles.", code="not_child_profile")
+    controls = await session.get(ChildControls, profile.id, with_for_update=for_update)
+    if controls is None:  # every child gets a row at creation; a missing one is a data error
+        raise NotFound("Controls not found.", code="controls_not_found")
+    return profile, controls
+
+
+async def get_controls(session: AsyncSession, ctx: AuthContext, profile_id: UUID) -> ControlsView:
+    profile, controls = await _load_child_controls(session, ctx, profile_id)
+    return ControlsView(
+        controls=_controls_out(controls), caps=_caps_out(profile.current_band), updated_at=controls.updated_at
+    )
+
+
+async def update_controls(
+    session: AsyncSession, ctx: AuthContext, profile_id: UUID, patch: ControlsUpdate, meta: RequestMeta
+) -> ControlsView:
+    """Change a child's controls within the band's caps. The row is read on every request
+    that enforces it (no cache), so a change applies to the child's next request (FR-M7-02)."""
+    profile, controls = await _load_child_controls(session, ctx, profile_id, for_update=True)
+    if profile.status == "pending_deletion":
+        raise Conflict("This profile is scheduled for deletion.", code="profile_pending_deletion")
+    changes = patch.model_dump(exclude_unset=True)
+    for required in (
+        "ai_followups_per_day",
+        "generations_enabled",
+        "generations_per_day",
+        "blocked_categories",
+        "conversation_review",
+        "weekly_email",
+    ):
+        if required in changes and changes[required] is None:
+            raise Unprocessable(f"{required} cannot be empty.", code="field_required")
+
+    merged = {f: getattr(controls, f) for f in _CONTROL_FIELDS} | changes
+    problem = policy.validate_controls(
+        profile.current_band,
+        daily_time_limit_min=merged["daily_time_limit_min"],
+        ai_followups_per_day=merged["ai_followups_per_day"],
+        generations_enabled=merged["generations_enabled"],
+        generations_per_day=merged["generations_per_day"],
+        blocked_categories=list(merged["blocked_categories"] or []),
+        conversation_review=merged["conversation_review"],
+    )
+    if problem:
+        raise Unprocessable(
+            "That setting isn't available for this age.",
+            code=problem,
+            extra={"caps": _caps_out(profile.current_band).model_dump(by_alias=True)},
+        )
+
+    changed = sorted(f for f, v in changes.items() if getattr(controls, f) != v)
+    review_turned = None
+    if "conversation_review" in changed:
+        review_turned = "on" if changes["conversation_review"] else "off"
+    for field_name in changed:
+        setattr(controls, field_name, changes[field_name])
+    if changed:
+        controls.updated_by = ctx.account_id
+        await session.flush()
+        await session.refresh(controls, ["updated_at"])
+        await audit(
+            session,
+            actor_type="account",
+            actor_ref=ctx.account_id,
+            action="controls.updated",
+            resource_type="learner_profile",
+            resource_ref=profile.id,
+            request_id=meta.request_id,
+            metadata={"fields": changed},
+        )
+    if review_turned is not None:
+        # The teen must be told when a parent can read their conversations (FR-M6-03). This row
+        # is the notification source until the notifications module exists.
+        await audit(
+            session,
+            actor_type="account",
+            actor_ref=ctx.account_id,
+            action=f"controls.conversation_review_{review_turned}",
+            resource_type="learner_profile",
+            resource_ref=profile.id,
+            request_id=meta.request_id,
+        )
+    return ControlsView(
+        controls=_controls_out(controls), caps=_caps_out(profile.current_band), updated_at=controls.updated_at
     )

@@ -70,7 +70,6 @@
 | F3 (rest) | Send the parent an alert on `learner.login_locked` (needs notifications); device-enrolment UI (code fixed) | P1 |
 | F4 (infra) | Cloud Scheduler → Cloud Run Job for the maintenance job; alert on non-zero exit or no `nightly_maintenance` log in 26 h (code fixed) | P0 (deploy) |
 | F8 | Argon2 in a thread pool is done for identity hashing; check other modules as they add hashing | P2 |
-| F14 (run) | CI workflow is written; confirm its first green run on GitHub (first real-PostgreSQL run of the trigger tests and migrations 0013–0014) | P1 |
 | — | Staff TOTP + Identity-Aware Proxy before enabling the admin API | P1 (before staff use) |
 | — | Real SMS (DLT) and email providers with processor agreements **[L]** | Before pilot |
 | — | DPIA-style review, retention periods and breach playbook **[L]** | Before pilot |

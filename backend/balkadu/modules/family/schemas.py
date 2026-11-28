@@ -85,6 +85,48 @@ class ControlsOut(ApiModel):
     weekly_email: bool
 
 
+class TimeLimitRange(ApiModel):
+    min: int
+    max: int
+    required: bool  # False: the parent may choose "no daily limit" (null)
+
+
+class ControlCaps(ApiModel):
+    """What the parent may choose for this child's band; the UI draws its sliders from it."""
+
+    band: Band
+    time_limit: TimeLimitRange
+    max_followups_per_day: int
+    generations_allowed: bool
+    max_generations_per_day: int
+    conversation_review_available: bool
+    blockable_categories: list[str]
+
+
+class ControlsView(ApiModel):
+    controls: ControlsOut
+    caps: ControlCaps
+    updated_at: datetime
+
+
+class ControlsUpdate(ApiModel):
+    """Partial update (FR-M7-01). Only fields sent are changed; the result must fit the band's caps.
+    `dailyTimeLimitMin: null` means "no daily limit" where the band allows it."""
+
+    daily_time_limit_min: int | None = Field(default=None, ge=0, le=1440)
+    ai_followups_per_day: int | None = Field(default=None, ge=0, le=100)
+    generations_enabled: bool | None = None
+    generations_per_day: int | None = Field(default=None, ge=0, le=100)
+    blocked_categories: list[str] | None = Field(default=None, max_length=30)
+    conversation_review: bool | None = None
+    weekly_email: bool | None = None
+
+    @field_validator("blocked_categories")
+    @classmethod
+    def _dedupe(cls, v: list[str] | None) -> list[str] | None:
+        return None if v is None else sorted(set(v))
+
+
 class ProfileOut(ApiModel):
     id: UUID
     kind: Literal["self", "child"]

@@ -303,6 +303,59 @@
         "title": "ConsentNoticeOut",
         "type": "object"
       },
+      "ControlCaps": {
+        "additionalProperties": false,
+        "description": "What the parent may choose for this child's band; the UI draws its sliders from it.",
+        "properties": {
+          "band": {
+            "enum": [
+              "5-8",
+              "9-12",
+              "13-17",
+              "18+"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "blockableCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockablecategories",
+            "type": "array"
+          },
+          "conversationReviewAvailable": {
+            "title": "Conversationreviewavailable",
+            "type": "boolean"
+          },
+          "generationsAllowed": {
+            "title": "Generationsallowed",
+            "type": "boolean"
+          },
+          "maxFollowupsPerDay": {
+            "title": "Maxfollowupsperday",
+            "type": "integer"
+          },
+          "maxGenerationsPerDay": {
+            "title": "Maxgenerationsperday",
+            "type": "integer"
+          },
+          "timeLimit": {
+            "$ref": "#/components/schemas/TimeLimitRange"
+          }
+        },
+        "required": [
+          "band",
+          "timeLimit",
+          "maxFollowupsPerDay",
+          "generationsAllowed",
+          "maxGenerationsPerDay",
+          "conversationReviewAvailable",
+          "blockableCategories"
+        ],
+        "title": "ControlCaps",
+        "type": "object"
+      },
       "ControlsOut": {
         "additionalProperties": false,
         "properties": {
@@ -355,6 +408,124 @@
           "weeklyEmail"
         ],
         "title": "ControlsOut",
+        "type": "object"
+      },
+      "ControlsUpdate": {
+        "additionalProperties": false,
+        "description": "Partial update (FR-M7-01). Only fields sent are changed; the result must fit the band's caps.\n`dailyTimeLimitMin: null` means \"no daily limit\" where the band allows it.",
+        "properties": {
+          "aiFollowupsPerDay": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aifollowupsperday"
+          },
+          "blockedCategories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blockedcategories"
+          },
+          "conversationReview": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversationreview"
+          },
+          "dailyTimeLimitMin": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dailytimelimitmin"
+          },
+          "generationsEnabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generationsenabled"
+          },
+          "generationsPerDay": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generationsperday"
+          },
+          "weeklyEmail": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weeklyemail"
+          }
+        },
+        "title": "ControlsUpdate",
+        "type": "object"
+      },
+      "ControlsView": {
+        "additionalProperties": false,
+        "properties": {
+          "caps": {
+            "$ref": "#/components/schemas/ControlCaps"
+          },
+          "controls": {
+            "$ref": "#/components/schemas/ControlsOut"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "controls",
+          "caps",
+          "updatedAt"
+        ],
+        "title": "ControlsView",
         "type": "object"
       },
       "DeletionScheduled": {
@@ -1575,6 +1746,30 @@
           "isCuriosity"
         ],
         "title": "SubjectOut",
+        "type": "object"
+      },
+      "TimeLimitRange": {
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "min",
+          "max",
+          "required"
+        ],
+        "title": "TimeLimitRange",
         "type": "object"
       },
       "TopicHit": {
@@ -2939,6 +3134,100 @@
           }
         },
         "summary": "Withdraw Consent",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/controls": {
+      "get": {
+        "operationId": "get_controls_api_v1_profiles__profile_id__controls_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Controls",
+        "tags": [
+          "family"
+        ]
+      },
+      "patch": {
+        "operationId": "update_controls_api_v1_profiles__profile_id__controls_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Controls",
         "tags": [
           "family"
         ]

@@ -50,6 +50,8 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 | GET | `/api/v1/profiles/{profile_id}` | — | 200 `ProfileOut` | any session |
 | PATCH | `/api/v1/profiles/{profile_id}` | `ProfileUpdate` | 200 `ProfileOut` | account |
 | POST | `/api/v1/profiles/{profile_id}/consent/withdraw` | — | 202 `DeletionScheduled` | account |
+| GET | `/api/v1/profiles/{profile_id}/controls` | — | 200 `ControlsView` | account |
+| PATCH | `/api/v1/profiles/{profile_id}/controls` | `ControlsUpdate` | 200 `ControlsView` | account |
 | PUT | `/api/v1/profiles/{profile_id}/credential` | `LearnerCredentialSet` | 200 `LearnerCredentialOut` | account |
 | POST | `/api/v1/profiles/{profile_id}/deletion/cancel` | — | 200 `ProfileOut` | account |
 | POST | `/api/v1/session/active-profile` | `ActiveProfileSet` | 204 — | any session |
@@ -86,7 +88,10 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **ChildProfileCreate**: `displayName`, `birthYear`, `birthMonth`, `preferredLanguage`?, `accessMode`?, `schoolName`?, `classLevel`?, `board`?, `avatarKey`?, `interests`?, `consent`
 - **ConsentGrant**: `noticeId`, `purposes`, `declaration`
 - **ConsentNoticeOut**: `id`, `version`, `language`, `purposes`
+- **ControlCaps**: `band`, `timeLimit`, `maxFollowupsPerDay`, `generationsAllowed`, `maxGenerationsPerDay`, `conversationReviewAvailable`, `blockableCategories`
 - **ControlsOut**: `dailyTimeLimitMin`, `aiFollowupsPerDay`, `generationsEnabled`, `generationsPerDay`, `blockedCategories`, `conversationReview`, `weeklyEmail`
+- **ControlsUpdate**: `dailyTimeLimitMin`?, `aiFollowupsPerDay`?, `generationsEnabled`?, `generationsPerDay`?, `blockedCategories`?, `conversationReview`?, `weeklyEmail`?
+- **ControlsView**: `controls`, `caps`, `updatedAt`
 - **DeletionScheduled**: `subjectId`, `graceUntil`
 - **DeviceOut**: `id`, `createdAt`, `lastUsedAt`, `thisDevice`
 - **EdgeCreate**: `fromNode`, `toNode`, `relation`, `weight`?
@@ -112,4 +117,5 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **SelfProfileCreate**: `displayName`, `preferredLanguage`?, `interests`?
 - **SignupDetails**: `birthYear`, `birthMonth`, `locale`?, `acceptTerms`, `termsVersion`
 - **SubjectOut**: `code`, `name`, `sortOrder`, `isCuriosity`
+- **TimeLimitRange**: `min`, `max`, `required`
 - **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `score`

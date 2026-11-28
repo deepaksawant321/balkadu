@@ -98,4 +98,5 @@ class ChildControls(Base):
     conversation_review: Mapped[bool] = mapped_column(Boolean, default=False)
     weekly_email: Mapped[bool] = mapped_column(Boolean, default=True)
     streaks_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(TZ, server_default=FetchedValue(), server_onupdate=FetchedValue())
     updated_by: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
