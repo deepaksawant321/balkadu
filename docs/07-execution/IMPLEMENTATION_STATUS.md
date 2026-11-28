@@ -1,14 +1,14 @@
 # BALKADU · Implementation Status
 
 **Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + repository restructure (D-010)
-**Test result (this increment):** `uv run pytest` → **125 passed, 4 skipped** (the 4 skips need real PostgreSQL, see "Test environment"). `ruff check` and `ruff format --check` are clean.
+**Test result (this increment):** `uv run pytest` → **152 passed, 4 skipped** (the 4 skips need real PostgreSQL, see "Test environment"; CI runs them). `ruff check` and `ruff format --check` are clean.
 
 ---
 
 ## Increment 1 scope
 Project setup, platform kernel, authentication, learner profiles and consent, subject/topic management. Nothing outside the approved MVP (D-004) was built.
 
-> **Not approved for pilot.** Passing tests do not cover every problem found in the [independent review](reviews/2026-11-28-independent-technical-review.md). As of 2026-11-29, **all 5 P0 findings (F1–F5) are fixed** in code and design (see "Review fixes" below). Still open: the infrastructure halves of F2 and F4; and all 9 P1 findings. These are fixed before the next feature increment and before `frontend/` starts.
+> **Not approved for pilot.** Passing tests do not cover every problem found in the [independent review](reviews/2026-11-28-independent-technical-review.md). As of 2026-11-29, **all 5 P0 findings (F1–F5) and all 9 P1 findings (F6–F14) are fixed in code** (see the two tables below). Still open: the infrastructure halves of F2 and F4, and a first green run of the new CI workflow on GitHub (F14), which is also the first time the 4 real-PostgreSQL tests and migrations 0013–0014 run on real PostgreSQL.
 
 ## Review fixes (2026-11-29)
 | Finding | What changed | Tests |
@@ -18,6 +18,19 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | **F4** deletions/retention never ran | New job `python -m balkadu.platform.maintenance`: runs `process_due_deletions()` in committed batches until none are due, then `run_retention()`, logs `nightly_maintenance` and writes a `maintenance.nightly_run` audit heartbeat. Exit 0 ok, 1 if any deletion request is `failed`, 2 if the job crashed (incl. unreachable DB, 10 s connect timeout) | `tests/integration/test_maintenance.py`: due deletion executed after time travel, grace period respected, multi-batch |
 | **F3** child PIN brute force | (1) Per-IP failure throttle (30 per 15 min, generous for shared school IPs) checked **before** hashing → 429 `login_rate_limited`. (2) **Device enrolment:** a parent approves a device once (`POST /api/v1/devices`, sets an HttpOnly `__Host-bk_device` cookie; list and revoke with `GET`/`DELETE /api/v1/devices`); a 6-digit PIN then works only on a device enrolled by one of that child's guardians, otherwise 403 `device_not_enrolled` with no username lookup. New table `identity.enrolled_devices` (migration 0011, token hash only). (3) Global failure breaker on the teen-password path for unenrolled devices → 429 `login_busy`. (4) Attempts from the wrong device or wrong path never count against the child's lockout, so a known child can't be locked out remotely. (5) Lockouts write a `learner.login_locked` audit row (the parent-alert source). (6) Suggested usernames end in a 4-character random suffix from an unambiguous alphabet (about 122 million combinations, was about 119,000). (7) Argon2 runs in a bounded thread pool (part of F8) | `tests/integration/test_learner_login_security.py` (8 tests); existing PIN-login tests now enrol a device first |
 | **F5** AI content reached under-13s unreviewed | Design changed (D-012, answers Q-15): under-13s see only `library_reviewed` content and get no AI follow-ups or generation in the MVP. Migration 0012 enforces it: a CHECK stops publishing non-reviewed journeys for 5–8 and 9–12, a CHECK refuses generation jobs for those bands, and a trigger refuses follow-ups for under-13 learners. 9–12 control defaults and quota config set to 0; `BAND_CAPS` and `ai_free_text_allowed()` in `family/policy.py` for the controls endpoint and Studio. Nightly 5% human-review sample of published `library_auto` content (`content.queue_review_samples()`, run by the maintenance job) with a monthly error-rate view. PRD, AI engine, journeys, screens and database docs updated | `tests/integration/test_content_safety.py` (12 run on PGlite, 1 trigger test on real PostgreSQL only); unit tests for defaults and caps |
+
+## Review fixes, P1 (2026-11-29)
+| Finding | What changed | Tests |
+|---|---|---|
+| **F6** account deletion left the account usable | `schedule_account_deletion` sets `identity.accounts.status = 'pending_deletion'`, so its sessions stop resolving. Signing in during the grace period returns 409 `account_pending_deletion` with `deletionScheduledFor`; the person requests a new code and sends `cancelDeletion: true` to keep the account, which cancels the request, restores the self-profile and writes `account.deletion_cancelled` | `test_account_pending_deletion_needs_explicit_cancel` |
+| **F7** child creation crashed on 29 February | `timeutil.add_years()` falls back to 28 February; used for consent `retain_until` (the only `replace(year=...)` in the code) | 3 unit tests; `test_child_created_on_leap_day` |
+| **F8** Argon2 blocked the event loop | Already fixed with F3 (bounded thread pool) | (F3 tests) |
+| **F9** one secret for everything | `BALKADU_SECRET_KEY` replaced by `BALKADU_OTP_PEPPER` (OTP and phone hashing), `BALKADU_HASH_KEY` (IP/UA hashing, rate-limit keys) and versioned `BALKADU_REF_KEYS` + `BALKADU_REF_KEY_VERSION` (pseudonymous references). Each must be ≥ 32 characters and all must differ; production refuses dev defaults. Migration 0014 adds `ref_key_version` to `family.consent_records` (protected by the append-only guard) and `safety.cases` | 5 config unit tests; `test_consent_refs_use_the_versioned_reference_key` |
+| **F10** CSRF/origin gaps | Every unsafe request must prove it is same-origin: `Origin` in the allow-list (decisive), else `Sec-Fetch-Site: same-origin`, else a `Referer` from an allowed origin; with none of them it gets 403 `bad_origin`. Covers the login endpoints, which have no CSRF cookie yet | `test_unsafe_requests_must_prove_same_origin`, `test_safe_requests_need_no_origin` |
+| **F11** policy values defined twice | `family/policy.py` is the only source of band defaults, caps (now including daily time-limit ranges from PRD §4.1) and adult quotas; migration 0013 deletes the duplicate `quota.*` and `time.default_minutes.*` config rows. `validate_controls()` enforces the caps, ready for the controls endpoint (FR-M7-01) | defaults-within-caps and 10 cap cases (unit); `test_policy_values_are_not_duplicated_in_config` |
+| **F12** services committed mid-request | No service commits any more. `platform.db.write_after_request()` registers a write that runs in its own transaction after the request's transaction ends (commit or rollback); parent-PIN and learner-login failure counters, lockouts and the `learner.login_locked` audit row use it, with atomic `failed_count + 1` updates | `test_after_request_writes_survive_a_failed_request`; existing lockout tests |
+| **F13** middleware would break streaming | `RequestContextMiddleware` is pure ASGI (no `BaseHTTPMiddleware`); it only edits the response-start message | `test_streaming.py`: chunk 2 is produced only after chunk 1 reached the client; headers and log context present |
+| **F14** no CI; DB safety nets untested | `.github/workflows/ci.yml`: Postgres 16 + pgvector service, `uv sync --locked`, ruff lint and format, API-contract `--check`, full pytest with `BALKADU_TEST_DATABASE_URL`; the job fails if any test is skipped | Not yet run: needs a push to GitHub |
 
 **Still to do for F3:** the parent notification itself (needs the notifications module; the audit row is ready); a device-enrolment step in the parent UI when `frontend/` starts; teen password accounts can still be locked out by someone who knows the username (only the global and per-IP limits apply there).
 
@@ -29,7 +42,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 - **Plan:** a monorepo with `backend` (uv, Python 3.12, FastAPI); a SQL-first migration runner; a shared kernel for config, DB, key-value store, crypto, logging, errors and HTTP middleware.
 - **Dependencies:** PostgreSQL 16+ (`vector`, `pg_trgm`, `citext`), Redis in production, Node/npm for tests.
 - **Built:** `balkadu/platform/*`:
-  - `Settings` with production guards (Redis, real SMS, approved consent method, real secret key all required);
+  - `Settings` with production guards (Redis, real SMS, approved consent method, separate real keys for OTP, hashing and references all required);
   - problem-details errors that never echo submitted input;
   - structlog JSON with PII redaction;
   - an Argon2id hasher, HMAC helpers and opaque tokens;
@@ -112,8 +125,8 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | Architecture §2 | Driver: psycopg 3 (async), not asyncpg | Works with the test harness; comparable in production |
 
 ## Overall outstanding issues (carry forward)
-1. CI pipeline (GitHub Actions with real Postgres + pgvector), Dockerfiles, and Terraform: not started.
+1. CI workflow written (F14) but not yet run on GitHub; Dockerfiles and Terraform: not started.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend (`frontend/`) hasn't started.
-5. Next increment, proposed: the review's P0/P1 fixes first, then parent controls API → AI gateway (FakeProvider + Gemini adapter) → journey library and Studio.
+5. Next increment, proposed: confirm the first green CI run, then parent controls API (using `policy.validate_controls`) → AI gateway (FakeProvider + Gemini adapter) → journey library and Studio.

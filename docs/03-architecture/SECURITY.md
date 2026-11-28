@@ -42,7 +42,7 @@
 | Area | Control | Code |
 |---|---|---|
 | Sessions | 256-bit opaque tokens; only SHA-256 stored; `__Host-` cookies (Secure, HttpOnly, SameSite=Lax); server-side revocation; rolling expiry | `backend/balkadu/modules/identity/service.py` |
-| CSRF | Double-submit token for cookie-authenticated unsafe requests; origin allow-list | `backend/balkadu/platform/http.py` |
+| CSRF | Double-submit token for cookie-authenticated unsafe requests; every unsafe request must prove same origin (`Origin` allow-list, else `Sec-Fetch-Site: same-origin`, else allowed `Referer`), including logins | `backend/balkadu/platform/http.py` |
 | OTP | 6 digits, 5-min TTL, HMAC-hashed, single use, cooldown, hourly limits, lockout after 5 failures | `identity/service.py` (`OtpService`) |
 | Secrets at rest | Argon2id (m=19 MiB, t=2) for PINs and passwords | `backend/balkadu/platform/security.py` |
 | Age gate | Under-18s get no account and nothing is stored | `identity/service.py` (`login_or_signup`) |
@@ -51,7 +51,10 @@
 | Erasure | Single-cascade erasure functions keeping consent evidence | `database/migrations/0009` |
 | Logging | PII-redacting structlog; request IDs | `backend/balkadu/platform/logging.py` |
 | Headers | nosniff, frame deny, COOP, referrer policy, `no-store` | `platform/http.py` |
-| Config guards | Production refuses: no Redis, console SMS, unapproved consent method, default secret, unset proxy hops | `platform/config.py` |
+| Config guards | Production refuses: no Redis, console SMS, unapproved consent method, any default key, unset proxy hops | `platform/config.py` |
+| Key separation | Separate keys for OTP (`OTP_PEPPER`), IP/UA hashing (`HASH_KEY`) and pseudonymous references (`REF_KEYS`, versioned; each reference stores its key version); all ≥ 32 chars and distinct | `platform/config.py`, migration 0014 |
+| Account deletion | Grace period suspends the account; signing in needs an explicit cancel | `identity/service.py`, `family/service.py` |
+| Failure counters | Lockout counters written in their own transaction after the failed request, never by a mid-request commit | `platform/db.py` (`write_after_request`) |
 | Client IP | Read from the right of `X-Forwarded-For`, trusting only `BALKADU_TRUSTED_PROXY_HOPS` entries (2 behind the Google load balancer); forged entries ignored | `platform/http.py` |
 | SMS cost cap | Global daily OTP SMS budget (`BALKADU_OTP_MAX_SMS_PER_DAY`), then 503 `otp_unavailable` | `identity/service.py` |
 | Unit of work | Commit runs before the response is sent; a failed commit returns 500 | `platform/deps.py` |
@@ -66,12 +69,8 @@
 | F2 (infra) | Cloud Armor rate rules; confirm the load balancer's `X-Forwarded-For` format on a real request (code fixed) | P0 (deploy) |
 | F3 (rest) | Send the parent an alert on `learner.login_locked` (needs notifications); device-enrolment UI (code fixed) | P1 |
 | F4 (infra) | Cloud Scheduler → Cloud Run Job for the maintenance job; alert on non-zero exit or no `nightly_maintenance` log in 26 h (code fixed) | P0 (deploy) |
-| F6 | Account deletion sets account status; login shows pending deletion | P1 |
 | F8 | Argon2 in a thread pool is done for identity hashing; check other modules as they add hashing | P2 |
-| F9 | Separate, versioned keys (OTP pepper, hashing key, pseudonymous-ref key) | P1 |
-| F10 | Require `Sec-Fetch-Site`/Origin on every unsafe request | P1 |
-| F12 | Lockout counters out of the request transaction | P1 |
-| F14 | CI with real PostgreSQL so DB safety triggers are tested | P1 |
+| F14 (run) | CI workflow is written; confirm its first green run on GitHub (first real-PostgreSQL run of the trigger tests and migrations 0013–0014) | P1 |
 | — | Staff TOTP + Identity-Aware Proxy before enabling the admin API | P1 (before staff use) |
 | — | Real SMS (DLT) and email providers with processor agreements **[L]** | Before pilot |
 | — | DPIA-style review, retention periods and breach playbook **[L]** | Before pilot |

@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-11-29 (Review P1 fixes: F6–F14)
+- Code: account suspended during the deletion grace period, with explicit cancel at sign-in (F6); leap-day-safe `add_years` (F7); separate OTP, hashing and versioned reference keys, migration 0014 (F9); same-origin proof required on every unsafe request (F10); `family/policy.py` the only policy source with `validate_controls`, migration 0013 (F11); `write_after_request` replaces mid-request commits (F12); pure ASGI middleware with a streaming test (F13); GitHub Actions CI on PostgreSQL 16 + pgvector (F14). F8 was already done with F3. Tests: 152 passed, 4 skipped (was 125).
+- Docs: IMPLEMENTATION_STATUS (P1 table), SECURITY.md, DATABASE_DESIGN migration list, review update line, backend README (keys, CI, conventions), `.env.example`, regenerated API specification (`cancelDeletion`).
+
 ## 2026-11-29 (Review P0 fix: F5)
 - Decision D-012 (answers Q-15): under-13s get human-reviewed content only and no AI free text in the MVP; 5% human-review sampling of auto content for 13+.
 - Code: migration 0012 (CHECKs, follow-up trigger, quota config, sampling function and error-rate view); 9–12 control defaults to 0; `BAND_CAPS` and `ai_free_text_allowed()`; sampling in the nightly job. Tests: 125 passed, 4 skipped.

@@ -1125,6 +1125,11 @@
       "OtpVerify": {
         "additionalProperties": false,
         "properties": {
+          "cancelDeletion": {
+            "default": false,
+            "title": "Canceldeletion",
+            "type": "boolean"
+          },
           "code": {
             "pattern": "^\\d{6}$",
             "title": "Code",

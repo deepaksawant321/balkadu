@@ -31,10 +31,18 @@ uv run python -m balkadu.platform.maintenance                                # n
 Set `BALKADU_TEST_DATABASE_URL=postgresql://user:pass@host:5432/balkadu_test` (an **empty** database). This also runs the 3 tests that PGlite cannot (PL/pgSQL `RAISE` crashes the PGlite socket server). CI should always use real PostgreSQL 16 + pgvector.
 
 ## Configuration
-Environment variables use the `BALKADU_` prefix; see `.env.example` and `balkadu/platform/config.py`. Production refuses to start without Redis, a real SMS provider, an approved consent method, a real secret key and `BALKADU_TRUSTED_PROXY_HOPS` (2 behind the Google Cloud load balancer). `BALKADU_OTP_MAX_SMS_PER_DAY` caps OTP SMS across all users.
+Environment variables use the `BALKADU_` prefix; see `.env.example` and `balkadu/platform/config.py`. Production refuses to start without Redis, a real SMS provider, an approved consent method, real keys and `BALKADU_TRUSTED_PROXY_HOPS` (2 behind the Google Cloud load balancer). `BALKADU_OTP_MAX_SMS_PER_DAY` caps OTP SMS across all users.
+
+Keys (each ≥ 32 characters, all different): `BALKADU_OTP_PEPPER` (OTP codes, phone hashing), `BALKADU_HASH_KEY` (IP/UA hashing) and `BALKADU_REF_KEYS` (JSON, version → key) with `BALKADU_REF_KEY_VERSION` for pseudonymous references that outlive erasure. To rotate a reference key, add a new version and make it current; never remove a version that stored references still use.
+
+## CI
+`.github/workflows/ci.yml` runs lint, format, the API-contract check and the whole test suite against PostgreSQL 16 + pgvector on every push and pull request, and fails if any test is skipped.
 
 ## Conventions
 - Routers parse and authorise; `service.py` holds the module's public interface; models are private.
 - JSON is camelCase; errors are `application/problem+json` with a stable `code`.
 - Never log personal data: the log processor redacts known keys and phone/email patterns as a safety net.
 - Schema changes are new SQL files in `database/migrations/` (applied files are immutable; the runner checks hashes).
+- Services never call `session.commit()`. A write that must survive a failed request (attempt counters, lockouts) goes through `platform.db.write_after_request`.
+- Per-band defaults, caps and quotas live only in `modules/family/policy.py`.
+- Every unsafe request must come from an allowed origin; non-browser clients send `Origin`.

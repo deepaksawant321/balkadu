@@ -103,7 +103,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **NodeUpdate**: `title`?, `description`?, `classMin`?, `classMax`?, `status`?
 - **OtpRequest**: `phone`
 - **OtpRequestResult**: `status`?, `resendAfterSeconds`
-- **OtpVerify**: `phone`, `code`, `signup`?
+- **OtpVerify**: `phone`, `code`, `signup`?, `cancelDeletion`?
 - **PasswordChange**: `current`, `new`
 - **PinSet**: `pin`
 - **PinVerify**: `pin`

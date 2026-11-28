@@ -1,0 +1,77 @@
+# Backend CI (review F14): lint, format, API-contract check and the full test suite against
+# real PostgreSQL 16 + pgvector, so the database safety nets (consent append-only guard,
+# child-limit and cycle triggers, under-13 follow-up trigger) are exercised on every change.
+# Local runs use PGlite, which cannot run those 4 tests.
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: balkadu_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d balkadu_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      BALKADU_ENV: test
+      # Real PostgreSQL: conftest applies database/migrations to this empty database and
+      # runs the tests marked needs_real_postgres instead of skipping them.
+      BALKADU_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/balkadu_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check balkadu tests scripts
+
+      - name: Format
+        run: uv run ruff format --check balkadu tests scripts
+
+      - name: API contract is up to date
+        run: uv run python scripts/export_openapi.py --check
+
+      - name: Tests (real PostgreSQL, no skips allowed)
+        # -rs lists skips; the grep fails the job if any test was skipped, because a skipped
+        # database test is exactly the gap this workflow exists to close.
+        run: |
+          set -o pipefail
+          uv run pytest -q -rs | tee pytest.log
+          if grep -q "SKIPPED" pytest.log; then
+            echo "::error::tests were skipped; CI must run every test against real PostgreSQL"
+            exit 1
+          fi

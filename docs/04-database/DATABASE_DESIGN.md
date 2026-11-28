@@ -87,7 +87,7 @@ The SQL files are the source of truth for columns and constraints. This catalogu
 | `family.learner_profiles` | Every learner (adult self-profile or child) | One `self` profile per account; band/kind/access-mode consistency checks; max 6 children (trigger); `current_band` maintained from birth year/month |
 | `family.guardianships` | Guardians per child (MVP 1, P2 many) | One primary guardian |
 | `family.consent_records` | Verifiable parental consent evidence | **Append-only trigger**; purposes from a fixed list; survives erasure via SET NULL + HMAC refs; deletable only after `retain_until` |
-| `controls.child_controls` | Parent settings per child | Ranges per PRD; band caps enforced in the API |
+| `controls.child_controls` | Parent settings per child | Ranges per PRD; band caps enforced in the API (`family.policy.validate_controls`, the only source of caps) |
 | `content.nodes` / `node_edges` | Knowledge graph | Kinds subject/chapter/skill/topic; one tree parent; **cycle-prevention trigger** for prerequisite and part_of |
 | `content.journeys` / `journey_versions` | Library journeys and immutable versions | Under-13 bands (5–8, 9–12) can only publish `library_reviewed` (CHECKs, D-012); step array of 3–7; current version FK (deferrable) |
 | `content.items` | Activity items + answer keys | Verified keys need a method + timestamp; flashcards never verified; explain-back needs a rubric; skill FK checked to be a `skill` node |
@@ -304,6 +304,8 @@ Login users (Cloud SQL IAM users or password users) are granted these group role
 | `0010_reference_data.sql` | Boards, subjects, root nodes, badge catalogue, default config, default budgets |
 | `0011_enrolled_devices.sql` | `identity.enrolled_devices`: parent-approved devices for child PIN login (review F3, D-011) |
 | `0012_under13_reviewed_content.sql` | Under-13 reviewed-only CHECK, no generation jobs or follow-ups for under-13s, 9–12 quotas to 0, `content.queue_review_samples()`, `content.quality_sample_stats` (review F5, D-012) |
+| `0013_policy_single_source.sql` | Removes the `quota.*` and `time.default_minutes.*` config rows; band defaults, caps and quotas live only in `family/policy.py` (review F11) |
+| `0014_versioned_ref_keys.sql` | `ref_key_version` on `family.consent_records` (append-only guard updated) and `safety.cases` (review F9) |
 | `9999_dev_reset.sql` | Development-only reset (guarded by database name) |
 
 - In Phase 8 each file becomes an **Alembic revision** that executes the SQL (`op.execute(open(...).read())`). Later changes are written as new Alembic revisions. SQL-first keeps the schema reviewable and lets SQLAlchemy models mirror it rather than generate it.
