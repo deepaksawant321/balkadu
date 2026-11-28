@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-11-29 (Increment 2: AI gateway)
+- Code: `modules/ai_gateway` with contracts, typed task registry and Jinja prompt templates (`topic.classify` v1), budget guard, cache, retries, circuit breaker, repair, `ai.calls` ledger, prompt-version pinning, FakeProvider and Gemini adapter (`google-genai`); new settings for the provider and model IDs with production guards. New dependencies: `google-genai`, `jinja2`. Tests: 219 passed, 4 skipped (was 171).
+- Docs: IMPLEMENTATION_STATUS (module 6, design changes), PROMPTS.md (where templates live), SECURITY.md, backend README, `.env.example`.
+
 ## 2026-11-29 (Increment 2: parent controls API)
 - Code: `GET`/`PATCH /api/v1/profiles/{id}/controls` with band caps returned to the client and enforced through `policy.validate_controls()` (now also checks blocked categories and conversation review); audit rows for changes and for conversation review on/off. Tests: 171 passed, 4 skipped (was 152).
 - Docs: IMPLEMENTATION_STATUS (module 5, CI passed), OPEN_QUESTIONS Q-19 (blockable categories), SECURITY.md, regenerated API specification.

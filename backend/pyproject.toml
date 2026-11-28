@@ -15,6 +15,8 @@ dependencies = [
   "structlog>=24.4,<26",
   "redis>=5.0,<7",
   "phonenumbers>=8.13,<10",
+  "google-genai>=1.0,<3",
+  "jinja2>=3.1,<4",
 ]
 
 [dependency-groups]

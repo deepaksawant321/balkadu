@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from balkadu.modules.ai_gateway import service as ai_gateway
+from balkadu.modules.ai_gateway.contracts import LLMProvider
 from balkadu.modules.content import api as content_api
 from balkadu.modules.family import api as family_api
 from balkadu.modules.family import service as family_service
@@ -29,12 +31,16 @@ def create_app(
     kv: KeyValueStore | None = None,
     sms: SmsSender | None = None,
     consent_verifier: ConsentVerifier | None = None,
+    ai_provider: LLMProvider | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(json=settings.env != "development")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Record prompt versions; refuses to start if a prompt changed without a new version.
+        async for session in app.state.db.session():
+            await ai_gateway.sync_prompt_versions(session, app.state.ai_gateway.registry)
         yield
         await app.state.kv.close()
         await app.state.db.dispose()
@@ -52,6 +58,8 @@ def create_app(
     app.state.kv = kv or (RedisKV(settings.redis_url) if settings.redis_url else InMemoryKV())
     app.state.sms = sms or build_sms_sender(settings.sms_provider)
     app.state.consent_verifier = consent_verifier or build_verifier(settings.consent_method)
+    # Every model call goes through this one gateway (FR-P1-01).
+    app.state.ai_gateway = ai_gateway.build_gateway(settings, app.state.kv, ai_provider)
     # Dependency inversion: identity asks family whether a learner may sign in.
     app.state.learner_eligibility = family_service.is_learner_eligible
     # ...and whether a device a given account enrolled may unlock a child's PIN login.

@@ -1,7 +1,7 @@
 # BALKADU · Implementation Status
 
-**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 started (parent controls API)
-**Test result:** `uv run pytest` → **171 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
+**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 in progress (parent controls API, AI gateway)
+**Test result:** `uv run pytest` → **219 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
@@ -125,6 +125,24 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - `current_band` is fixed at creation until the band refresh job exists, so caps follow the band at creation for now;
   - the teen notice for conversation review needs the notifications module.
 
+### 6. AI gateway (increment 2)
+- **Plan:** AI_ARCHITECTURE §1 (gateway), §2 (Gemini), §13 (cost); FR-P1-01, FR-P1-03, FR-P5-02; D-012.
+- **Built** (`balkadu/modules/ai_gateway/`, public interface in `service.py`):
+  - contracts and error taxonomy (`BudgetDenied`, `PolicyDenied`, `InputTooLong`, `SafetyBlocked`, `SchemaFailure`, `ProviderUnavailable`), each with an HTTP mapping;
+  - task registry (`registry.py`) with versioned Jinja templates in `balkadu/prompts/`: every variable required; learner text only through the `learner` filter inside `<learner_input>` in the user turn (escaped so it can't close the tag); checked at startup. First task: `topic.classify` v1 (13+ only, cached 7 days);
+  - `run()` lifecycle: band check (under-13s refused, D-012) → token ceiling → budget guard over `metering.budgets` (global, task, band; IST day or month; at the limit → `BudgetDenied`, "library-only"; 50/80/100% alerts logged once per period) → cache → routed provider call with per-task timeout, retries with jittered backoff (2 interactive, 5 batch) and a per-(provider, model) circuit breaker → Pydantic parse → one repair call → next route entry → post-validation;
+  - every attempt recorded in `ai.calls` (outcome, attempt, tokens, cost from `ai.model_prices`, INR at `ai.fx_usd_inr`) through `write_after_request`, so costs count against budgets even when the request fails. A real provider with no price in effect fails closed;
+  - `sync_prompt_versions()` at app startup records each task version (status `candidate`) and refuses to start if a template or schema changed without a version bump;
+  - FakeProvider (scriptable, deterministic, free) for tests and local work; Gemini adapter over `google-genai` (Vertex AI in production via the service account; API key for local development only), with JSON-schema conversion, tier-based safety settings, thinking budget 0 by default, token counts including cached and thinking tokens, and error classification (429/5xx transient);
+  - settings `BALKADU_AI_PROVIDER`, `BALKADU_AI_MODELS`, `BALKADU_GCP_PROJECT`, `BALKADU_GCP_LOCATION`, `BALKADU_GEMINI_API_KEY`; production requires Vertex AI, a project and explicitly set model IDs.
+- **Tests:** 26 unit tests (registry, escaping, schema conversion, breaker, cost formula, Gemini adapter with real SDK response types, config guards) and 22 integration tests (`test_ai_gateway.py`: every lifecycle step and outcome).
+- **Outstanding:**
+  - no model prices are seeded: add `ai.model_prices` rows for the chosen models before using Vertex AI (calls fail closed without them);
+  - model IDs are placeholders until the evals (§12) choose them; no eval suites yet, so no prompt version is promoted from `candidate`;
+  - not built yet: streaming (Studio SSE), batch prediction, provider context caching, embeddings (do F18's side table first), OpenTelemetry spans, `count_tokens` (a character estimate is used instead);
+  - per-profile allowances (follow-ups, generations per day) belong to the calling modules with the parent controls; the gateway enforces only the money budgets;
+  - not yet called against live Vertex AI.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
@@ -139,10 +157,12 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | `database/migrations/0010` | Config keys `…18+…` renamed to `…adult…` | The key format check forbids `+` (found when the migrations were first executed) |
 | Architecture §6.1 | The SQL migration runner replaces the planned Alembic wrapper (for now) | Simpler, SQL-first, with hash-checked immutability; Alembic can still be added later |
 | Architecture §2 | Driver: psycopg 3 (async), not asyncpg | Works with the test harness; comparable in production |
+| PROMPTS.md task registry | Typed Python (`ai_gateway/registry.py`) instead of `prompts/registry.yaml`; templates in `backend/balkadu/prompts/` as `<task>.<version>.system.j2` and `.user.j2` | A wrong schema or route fails at import and in tests; no YAML dependency |
+| AI_ARCHITECTURE §1.4 | Token ceilings use a character estimate instead of a `count_tokens` call | Saves a provider round trip per call; revisit if Indic-script estimates prove too loose |
 
 ## Overall outstanding issues (carry forward)
 1. CI runs on GitHub (F14); Dockerfiles and Terraform: not started.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend (`frontend/`) hasn't started.
-5. Increment 2, in progress: parent controls API (done) → AI gateway (FakeProvider + Gemini adapter) → journey library and Studio.
+5. Increment 2, in progress: parent controls API (done) → AI gateway (done, not yet run against live Vertex AI) → journey library and Studio.

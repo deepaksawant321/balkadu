@@ -39,7 +39,7 @@ TRUNCATE identity.accounts, identity.sessions, identity.enrolled_devices, identi
          identity.learner_credentials, family.learner_profiles, family.guardianships,
          family.consent_records, family.consent_notices, controls.child_controls,
          content.node_edges, content.node_board_tags, content.journeys, studio.generation_jobs,
-         platform.audit_log, platform.deletion_requests
+         platform.audit_log, platform.deletion_requests, ai.calls, ai.prompt_versions, ai.model_prices
 RESTART IDENTITY CASCADE;
 DELETE FROM content.nodes WHERE code IS NULL OR code NOT IN ('MATH', 'SCIENCE');
 """

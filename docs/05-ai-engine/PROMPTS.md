@@ -1,6 +1,6 @@
 # BALKADU · Prompts
 
-Versioned prompt templates for the AI gateway. In code these live in `backend/prompts/` and are registered in `ai.prompt_versions`; this document is the reviewed copy. Rules: learner text only inside `<learner_input>`; never in system instructions; every prompt has a Pydantic output schema ([AI_ARCHITECTURE.md](AI_ARCHITECTURE.md)) and an eval suite.
+Versioned prompt templates for the AI gateway. In code these live in `backend/balkadu/prompts/` (one `.system.j2` and one `.user.j2` file per task version), are declared in `backend/balkadu/modules/ai_gateway/registry.py` (typed Python; the YAML below is the original sketch) and are registered in `ai.prompt_versions` at startup; this document is the reviewed copy. Rules: learner text only inside `<learner_input>`; never in system instructions; every prompt has a Pydantic output schema ([AI_ARCHITECTURE.md](AI_ARCHITECTURE.md)) and an eval suite.
 
 ## Task registry
 

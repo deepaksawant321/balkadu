@@ -8,6 +8,7 @@ FastAPI modular monolith (see [system architecture](../docs/03-architecture/SYST
 | platform | `balkadu/platform/` | Config, DB sessions, key-value store (Redis / in-memory), crypto helpers, PII-redacting logs, problem-details errors, CSRF/origin/security-header middleware, audit log, SQL migration runner, age bands |
 | identity | `balkadu/modules/identity/` | Phone OTP signup/login with neutral age gate, opaque hashed sessions, logout/logout-all, parent PIN (child-mode exit), learner PIN/teen password logins with lockouts and throttles, parent-enrolled devices for PIN login |
 | family | `balkadu/modules/family/` | Self and child profiles, band rules, parental consent records (pluggable verifier), default parent controls, child mode, learner credentials, deletion scheduling, consent withdrawal, account deletion |
+| ai_gateway | `balkadu/modules/ai_gateway/` | The only way to call a model: task registry and prompt templates (`balkadu/prompts/`), band policy, budgets, cache, retries, circuit breaker, repair, cost ledger (`ai.calls`); FakeProvider and Gemini (Vertex AI) adapter |
 | content | `balkadu/modules/content/` | Subjects, boards, knowledge-graph nodes (subject → chapter → skill, topics), prerequisites with cycle prevention, board/class mapping, multilingual topic search, staff editor API |
 
 ## Requirements
@@ -35,6 +36,8 @@ Environment variables use the `BALKADU_` prefix; see `.env.example` and `balkadu
 
 Keys (each ≥ 32 characters, all different): `BALKADU_OTP_PEPPER` (OTP codes, phone hashing), `BALKADU_HASH_KEY` (IP/UA hashing) and `BALKADU_REF_KEYS` (JSON, version → key) with `BALKADU_REF_KEY_VERSION` for pseudonymous references that outlive erasure. To rotate a reference key, add a new version and make it current; never remove a version that stored references still use.
 
+AI: `BALKADU_AI_PROVIDER` is `fake` by default (no network, no cost). For Gemini during development set `gemini_api` and `BALKADU_GEMINI_API_KEY`; production uses `vertex_gemini` with `BALKADU_GCP_PROJECT`, `BALKADU_GCP_LOCATION` and explicit `BALKADU_AI_MODELS` (tier alias → model ID). Each model needs a row in `ai.model_prices`, or calls fail closed.
+
 ## CI
 `.github/workflows/ci.yml` runs lint, format, the API-contract check and the whole test suite against PostgreSQL 16 + pgvector on every push and pull request, and fails if any test is skipped.
 
@@ -45,4 +48,5 @@ Keys (each ≥ 32 characters, all different): `BALKADU_OTP_PEPPER` (OTP codes, p
 - Schema changes are new SQL files in `database/migrations/` (applied files are immutable; the runner checks hashes).
 - Services never call `session.commit()`. A write that must survive a failed request (attempt counters, lockouts) goes through `platform.db.write_after_request`.
 - Per-band defaults, caps and quotas live only in `modules/family/policy.py`.
+- Model calls go through `ai_gateway.service` only. A prompt change needs a new task version; the app refuses to start otherwise.
 - Every unsafe request must come from an allowed origin; non-browser clients send `Origin`.

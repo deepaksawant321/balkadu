@@ -86,6 +86,19 @@ class Settings(BaseSettings):
     deletion_grace_days: int = 7
     max_child_profiles: int = 6
 
+    # --- AI gateway -------------------------------------------------------------------
+    # fake: deterministic answers, no network (tests, local work). vertex_gemini: production,
+    # authenticated by the service account. gemini_api: an API key, local development only.
+    ai_provider: Literal["fake", "vertex_gemini", "gemini_api"] = "fake"
+    # Tier aliases used by the task registry → concrete model IDs. [A] The final IDs are chosen
+    # by the evals (AI_ARCHITECTURE §12); production must set this explicitly.
+    ai_models: dict[str, str] = Field(
+        default_factory=lambda: {"flash": "gemini-2.5-flash", "flash_lite": "gemini-2.5-flash-lite"}
+    )
+    gcp_project: str | None = None
+    gcp_location: str = "asia-south1"  # [A][L] India region where the models are offered (Q-12)
+    gemini_api_key: SecretStr | None = None
+
     # --- features -------------------------------------------------------------------
     admin_api_enabled: bool = False  # staff API stays off until staff MFA/IAP exists
 
@@ -107,6 +120,8 @@ class Settings(BaseSettings):
                 raise ValueError(f"{name} must be at least 32 characters")
         if len(set(secrets.values())) != len(secrets):
             raise ValueError("BALKADU_OTP_PEPPER, BALKADU_HASH_KEY and each BALKADU_REF_KEYS entry must all differ")
+        if self.ai_provider == "gemini_api" and self.gemini_api_key is None:
+            raise ValueError("BALKADU_GEMINI_API_KEY is required when BALKADU_AI_PROVIDER=gemini_api")
         if self.ref_key_version not in self.ref_keys:
             raise ValueError(f"BALKADU_REF_KEY_VERSION {self.ref_key_version} has no key in BALKADU_REF_KEYS")
         if self.env == "production":
@@ -122,6 +137,12 @@ class Settings(BaseSettings):
                     "BALKADU_TRUSTED_PROXY_HOPS must be set in production (2 behind the Google Cloud load balancer); "
                     "otherwise every visitor shares the load balancer's IP for rate limiting"
                 )
+            if self.ai_provider != "vertex_gemini":
+                problems.append("BALKADU_AI_PROVIDER must be vertex_gemini in production (no fake, no API keys)")
+            elif not self.gcp_project:
+                problems.append("BALKADU_GCP_PROJECT is required for Vertex AI")
+            if "ai_models" not in self.model_fields_set:
+                problems.append("BALKADU_AI_MODELS must be set explicitly in production (model IDs chosen by evals)")
             unset = [name for name, value in secrets.items() if value.startswith("dev-only")]
             if unset:
                 problems.append(f"{', '.join(unset)} must be set in production")
