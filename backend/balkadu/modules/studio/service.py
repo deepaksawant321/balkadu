@@ -13,7 +13,8 @@ increment (generation jobs, stage 1 and 2, validation)."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+import json
+from datetime import datetime, time, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -21,20 +22,32 @@ import structlog
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from balkadu.modules.ai_gateway.schemas import TopicClassification
 from balkadu.modules.ai_gateway.service import AIGateway, CallMetadata
 from balkadu.modules.content import library
+from balkadu.modules.content import models as content_models
 from balkadu.modules.content import service as content
 from balkadu.modules.content.library_schemas import JourneySummary, JourneyView
 from balkadu.modules.content.models import Journey, JourneyVersion
 from balkadu.modules.family import service as family
+from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.schemas import AuthContext
-from balkadu.modules.studio.models import JourneySession
-from balkadu.modules.studio.schemas import JourneyRequest, Resolution, SessionOut, SessionUpdate
+from balkadu.modules.studio import generation
+from balkadu.modules.studio.models import GenerationJob, JourneySession
+from balkadu.modules.studio.schemas import (
+    GenerationQueued,
+    JobOut,
+    JourneyRequest,
+    Resolution,
+    SessionOut,
+    SessionUpdate,
+)
 from balkadu.platform.config import Settings
 from balkadu.platform.db import write_after_request
-from balkadu.platform.errors import AppError, Conflict, Forbidden, NotFound, Unprocessable
+from balkadu.platform.errors import AppError, Conflict, Forbidden, NotFound, TooManyRequests, Unprocessable
+from balkadu.platform.kv import KeyValueStore
 from balkadu.platform.security import pseudonymous_ref
-from balkadu.platform.timeutil import utcnow
+from balkadu.platform.timeutil import IST, ist_today, utcnow
 
 log = structlog.get_logger(__name__)
 
@@ -100,11 +113,20 @@ async def _filter(session: AsyncSession, ctx: AuthContext) -> library.LearnerFil
     return library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
 
 
+# Library-first by fuzzy topic match (until embeddings, F18). The classified path needs a close
+# match: serving a merely similar journey would teach the wrong thing and skip generation.
+# 9–12 search the reviewed catalogue leniently: there is no AI fallback, and every result is a
+# reviewed, age-appropriate lesson. [A] Tune both on real requests.
+LIBRARY_MATCH_MIN_SCORE = 0.6
+CATALOGUE_SEARCH_MIN_SCORE = 0.0
+
+
 async def _catalogue_matches(
-    session: AsyncSession, f: library.LearnerFilter, query: str, *, reviewed_only: bool
+    session: AsyncSession, f: library.LearnerFilter, query: str, *, reviewed_only: bool, min_score: float
 ) -> list[JourneySummary]:
     hits = await content.search_topics(session, query, subject=None, limit=8)
-    return await library.find_for_nodes(session, f, [h.id for h in hits], reviewed_only=reviewed_only)
+    node_ids = [h.id for h in hits if h.score >= min_score]
+    return await library.find_for_nodes(session, f, node_ids, reviewed_only=reviewed_only)
 
 
 async def _hit(session: AsyncSession, matches: list[JourneySummary], *, guided: bool = False) -> Resolution:
@@ -117,11 +139,13 @@ async def resolve(
     session: AsyncSession,
     settings: Settings,
     gateway: AIGateway,
+    runner: generation.GenerationRunner,
     ctx: AuthContext,
     req: JourneyRequest,
     request_id: str | None,
-) -> Resolution:
-    f = await _filter(session, ctx)
+) -> Resolution | GenerationQueued:
+    profile = await family.current_learner(session, ctx)
+    f = library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
 
     if req.node_id is not None:
         matches = await library.find_for_nodes(session, f, [req.node_id])
@@ -133,7 +157,9 @@ async def resolve(
     if f.band == "5-8":
         raise Forbidden("Pick a topic from the pictures.", code="free_text_not_allowed")
     if f.band == "9-12":
-        matches = await _catalogue_matches(session, f, req.topic, reviewed_only=True)
+        matches = await _catalogue_matches(
+            session, f, req.topic, reviewed_only=True, min_score=CATALOGUE_SEARCH_MIN_SCORE
+        )
         if matches:
             return await _hit(session, matches)
         raise NotInLibrary("We don't have a lesson on that yet.", extra={"suggestions": []})
@@ -164,13 +190,113 @@ async def resolve(
             "That's a big topic. Start with one of these.", extra={"suggestions": c.narrower_suggestions}
         )
 
-    matches = await _catalogue_matches(session, f, c.normalized_topic, reviewed_only=action == "reviewed_only")
+    matches = await _catalogue_matches(
+        session, f, c.normalized_topic, reviewed_only=action == "reviewed_only", min_score=LIBRARY_MATCH_MIN_SCORE
+    )
     if matches:
         return await _hit(session, matches, guided=c.homework_copy_intent)
     alternatives = await library.catalogue(session, f, node_id=None, subject=c.subject_code, limit=3)
-    raise NotInLibrary(
-        "We don't have a lesson on that yet.",
-        extra={"suggestions": [a.model_dump(by_alias=True, mode="json") for a in alternatives]},
+    suggestions = [a.model_dump(by_alias=True, mode="json") for a in alternatives]
+    if action == "reviewed_only":  # sensitive topics for minors are never generated (BR-CNT-8)
+        raise NotInLibrary("We don't have a lesson on that yet.", extra={"suggestions": suggestions})
+    return await _start_generation(session, runner, profile, f, req.topic, c, suggestions)
+
+
+def _next_ist_midnight() -> str:
+    return datetime.combine(ist_today() + timedelta(days=1), time.min, tzinfo=IST).isoformat()
+
+
+async def _start_generation(
+    session: AsyncSession,
+    runner: generation.GenerationRunner,
+    profile: LearnerProfile,
+    f: library.LearnerFilter,
+    requested_topic: str,
+    c: TopicClassification,
+    suggestions: list[dict],
+) -> GenerationQueued:
+    """Library miss for 13+ or an adult: charge the daily allowance and queue a job (FR-M2-04)."""
+    enabled, limit = await family.generation_allowance(session, profile)
+    existing = await generation.open_job(session, f.profile_id)
+    if existing is not None:  # one at a time; asking again doesn't charge again
+        used = await generation.generations_used_today(session, f.profile_id)
+        return GenerationQueued(
+            resolution="generating",
+            job_id=existing.id,
+            status=existing.status,
+            allowance_remaining=max(0, limit - used),
+        )
+    if not enabled:
+        raise Forbidden(
+            "New lessons are switched off for you. Try one from the library.",
+            code="generation_off",
+            extra={"suggestions": suggestions},
+        )
+    used = await generation.charge_generation(session, f.profile_id, limit)
+    if used is None:
+        raise TooManyRequests(
+            "You've made all your new lessons for today. Library lessons are still open.",
+            code="generation_allowance_used",
+            extra={"limit": limit, "resetsAt": _next_ist_midnight(), "suggestions": suggestions},
+        )
+    node = await content.find_or_create_topic_node(session, c.normalized_topic, c.subject_code)
+    job = await generation.queue_generation(
+        session,
+        runner,
+        generation.GenerationRequest(
+            profile_id=f.profile_id,
+            band=f.band,
+            language=f.language,
+            requested_topic=requested_topic,
+            normalized_topic=c.normalized_topic,
+            node_id=node.id,
+            difficulty=2,  # US-M2-02 AC2 until mastery exists
+            guided=c.homework_copy_intent,
+        ),
+    )
+    return GenerationQueued(
+        resolution="generating", job_id=job.id, status=job.status, allowance_remaining=max(0, limit - used)
+    )
+
+
+# =============================================================================
+# Generation jobs (progress for the learner)
+# =============================================================================
+_FAILURE_MESSAGES = {
+    # US-M2-01 AC3 / AC4 wording; the allowance is refunded in every case.
+    "blocked": "We can't make a lesson on that topic. Try something else to learn.",
+    "failed": "We couldn't build a reliable lesson on this yet.",
+}
+
+
+async def own_job(session: AsyncSession, ctx: AuthContext, job_id: UUID) -> tuple[GenerationJob, library.LearnerFilter]:
+    f = await _filter(session, ctx)
+    job = await session.get(GenerationJob, job_id)
+    if job is None or job.profile_id != f.profile_id:
+        raise NotFound("Not found.", code="job_not_found")
+    return job, f
+
+
+async def job_out(session: AsyncSession, kv: KeyValueStore, job: GenerationJob, f: library.LearnerFilter) -> JobOut:
+    preview_raw = await kv.get(generation.preview_key(job.id))
+    suggestions: list[JourneySummary] = []
+    message = None
+    if job.status in ("failed", "blocked", "cancelled"):
+        message = _FAILURE_MESSAGES["blocked" if job.status == "blocked" else "failed"]
+        node = await session.get(content_models.Node, job.node_id) if job.node_id else None
+        suggestions = await library.catalogue(
+            session, f, node_id=None, subject=node.subject_code if node else None, limit=3
+        )
+    return JobOut(
+        id=job.id,
+        status=job.status,  # type: ignore[arg-type]
+        journey_id=job.journey_id,
+        guided_mode=job.guided,
+        failure_code=job.failure_code,
+        message=message,
+        suggestions=suggestions,
+        understand=library.camelize(json.loads(preview_raw)) if preview_raw else None,
+        allowance_refunded=job.allowance_refunded,
     )
 
 

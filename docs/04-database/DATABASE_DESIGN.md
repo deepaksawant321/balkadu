@@ -306,6 +306,7 @@ Login users (Cloud SQL IAM users or password users) are granted these group role
 | `0012_under13_reviewed_content.sql` | Under-13 reviewed-only CHECK, no generation jobs or follow-ups for under-13s, 9–12 quotas to 0, `content.queue_review_samples()`, `content.quality_sample_stats` (review F5, D-012) |
 | `0013_policy_single_source.sql` | Removes the `quota.*` and `time.default_minutes.*` config rows; band defaults, caps and quotas live only in `family/policy.py` (review F11) |
 | `0014_versioned_ref_keys.sql` | `ref_key_version` on `family.consent_records` (append-only guard updated) and `safety.cases` (review F9) |
+| `0015_generation_job_context.sql` | `node_id`, `difficulty`, `guided` on `studio.generation_jobs`; one open job per learner |
 | `9999_dev_reset.sql` | Development-only reset (guarded by database name) |
 
 - In Phase 8 each file becomes an **Alembic revision** that executes the SQL (`op.execute(open(...).read())`). Later changes are written as new Alembic revisions. SQL-first keeps the schema reviewable and lets SQLAlchemy models mirror it rather than generate it.

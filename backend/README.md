@@ -10,7 +10,7 @@ FastAPI modular monolith (see [system architecture](../docs/03-architecture/SYST
 | family | `balkadu/modules/family/` | Self and child profiles, band rules, parental consent records (pluggable verifier), default parent controls, child mode, learner credentials, deletion scheduling, consent withdrawal, account deletion |
 | ai_gateway | `balkadu/modules/ai_gateway/` | The only way to call a model: task registry and prompt templates (`balkadu/prompts/`), band policy, budgets, cache, retries, circuit breaker, repair, cost ledger (`ai.calls`); FakeProvider and Gemini (Vertex AI) adapter |
 | content | `balkadu/modules/content/` | Subjects, boards, knowledge-graph nodes (subject → chapter → skill, topics), prerequisites with cycle prevention, board/class mapping, multilingual topic search, staff editor API; journey library (`JourneyContent` v1 with per-band rules, staff authoring and publishing, learner views without answer keys) |
-| studio | `balkadu/modules/studio/` | Journey requests (catalogue, typed topics with classification and the safety policy, library-first), safety protocol, catalogue, journey sessions with resume |
+| studio | `balkadu/modules/studio/` | Journey requests (catalogue, typed topics with classification and the safety policy, library-first), safety protocol, catalogue, journey sessions with resume; journey generation on a library miss (allowance, two-stage generation, validation, key verification, moderation for minors, progress via SSE) |
 
 ## Requirements
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.12 and dependencies)

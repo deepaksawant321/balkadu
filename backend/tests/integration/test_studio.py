@@ -163,7 +163,7 @@ async def test_blocked_topics(
     if blocked:
         assert r.status_code == 403 and r.json()["code"] == "topic_blocked"
     else:
-        assert r.status_code == 404 and r.json()["code"] == "not_in_library"
+        assert r.status_code == 202 and r.json()["resolution"] == "generating"  # adults may learn it
 
 
 async def test_sensitive_topics_for_teens_come_only_from_reviewed_content(
@@ -216,9 +216,13 @@ async def test_adults_get_adult_helplines(client: AsyncClient, sms: CaptureSmsSe
 async def test_not_in_library_suggests_journeys_in_the_subject(
     client: AsyncClient, sms: CaptureSmsSender, notice_id: str
 ) -> None:
-    _, journey = await _library(client, sms, band="18+")
-    await learner(client, sms, notice_id, band="18+")
-    _fake(client).script("topic.classify", _classification(normalized_topic="matrix determinants"))
+    """A sensitive topic for a minor is never generated (BR-CNT-8): related reviewed journeys instead."""
+    _, journey = await _library(client, sms, band="13-17")
+    await learner(client, sms, notice_id, band="13-17")
+    _fake(client).script(
+        "topic.classify",
+        _classification(normalized_topic="matrix determinants", safety_category="sensitive_curriculum"),
+    )
     r = await _ask(client, topic="determinants")
     assert r.status_code == 404 and r.json()["code"] == "not_in_library"
     assert [s["id"] for s in r.json()["suggestions"]] == [journey["id"]]

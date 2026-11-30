@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 import structlog
 from sqlalchemy import MetaData
@@ -41,6 +42,24 @@ async def _run_after_request_writes(session: AsyncSession) -> None:
         log.exception("after_request_write_failed")
 
 
+AfterCommit = Callable[[], None]
+_COMMIT_KEY = "balkadu.after_commit"
+
+
+def after_commit(session: AsyncSession, callback: AfterCommit) -> None:
+    """Call `callback` only once the request's transaction has committed, e.g. to start work
+    that must see the committed rows (a generation job). Not called if the request fails."""
+    session.info.setdefault(_COMMIT_KEY, []).append(callback)
+
+
+def _run_after_commit(session: AsyncSession) -> None:
+    for callback in session.info.pop(_COMMIT_KEY, []):
+        try:
+            callback()
+        except Exception:
+            log.exception("after_commit_callback_failed")
+
+
 class Base(DeclarativeBase):
     """ORM base. Tables live in per-module schemas created by SQL migrations (database/migrations);
     the ORM mirrors them and never creates or alters schema."""
@@ -58,18 +77,27 @@ class Database:
         )
         self.sessionmaker = async_sessionmaker(self.engine, expire_on_commit=False, autoflush=False)
 
-    async def session(self) -> AsyncIterator[AsyncSession]:
-        """One session per request; commit on success, roll back on any error. Writes
-        registered with `write_after_request` then run in a second transaction."""
+    @asynccontextmanager
+    async def unit(self) -> AsyncIterator[AsyncSession]:
+        """One unit of work: commit on success, roll back on any error. Writes registered with
+        `write_after_request` then run in a second transaction, and `after_commit` callbacks
+        run only after a successful commit. Requests and background jobs both use this."""
         async with self.sessionmaker() as session:
             try:
                 yield session
                 await session.commit()
             except BaseException:
+                session.info.pop(_COMMIT_KEY, None)
                 await session.rollback()
                 await _run_after_request_writes(session)
                 raise
             await _run_after_request_writes(session)
+            _run_after_commit(session)
+
+    async def session(self) -> AsyncIterator[AsyncSession]:
+        """The per-request unit of work, as a FastAPI dependency."""
+        async with self.unit() as session:
+            yield session
 
     async def dispose(self) -> None:
         await self.engine.dispose()

@@ -25,7 +25,13 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, meta
 from pydantic import BaseModel
 
 from balkadu.modules.ai_gateway.contracts import AgeBand, Message
-from balkadu.modules.ai_gateway.schemas import TopicClassification
+from balkadu.modules.ai_gateway.schemas import (
+    JourneyStage1,
+    JourneyStage2,
+    ModerationResult,
+    TopicClassification,
+    VerifierBatch,
+)
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
 ALL_BANDS: frozenset[str] = frozenset({"5-8", "9-12", "13-17", "18+"})
@@ -84,6 +90,50 @@ TASKS: tuple[TaskSpec, ...] = (
         allowed_bands=TEEN_AND_ADULT,
         cache_ttl_s=7 * 86400,
         learner_fields=frozenset({"topic"}),
+    ),
+    # Journey generation for 13+ and adults only (D-012). Budgets per §13.1, with room for the
+    # system prompt; timeouts sized for the full validated journey target of 20s (NFR-03).
+    TaskSpec(
+        task="journey.outline_understand",
+        version="v1",
+        response_model=JourneyStage1,
+        route=(RouteEntry("flash", temperature=0.4, max_output_tokens=2500),),
+        input_tokens_max=3000,
+        timeout_s=25,
+        allowed_bands=TEEN_AND_ADULT,
+        learner_fields=frozenset({"topic"}),
+    ),
+    TaskSpec(
+        task="journey.visualise_practise",
+        version="v1",
+        response_model=JourneyStage2,
+        route=(RouteEntry("flash", temperature=0.4, max_output_tokens=3500),),
+        input_tokens_max=5000,
+        timeout_s=30,
+        allowed_bands=TEEN_AND_ADULT,
+        learner_fields=frozenset({"stage1"}),
+    ),
+    # Verifier ≠ generator (§5.3): a different prompt framed as "solve", no access to the keys.
+    # [A] A different model tier where evals show it agrees well enough.
+    TaskSpec(
+        task="item.verify",
+        version="v1",
+        response_model=VerifierBatch,
+        route=(RouteEntry("flash", temperature=0.0, max_output_tokens=1500),),
+        input_tokens_max=4000,
+        timeout_s=20,
+        allowed_bands=TEEN_AND_ADULT,
+        learner_fields=frozenset({"items"}),
+    ),
+    TaskSpec(
+        task="safety.moderate_output",
+        version="v1",
+        response_model=ModerationResult,
+        route=(RouteEntry("flash_lite", temperature=0.0, max_output_tokens=400),),
+        input_tokens_max=6000,
+        timeout_s=10,
+        allowed_bands=TEEN_AND_ADULT,
+        learner_fields=frozenset({"content"}),
     ),
 )
 

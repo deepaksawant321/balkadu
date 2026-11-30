@@ -280,13 +280,13 @@ def _words(text: str) -> int:
     return len(_WORD_RE.findall(text))
 
 
-def validate_for_band(content: JourneyContent, band: str) -> list[str]:
-    """Return every problem found (empty means valid), so an author sees them all at once."""
+def validate_cards(cards: list[ExplanationCard], band: str) -> list[str]:
+    """The Understand-step rules (§3.3), also used on AI stage 1 before stage 2 starts."""
     rules = BAND_RULES[band]
     problems: list[str] = []
-    if not rules.min_cards <= len(content.cards) <= rules.max_cards:
+    if not rules.min_cards <= len(cards) <= rules.max_cards:
         problems.append(f"cards: {rules.min_cards}-{rules.max_cards} for band {band}")
-    for i, card in enumerate(content.cards, 1):
+    for i, card in enumerate(cards, 1):
         if _words(card.body) > rules.max_card_words:
             problems.append(f"cards[{i}].body: at most {rules.max_card_words} words for band {band}")
         for sentence in _SENTENCE_RE.findall(card.body):
@@ -295,6 +295,31 @@ def validate_for_band(content: JourneyContent, band: str) -> list[str]:
                 break
         if len(card.key_terms) > rules.max_key_terms:
             problems.append(f"cards[{i}].key_terms: at most {rules.max_key_terms} for band {band}")
+    return problems
+
+
+_DEVANAGARI = re.compile("[ऀ-ॿ]")  # the Devanagari Unicode block
+_LETTER = re.compile(r"[^\W\d_]")
+
+
+def script_problem(texts: list[str], language: str, min_ratio: float = 0.8) -> str | None:
+    """§3.3 language check: Hindi and Marathi must be written in Devanagari (at least 80% of
+    letters; digits and short English subject terms are allowed). English must not be."""
+    letters = [ch for t in texts for ch in t if _LETTER.match(ch)]
+    if not letters:
+        return "no text"
+    ratio = sum(1 for ch in letters if _DEVANAGARI.match(ch)) / len(letters)
+    if language in ("hi", "mr") and ratio < min_ratio:
+        return f"write in Devanagari script ({ratio:.0%} of letters are)"
+    if language == "en" and ratio > 1 - min_ratio:
+        return "write in English"
+    return None
+
+
+def validate_for_band(content: JourneyContent, band: str) -> list[str]:
+    """Return every problem found (empty means valid), so an author sees them all at once."""
+    rules = BAND_RULES[band]
+    problems = validate_cards(content.cards, band)
     if rules.create_prompt == "required" and content.create_prompt is None:
         problems.append(f"create_prompt: required for band {band}")
     if rules.create_prompt == "forbidden" and content.create_prompt is not None:

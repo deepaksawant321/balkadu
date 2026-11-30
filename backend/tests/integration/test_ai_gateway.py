@@ -343,7 +343,10 @@ async def test_prompt_versions_are_recorded_and_pinned(db: Database, engine: Asy
     async def sync() -> list[str]:
         return await _in_request(db, lambda s: sync_prompt_versions(s, registry))
 
-    assert await sync() == ["topic.classify.v1"]
+    async with engine.begin() as conn:
+        await conn.execute(text("DELETE FROM ai.prompt_versions"))
+    added = await sync()
+    assert added == [f"{t.task}.{t.version}" for t in TASKS]
     assert await sync() == []  # idempotent
     async with engine.begin() as conn:
         status = await conn.scalar(text("SELECT status FROM ai.prompt_versions WHERE task = :t"), {"t": TASK})

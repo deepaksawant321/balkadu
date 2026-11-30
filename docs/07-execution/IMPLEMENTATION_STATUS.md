@@ -1,7 +1,7 @@
 # BALKADU · Implementation Status
 
-**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 in progress (parent controls API, AI gateway, journey library and Studio, first slice)
-**Test result:** `uv run pytest` → **276 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
+**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 in progress (parent controls API, AI gateway, journey library, Studio, journey generation)
+**Test result:** `uv run pytest` → **301 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
@@ -164,12 +164,30 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - `family.current_learner()`: the profile a request acts for (PIN/teen login, or the account's active profile), with the consent check.
 - **Tests:** 24 integration tests (`test_studio.py`) and policy/shuffle unit tests.
 - **Outstanding (next slices):**
-  - generating a journey on a library miss: generation jobs, stage 1 and 2 prompts, validation, the answer-key verifier, SSE progress, allowance accounting and refunds (US-M2-01 AC2/AC3);
+  - ~~generating a journey on a library miss~~ built (module 9);
   - activities: submitting answers, scoring with the same option order, XP and mastery (M3, M4);
   - follow-ups and "explain another way"; blocked-category filtering once content is tagged (Q-19); time limits;
   - topic requests from 9–12 that miss the catalogue aren't queued for review yet (needs a topic-request table);
   - parent notification for safety cases (notifications module, playbook [L]); crisis text and helplines need review (Q-20);
   - embedding-based library matching (after F18); matching is by fuzzy topic search for now.
+
+### 9. Journey generation (increment 2)
+- **Plan:** PRD FR-M2-04…06, US-M2-01 AC2/AC3, FR-P5-01, NFR-03; AI_ARCHITECTURE §3.1–§3.5, §5.3, §11; review F17; D-012.
+- **Built** (`modules/studio/generation.py`, migration 0015, four new prompt templates):
+  - on a library miss for 13+ or an adult (and not a sensitive topic for a minor), `POST /studio/journeys` charges one generation from the learner's daily allowance (parent controls for teens; 3 a day for adults) in `metering.daily_usage` with an atomic guarded upsert, finds or creates a `topic` node for the classified topic, creates the job and returns **202** `{jobId, allowanceRemaining}`. One open job per learner (a repeat request returns it, no extra charge). Allowance used → 429 with `resetsAt` (IST midnight); generation switched off by a parent → 403 `generation_off`;
+  - the job starts only after the request commits (new `platform.db.after_commit`) and runs in its own short transactions (`Database.unit()`): stage 1 (`journey.outline_understand`) with band and Devanagari/English script checks and one regeneration with feedback → the Understand cards go to the progress stream at once → stage 2 (`journey.visualise_practise`) with full band validation and one regeneration → all answer keys checked in one `item.verify` call (agreement and confidence ≥ 0.8 → `verified` by `verifier_agreement`; otherwise practice only) → `safety.moderate_output` for 13–17 with the T3 thresholds (adults skip it, F17) → stored as a published `library_auto` journey with provenance (prompt task, version, model) and a validation summary;
+  - a model refusal ("UNSAFE"), validation failing twice, moderation, budget or AI failures end the job (`blocked` or `failed` with a code) and **refund the allowance** (US-M2-01 AC3); job cost is recorded in INR;
+  - `GET /studio/jobs/{id}` (status, Understand preview, failure message and up to 3 related catalogue journeys) and `GET /studio/jobs/{id}/events` (SSE: `stage`, `step_ready`, `complete` / `failed`; polls the job row so it works across instances; closes after 60 s);
+  - library-first now needs a close topic match (similarity ≥ 0.6) on the classified path, so a similar topic doesn't get the wrong lesson; 9–12 catalogue search stays lenient;
+  - in-process runner (asyncio tasks, drained on shutdown); a job left open for 10 minutes by a crashed process is failed and refunded on the learner's next request.
+- **Tests:** 19 integration tests (`test_generation.py`) and 6 unit tests (verifier agreement, moderation thresholds, keys hidden from the verifier, script check).
+- **Outstanding:**
+  - not yet run against live Vertex AI; prompts are `candidate` until eval suites exist (§12), and the latency targets (first card ≤ 6 s, full journey ≤ 20 s) are unmeasured;
+  - SymPy checking of `math_check` claims is not built (keys rely on the verifier);
+  - stage 1 and stage 2 run in sequence after the request; streaming the model output itself is not used;
+  - a queue-backed worker (Cloud Tasks or similar) instead of in-process tasks before scale-out; a model call holds a database connection for its duration;
+  - generation for catalogue (`nodeId`) misses; personalised difficulty from mastery; the glossary and learner-context inputs of the stage 1 prompt;
+  - the review queue for low-confidence journeys and language QA for hi/mr (only the script check runs).
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
@@ -187,10 +205,12 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | Architecture §2 | Driver: psycopg 3 (async), not asyncpg | Works with the test harness; comparable in production |
 | PROMPTS.md task registry | Typed Python (`ai_gateway/registry.py`) instead of `prompts/registry.yaml`; templates in `backend/balkadu/prompts/` as `<task>.<version>.system.j2` and `.user.j2` | A wrong schema or route fails at import and in tests; no YAML dependency |
 | AI_ARCHITECTURE §1.4 | Token ceilings use a character estimate instead of a `count_tokens` call | Saves a provider round trip per call; revisit if Indic-script estimates prove too loose |
+| AI_ARCHITECTURE §5.3, §11 | Answer keys verified in one batched call; output moderation only for minors | Review F17: fewer calls per generated journey |
+| AI_ARCHITECTURE §13.4 | Per-profile allowances counted directly in `metering.daily_usage` (no Redis counters) | Durable and atomic with one statement; nothing to reconcile |
 
 ## Overall outstanding issues (carry forward)
 1. CI runs on GitHub (F14); Dockerfiles and Terraform: not started.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend (`frontend/`) hasn't started.
-5. Increment 2, in progress: parent controls API (done) → AI gateway (done, not yet run against live Vertex AI) → journey library and Studio first slice (done) → journey generation on a library miss → activities and scoring.
+5. Increment 2, in progress: parent controls API, AI gateway, journey library, Studio and journey generation (done; not yet run against live Vertex AI) → activities and scoring next.

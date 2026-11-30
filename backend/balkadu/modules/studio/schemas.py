@@ -35,6 +35,31 @@ class Resolution(ApiModel):
     guided_mode: bool = False
 
 
+class GenerationQueued(ApiModel):
+    """No library journey: one is being made (US-M2-01 AC2). Follow it at
+    `GET /api/v1/studio/jobs/{jobId}/events` (SSE) or poll `GET /api/v1/studio/jobs/{jobId}`."""
+
+    resolution: Literal["generating"]
+    job_id: UUID
+    status: str
+    allowance_remaining: int
+
+
+JobStatus = Literal["queued", "stage1", "stage2", "validating", "completed", "failed", "blocked", "cancelled"]
+
+
+class JobOut(ApiModel):
+    id: UUID
+    status: JobStatus
+    journey_id: UUID | None
+    guided_mode: bool
+    failure_code: str | None
+    message: str | None  # what to tell the learner when the job didn't complete
+    suggestions: list[JourneySummary]
+    understand: dict | None  # the Understand cards, available as soon as stage 1 passes
+    allowance_refunded: bool
+
+
 class SessionStart(ApiModel):
     journey_id: UUID
     origin: Origin = "catalogue"

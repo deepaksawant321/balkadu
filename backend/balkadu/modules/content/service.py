@@ -354,3 +354,28 @@ async def set_board_tags(
         request_id=request_id,
         metadata={"count": len(tags)},
     )
+
+
+async def find_or_create_topic_node(session: AsyncSession, label: str, subject_code: str | None) -> Node:
+    """The topic node a generated journey hangs under (AI_ARCHITECTURE §3.5). Topics are
+    deduplicated by their normalised label; the label is the classifier's neutral English
+    topic phrase, never the learner's own words."""
+    normalised = normalise_label(label)[:120]
+    existing = (
+        await session.execute(
+            select(Node).where(Node.kind == "topic", Node.normalized_label == normalised, Node.status == "active")
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return existing
+    subject = await session.get(Subject, subject_code) if subject_code else None
+    node = Node(
+        kind="topic",
+        subject_code=subject.code if subject else None,
+        title={"en": label.strip()[:120]},
+        normalized_label=normalised,
+        status="active",
+    )
+    session.add(node)
+    await session.flush()
+    return node

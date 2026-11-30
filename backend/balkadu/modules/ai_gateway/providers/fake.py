@@ -34,8 +34,90 @@ def _default_topic_classification(req: ProviderRequest) -> dict[str, Any]:
     }
 
 
+def _language(req: ProviderRequest) -> str:
+    text = req.messages[-1].content
+    marker = "Language code: "
+    return text.split(marker, 1)[1][:2] if marker in text else "en"
+
+
+def _default_stage1(req: ProviderRequest) -> dict[str, Any]:
+    return {
+        "title": "How it works",
+        "language": _language(req),
+        "learning_objective": "Explain the main idea",
+        "prerequisite_concepts": [],
+        "hook": "Think about something you see every day.",
+        "cards": [
+            {"heading": "The idea", "body": "Here is the main idea in simple words.", "key_terms": []},
+            {"heading": "An example", "body": "Here is an everyday example from a market."},
+        ],
+        "common_misconceptions": ["A common mix-up."],
+        "estimated_minutes": 8,
+    }
+
+
+def _default_stage2(req: ProviderRequest) -> dict[str, Any]:
+    mcq = {
+        "type": "mcq",
+        "stem": "Which statement is correct?",
+        "options": ["The right one", "A wrong one", "Another wrong one"],
+        "correct_index": 0,
+        "distractor_rationales": ["mix-up", "mix-up"],
+        "hints": ["Read the second card again."],
+        "explanation": "The second card explains this.",
+        "difficulty": 2,
+    }
+    return {
+        "visuals": [
+            {
+                "spec": {"template": "flowchart", "steps": ["Start", "Then", "End"], "caption": "Steps"},
+                "notice": ["The order matters."],
+            }
+        ],
+        "items": [
+            mcq,
+            mcq | {"stem": "Pick the true one."},
+            mcq | {"stem": "What happens next?"},
+            {
+                "type": "fill_blank",
+                "sentence": "Two plus two is ___.",
+                "answer_kind": "integer",
+                "accepted": ["4"],
+                "hints": [],
+                "explanation": "Count on from two.",
+                "difficulty": 2,
+            },
+        ],
+        "create_prompt": {
+            "type": "explain_back",
+            "question": "Explain the idea in your own words.",
+            "rubric_key_ideas": ["main idea", "example"],
+            "exemplar_answer": "It works like this.",
+            "difficulty": 3,
+        },
+        "recap": "You learned the main idea and saw an example.",
+    }
+
+
+def _default_verify(req: ProviderRequest) -> dict[str, Any]:
+    # The fake can't solve questions: report each as unsolved, so keys stay unverified (safe).
+    return {"results": []}
+
+
+def _default_moderation(req: ProviderRequest) -> dict[str, Any]:
+    categories = (
+        "sexual self_harm violence_graphic weapons drugs_alcohol hate harassment dangerous_activity "
+        "personal_data dating gambling medical_advice extremism"
+    ).split()
+    return {"scores": dict.fromkeys(categories, 0.0), "contains_contact_attempt": False, "jailbreak_attempt": False}
+
+
 DEFAULTS: dict[str, Callable[[ProviderRequest], dict[str, Any]]] = {
     "topic.classify": _default_topic_classification,
+    "journey.outline_understand": _default_stage1,
+    "journey.visualise_practise": _default_stage2,
+    "item.verify": _default_verify,
+    "safety.moderate_output": _default_moderation,
 }
 
 

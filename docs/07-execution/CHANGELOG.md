@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-11-29 (Increment 2: journey generation)
+- Code: generation jobs on a library miss for 13+ and adults: daily allowance with refunds, stage 1 and stage 2 prompts, band and script validation with one regeneration, batched answer-key verification, output moderation for minors, storage as `library_auto`, job status and SSE progress; `Database.unit()` and `after_commit`; stricter library match for classified topics; migration 0015. Tests: 301 passed, 4 skipped (was 276).
+- Docs: IMPLEMENTATION_STATUS (module 9, design changes), DATABASE_DESIGN, PROMPTS.md, SECURITY.md, backend README, regenerated API specification.
+
 ## 2026-11-29 (Increment 2: journey library and Studio, first slice)
 - Code: `JourneyContent` v1 schema with per-band rules; staff journey authoring, versioning, publishing and unpublishing; learner journey views (keys stripped, stable option shuffle, AI labels); Studio journey requests with classification, policy table and safety protocol; catalogue; journey sessions with resume. Tests: 276 passed, 4 skipped (was 219).
 - Docs: IMPLEMENTATION_STATUS (modules 7 and 8), OPEN_QUESTIONS Q-20 (crisis text and safety SLA), SECURITY.md, backend README, regenerated API specification.

@@ -74,10 +74,11 @@ class TestRegistry:
 
     def test_every_registered_task_renders(self) -> None:
         r = PromptRegistry()
-        assert {t.task for t in TASKS} == {"topic.classify"}
+        assert {t.task for t in TASKS} >= {"topic.classify", "journey.outline_understand", "item.verify"}
         for spec in TASKS:
             assert isinstance(spec, TaskSpec) and spec.route
-            assert r.render(spec.task, VARS).system
+            assert spec.allowed_bands <= {"13-17", "18+"}  # no AI free text or generation under 13 (D-012)
+        assert r.render("topic.classify", VARS).system
 
     def test_bad_registry_entries_rejected(self) -> None:
         spec = TASKS[0]

@@ -17,6 +17,7 @@ from balkadu.modules.family.consent import ConsentVerifier, build_verifier
 from balkadu.modules.identity import api as identity_api
 from balkadu.modules.identity.sms import SmsSender, build_sms_sender
 from balkadu.modules.studio import api as studio_api
+from balkadu.modules.studio.generation import GenerationRunner
 from balkadu.platform.config import Settings, get_settings
 from balkadu.platform.db import Database
 from balkadu.platform.errors import install_error_handlers
@@ -43,6 +44,7 @@ def create_app(
         async for session in app.state.db.session():
             await ai_gateway.sync_prompt_versions(session, app.state.ai_gateway.registry)
         yield
+        await app.state.generation_runner.drain(wait_s=30)
         await app.state.kv.close()
         await app.state.db.dispose()
 
@@ -61,6 +63,8 @@ def create_app(
     app.state.consent_verifier = consent_verifier or build_verifier(settings.consent_method)
     # Every model call goes through this one gateway (FR-P1-01).
     app.state.ai_gateway = ai_gateway.build_gateway(settings, app.state.kv, ai_provider)
+    # Journey generation jobs run after the request that queued them (in-process for now).
+    app.state.generation_runner = GenerationRunner(app.state.db, app.state.ai_gateway, app.state.kv)
     # Dependency inversion: identity asks family whether a learner may sign in.
     app.state.learner_eligibility = family_service.is_learner_eligible
     # ...and whether a device a given account enrolled may unlock a child's PIN login.

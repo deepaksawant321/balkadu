@@ -89,7 +89,9 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 | Method | Path | Request | Success | Access |
 |---|---|---|---|---|
 | GET | `/api/v1/studio/catalogue` | — | 200 `JourneySummary[]` | public |
-| POST | `/api/v1/studio/journeys` | `JourneyRequest` | 200 `Resolution` | public |
+| GET | `/api/v1/studio/jobs/{job_id}` | — | 200 `JobOut` | public |
+| GET | `/api/v1/studio/jobs/{job_id}/events` | — | 200 — | public |
+| POST | `/api/v1/studio/journeys` | `JourneyRequest` | 200 JSON | public |
 | GET | `/api/v1/studio/journeys/{journey_id}` | — | 200 `JourneyView` | public |
 | GET | `/api/v1/studio/sessions` | — | 200 `SessionOut[]` | public |
 | POST | `/api/v1/studio/sessions` | `SessionStart` | 201 `SessionOut` | public |
@@ -120,8 +122,10 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **FillBlankItem**: `type`, `sentence`, `answerKind`, `accepted`, `tolerance`?, `unit`?, `mathCheck`?, `hints`?, `explanation`, `difficulty`
 - **FlashcardItem**: `type`, `front`, `back`, `difficulty`
 - **Flowchart**: `template`, `steps`, `caption`
+- **GenerationQueued**: `resolution`, `jobId`, `status`, `allowanceRemaining`
 - **I18nText**: `en`, `hi`?, `mr`?
 - **ItemView**: `id`, `position`, `type`, `difficulty`, `prompt`, `hints`, `scored`
+- **JobOut**: `id`, `status`, `journeyId`, `guidedMode`, `failureCode`, `message`, `suggestions`, `understand`, `allowanceRefunded`
 - **JourneyAdminView**: `id`, `nodeId`, `title`, `language`, `band`, `difficulty`, `source`, `status`, `currentVersion`, `requestCount`, `publishedAt`, `versions`, `latestContent`
 - **JourneyContent**: `title`, `learningObjective`, `hook`, `cards`, `visuals`?, `items`, `createPrompt`?, `recap`, `estimatedMinutes`
 - **JourneyCreate**: `nodeId`, `language`, `ageBand`, `difficulty`, `content`

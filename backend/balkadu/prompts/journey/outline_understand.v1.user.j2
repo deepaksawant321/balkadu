@@ -1,0 +1,3 @@
+<learner_input>{{ topic | learner }}</learner_input>
+Language code: {{ language }}. Age band: {{ band }}.
+{% if feedback %}Your last attempt had these problems; fix all of them: {{ feedback | learner }}{% endif %}

@@ -989,6 +989,38 @@
         "title": "Flowchart",
         "type": "object"
       },
+      "GenerationQueued": {
+        "additionalProperties": false,
+        "description": "No library journey: one is being made (US-M2-01 AC2). Follow it at\n`GET /api/v1/studio/jobs/{jobId}/events` (SSE) or poll `GET /api/v1/studio/jobs/{jobId}`.",
+        "properties": {
+          "allowanceRemaining": {
+            "title": "Allowanceremaining",
+            "type": "integer"
+          },
+          "jobId": {
+            "format": "uuid",
+            "title": "Jobid",
+            "type": "string"
+          },
+          "resolution": {
+            "const": "generating",
+            "title": "Resolution",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "jobId",
+          "status",
+          "allowanceRemaining"
+        ],
+        "title": "GenerationQueued",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1097,6 +1129,104 @@
           "scored"
         ],
         "title": "ItemView",
+        "type": "object"
+      },
+      "JobOut": {
+        "additionalProperties": false,
+        "properties": {
+          "allowanceRefunded": {
+            "title": "Allowancerefunded",
+            "type": "boolean"
+          },
+          "failureCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failurecode"
+          },
+          "guidedMode": {
+            "title": "Guidedmode",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "journeyId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journeyid"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "stage1",
+              "stage2",
+              "validating",
+              "completed",
+              "failed",
+              "blocked",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/JourneySummary"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "understand": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Understand"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "journeyId",
+          "guidedMode",
+          "failureCode",
+          "message",
+          "suggestions",
+          "understand",
+          "allowanceRefunded"
+        ],
+        "title": "JobOut",
         "type": "object"
       },
       "JourneyAdminView": {
@@ -5381,6 +5511,86 @@
         ]
       }
     },
+    "/api/v1/studio/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_api_v1_studio_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/api/v1/studio/jobs/{job_id}/events": {
+      "get": {
+        "description": "Server-Sent Events for a generation job (§14.2): `stage`, `step_ready` (the Understand\ncards), then `complete` or `failed`. Polls the job row, so it works across instances.",
+        "operationId": "job_events_api_v1_studio_jobs__job_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Job Events",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
     "/api/v1/studio/journeys": {
       "post": {
         "operationId": "request_journey_api_v1_studio_journeys_post",
@@ -5399,11 +5609,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resolution"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Resolution"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GenerationQueued"
+                    }
+                  ],
+                  "title": "Response Request Journey Api V1 Studio Journeys Post"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationQueued"
+                }
+              }
+            },
+            "description": "No library journey: one is being made"
           },
           "422": {
             "content": {

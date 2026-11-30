@@ -784,3 +784,14 @@ async def current_learner(session: AsyncSession, ctx: AuthContext) -> LearnerPro
     profile = await load_accessible(session, ctx, profile_id)
     await require_eligible(session, profile.id)
     return profile
+
+
+async def generation_allowance(session: AsyncSession, profile: LearnerProfile) -> tuple[bool, int]:
+    """(enabled, journeys per IST day) for AI journey generation: the parent's controls for a
+    child (FR-M7-01, within band caps), the adult quota for a self-profile."""
+    if profile.kind == "self":
+        return True, policy.ADULT_QUOTAS.generations_per_day
+    controls = await session.get(ChildControls, profile.id)
+    if controls is None or not policy.ai_free_text_allowed(profile.current_band):
+        return False, 0
+    return controls.generations_enabled, controls.generations_per_day if controls.generations_enabled else 0

@@ -183,6 +183,8 @@ async def _store_version(
     prompt_task: str | None = None,
     prompt_version: str | None = None,
     model: str | None = None,
+    validation_summary: dict[str, Any] | None = None,
+    verified_positions: frozenset[int] = frozenset(),
 ) -> None:
     all_items: list[Any] = [*content.items]
     if content.create_prompt is not None:
@@ -201,13 +203,17 @@ async def _store_version(
             prompt_task=prompt_task,
             prompt_version=prompt_version,
             model=model,
-            validation_summary={"band_rules": "passed"},
+            validation_summary=validation_summary or {"band_rules": "passed"},
             created_by_account=author,
         )
     )
     await session.flush()
+    now = utcnow()
     for position, item in enumerate(all_items, 1):
-        session.add(Item(journey_id=journey.id, journey_version=version, **_item_row(item, position)))
+        row = Item(journey_id=journey.id, journey_version=version, **_item_row(item, position))
+        if position in verified_positions and row.activity_type in ("mcq", "matching", "fill_blank"):
+            row.key_status, row.verification_method, row.verified_at = "verified", "verifier_agreement", now
+        session.add(row)
     await session.flush()
 
 
@@ -250,6 +256,61 @@ async def create_journey(
         resource_ref=journey.id,
         request_id=request_id,
     )
+    return journey
+
+
+@dataclass(frozen=True)
+class Provenance:
+    prompt_task: str
+    prompt_version: str
+    model: str
+
+
+async def store_generated(
+    session: AsyncSession,
+    *,
+    node_id: UUID,
+    band: str,
+    language: str,
+    difficulty: int,
+    content: JourneyContent,
+    provenance: Provenance,
+    verified_positions: frozenset[int],
+    validation_summary: dict[str, Any],
+    confidence: float | None,
+) -> Journey:
+    """Store an AI-generated journey that passed automated validation as `library_auto`,
+    published for reuse by later learners of the same band (FR-M2-05). The database refuses
+    this for under-13 bands (D-012). Popular ones enter human review (BR-CNT-5)."""
+    now = utcnow()
+    journey = Journey(
+        node_id=node_id,
+        title=content.title,
+        language=language,
+        age_band=band,
+        difficulty=difficulty,
+        source="library_auto",
+        estimated_minutes=content.estimated_minutes,
+        confidence=confidence,
+    )
+    session.add(journey)
+    await session.flush()
+    await _store_version(
+        session,
+        journey,
+        1,
+        content,
+        author=None,
+        prompt_task=provenance.prompt_task,
+        prompt_version=provenance.prompt_version,
+        model=provenance.model,
+        validation_summary=validation_summary,
+        verified_positions=verified_positions,
+    )
+    journey.current_version = 1
+    journey.status = "published"
+    journey.published_at = now
+    await session.flush()
     return journey
 
 
