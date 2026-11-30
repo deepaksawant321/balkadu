@@ -67,6 +67,11 @@ async def run_nightly(engine: AsyncEngine, *, batch_size: int = 100, max_batches
     async with engine.begin() as conn:
         summary = (await conn.execute(text("SELECT platform.run_retention()"))).scalar_one()
         result.retention = summary if isinstance(summary, dict) else json.loads(summary)
+        # Idempotency records for synced attempts (FR-M3-07): a retry after 30 days is not expected.
+        purged = await conn.execute(
+            text("DELETE FROM activities.attempt_requests WHERE created_at < now() - interval '30 days'")
+        )
+        result.retention["attempt_requests"] = purged.rowcount
         result.deletions_failed_total = (await conn.execute(_FAILED)).scalar_one()
         # Human-review sampling of auto-validated journeys, rate from platform.config (D-012).
         result.review_samples_queued = (await conn.execute(text("SELECT content.queue_review_samples()"))).scalar_one()

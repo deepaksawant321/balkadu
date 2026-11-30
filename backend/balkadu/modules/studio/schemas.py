@@ -80,6 +80,9 @@ class SessionOut(ApiModel):
     current_step: int
     current_item: int | None
     status: Literal["in_progress", "completed", "abandoned"]
+    # Finished items with a verified key (FR-M3-01): the session score.
+    items_scored: int
+    items_correct: int
     started_at: datetime
     last_activity_at: datetime
     completed_at: datetime | None

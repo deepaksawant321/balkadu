@@ -63,6 +63,187 @@
         "title": "ActiveProfileSet",
         "type": "object"
       },
+      "AttemptResult": {
+        "additionalProperties": false,
+        "properties": {
+          "attemptId": {
+            "format": "uuid",
+            "title": "Attemptid",
+            "type": "string"
+          },
+          "attemptNo": {
+            "title": "Attemptno",
+            "type": "integer"
+          },
+          "badges": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
+          "correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct"
+          },
+          "correctAnswer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correctanswer"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "grading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "itemId": {
+            "format": "uuid",
+            "title": "Itemid",
+            "type": "string"
+          },
+          "mastery": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mastery"
+          },
+          "practiceOnly": {
+            "title": "Practiceonly",
+            "type": "boolean"
+          },
+          "reveal": {
+            "title": "Reveal",
+            "type": "boolean"
+          },
+          "triesLeft": {
+            "title": "Triesleft",
+            "type": "integer"
+          },
+          "xpAwarded": {
+            "default": 0,
+            "title": "Xpawarded",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attemptId",
+          "itemId",
+          "attemptNo",
+          "correct",
+          "finished",
+          "triesLeft",
+          "reveal",
+          "correctAnswer",
+          "explanation",
+          "practiceOnly",
+          "grading"
+        ],
+        "title": "AttemptResult",
+        "type": "object"
+      },
+      "AttemptSubmit": {
+        "additionalProperties": false,
+        "description": "One answer to one item. `response` depends on the item type, in the learner's display order:\nmcq `{\"selectedIndex\": 1}` · matching `{\"pairs\": [{\"left\": 0, \"right\": 2}, ...]}` ·\nfill_blank `{\"text\": \"3/4\"}` · flashcard `{\"rating\": \"good\"}` · explain_back `{\"text\": \"...\"}`.",
+        "properties": {
+          "answeredAt": {
+            "format": "date-time",
+            "title": "Answeredat",
+            "type": "string"
+          },
+          "attemptNo": {
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Attemptno",
+            "type": "integer"
+          },
+          "hintsUsed": {
+            "default": 0,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Hintsused",
+            "type": "integer"
+          },
+          "itemId": {
+            "format": "uuid",
+            "title": "Itemid",
+            "type": "string"
+          },
+          "response": {
+            "additionalProperties": true,
+            "title": "Response",
+            "type": "object"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "timeMs": {
+            "anyOf": [
+              {
+                "maximum": 3600000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timems"
+          }
+        },
+        "required": [
+          "sessionId",
+          "itemId",
+          "attemptNo",
+          "response",
+          "answeredAt"
+        ],
+        "title": "AttemptSubmit",
+        "type": "object"
+      },
       "Bar": {
         "additionalProperties": false,
         "properties": {
@@ -1019,6 +1200,66 @@
           "allowanceRemaining"
         ],
         "title": "GenerationQueued",
+        "type": "object"
+      },
+      "GradingOut": {
+        "additionalProperties": false,
+        "description": "Explain-it-back feedback (FR-M3-05). `label` \"practice_feedback\": shown, but the grade\ndoesn't count (low confidence or not a gradeable answer).",
+        "properties": {
+          "counted": {
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "improvement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Improvement"
+          },
+          "label": {
+            "enum": [
+              "graded",
+              "practice_feedback"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "strengths": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strengths"
+          }
+        },
+        "required": [
+          "score",
+          "counted",
+          "label",
+          "strengths",
+          "improvement"
+        ],
+        "title": "GradingOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -3038,6 +3279,37 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "ReportCreate": {
+        "additionalProperties": false,
+        "description": "\"I think this answer is wrong\" (FR-M3-08). No free text: little learners can't type\n(PRD §4.1); the case records the learner's own last answer to the item instead.",
+        "properties": {
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "title": "ReportCreate",
+        "type": "object"
+      },
+      "ReportOut": {
+        "additionalProperties": false,
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "title": "Caseid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
       "Resolution": {
         "additionalProperties": false,
         "properties": {
@@ -3139,6 +3411,14 @@
             "title": "Id",
             "type": "string"
           },
+          "itemsCorrect": {
+            "title": "Itemscorrect",
+            "type": "integer"
+          },
+          "itemsScored": {
+            "title": "Itemsscored",
+            "type": "integer"
+          },
           "journeyAvailable": {
             "title": "Journeyavailable",
             "type": "boolean"
@@ -3197,6 +3477,8 @@
           "currentStep",
           "currentItem",
           "status",
+          "itemsScored",
+          "itemsCorrect",
           "startedAt",
           "lastActivityAt",
           "completedAt",
@@ -3801,6 +4083,134 @@
         "summary": "Set Pin",
         "tags": [
           "identity"
+        ]
+      }
+    },
+    "/api/v1/activities/attempts": {
+      "post": {
+        "operationId": "submit_attempt_api_v1_activities_attempts_post",
+        "parameters": [
+          {
+            "description": "Chosen by the app per answer; a repeat returns the first result (offline sync, FR-M3-07).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Chosen by the app per answer; a repeat returns the first result (offline sync, FR-M3-07).",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptSubmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResult"
+                }
+              }
+            },
+            "description": "A repeat of an earlier submission (Idempotent-Replayed)"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Attempt",
+        "tags": [
+          "activities"
+        ]
+      }
+    },
+    "/api/v1/activities/items/{item_id}/reports": {
+      "post": {
+        "operationId": "report_item_api_v1_activities_items__item_id__reports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Already reported: the open case"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Item",
+        "tags": [
+          "activities"
         ]
       }
     },

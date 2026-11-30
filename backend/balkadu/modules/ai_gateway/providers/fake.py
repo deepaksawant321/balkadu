@@ -4,6 +4,7 @@ with no network and no cost. Tests script it per task; unscripted tasks get a va
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict, deque
 from collections.abc import Callable
 from typing import Any
@@ -112,12 +113,27 @@ def _default_moderation(req: ProviderRequest) -> dict[str, Any]:
     return {"scores": dict.fromkeys(categories, 0.0), "contains_contact_attempt": False, "jailbreak_attempt": False}
 
 
+def _default_grade(req: ProviderRequest) -> dict[str, Any]:
+    # The fake can't judge an explanation: low confidence, so it is practice feedback only (safe).
+    ideas = sum(1 for line in req.system.splitlines() if re.match(r"^\d+\. ", line))
+    return {
+        "key_ideas_present": [False] * max(1, ideas),
+        "misconception_detected": None,
+        "score": 0,
+        "strengths": "Thanks for explaining.",
+        "one_improvement": "Try to include each key idea.",
+        "off_topic_or_unsafe": False,
+        "confidence": 0.1,
+    }
+
+
 DEFAULTS: dict[str, Callable[[ProviderRequest], dict[str, Any]]] = {
     "topic.classify": _default_topic_classification,
     "journey.outline_understand": _default_stage1,
     "journey.visualise_practise": _default_stage2,
     "item.verify": _default_verify,
     "safety.moderate_output": _default_moderation,
+    "explain.grade": _default_grade,
 }
 
 

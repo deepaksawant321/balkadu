@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from balkadu.modules.activities import api as activities_api
 from balkadu.modules.ai_gateway import service as ai_gateway
 from balkadu.modules.ai_gateway.contracts import LLMProvider
 from balkadu.modules.content import api as content_api
@@ -80,6 +81,7 @@ def create_app(
     app.include_router(content_api.router)
     app.include_router(content_api.admin)
     app.include_router(studio_api.router)
+    app.include_router(activities_api.router)
 
     @app.get("/api/health", tags=["platform"])
     async def health() -> dict[str, str]:

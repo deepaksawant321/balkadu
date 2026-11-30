@@ -1,7 +1,7 @@
 # BALKADU · Implementation Status
 
-**Last updated:** 2026-11-29 · **Phase:** 8 (MVP implementation), increment 1 + review fixes; increment 2 in progress (parent controls API, AI gateway, journey library, Studio, journey generation)
-**Test result:** `uv run pytest` → **301 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
+**Last updated:** 2026-11-30 · **Phase:** 8 (MVP implementation), increments 1–2 + review fixes; increment 3 (activities and scoring) built. Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
+**Test result:** `uv run pytest` → **383 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
@@ -189,6 +189,27 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - generation for catalogue (`nodeId`) misses; personalised difficulty from mastery; the glossary and learner-context inputs of the stage 1 prompt;
   - the review queue for low-confidence journeys and language QA for hi/mr (only the script check runs).
 
+### 10. Activities and scoring (increment 3)
+- **Plan:** PRD FR-M3-01…05, FR-M3-07, FR-M3-08, US-M3-01…04; LEARNING_INTELLIGENCE §6.1–§6.3; AI_ARCHITECTURE §14.1–§14.2, §15.1; D-012.
+- **Built** (`modules/activities/`, `modules/intelligence/models.py`, migration 0016, prompt `explain/grade.v1`):
+  - `POST /api/v1/activities/attempts` with a required `Idempotency-Key` (8–64 chars): a repeat with the same key and body returns the first result (200, `Idempotent-Replayed: true`); the same key with a different body → 422 `idempotency_key_reused`. Attempts are serialised per session by locking the session row. `answeredAt` is clamped to [now − 30 days, now + 5 min];
+  - scoring (pure): MCQ and matching map display positions back through the same per-learner shuffle the learner saw; matching is all-or-nothing and must pair every left item once; fill-in uses the normaliser (NFC, Devanagari digits, vulgar fractions, case and whitespace, the item's unit, Indian/Western thousands separators, decimals with tolerance, fractions and mixed numbers; equivalent fractions only with the `=equiv` marker); flashcards are self-rated and never scored;
+  - attempt rules: 2 attempts for MCQ, matching and fill-in (the second only after a wrong first), 1 for flashcards and explain-back; hints used ≤ the item's hints. The answer and explanation are revealed only when the item is finished (right, or after attempt 2), never before;
+  - only a `verified`, not invalidated key counts (BR-CNT-3): other items return `practiceOnly: true`, with no evidence and no session score;
+  - evidence (`intelligence.evidence`) when a counted item is finished and the item or the journey's node is a skill: correct, first attempt, hints, time and weight (0.2 for answers under 1 s); `evidence.outcome_y()` holds the §6.2 y table for the mastery model;
+  - session score: `itemsScored` / `itemsCorrect` on `SessionOut`; completing a session closes items left after a wrong first attempt as wrong, so leaving can't hide a mistake;
+  - explain-back (13+ and adults only): 20–300 characters; phone numbers and e-mail addresses refused (422 `personal_data`) before any model call; `explain.grade` v1 (flash-lite, temperature 0, 8 s, post-validated to one judgement per key idea); gate: score cross-check (confidence − 0.3 when off by more than 1), counted when confidence ≥ 0.7 and not off-topic/unsafe; feedback trimmed to 80 words; off-topic or unsafe text gets fixed feedback and no score; stored in `activities.gradings`; evidence weight = confidence. An AI failure stores nothing, so the same key can be retried;
+  - wrong-answer reports: `POST /api/v1/activities/items/{id}/reports` (learner's own session required) opens a P3 `content_report` / `wrong_content` case on the item with the learner's last answer (no free text); one open case per learner per item; the learner's earlier evidence on the item is invalidated and later attempts on it are practice until the case closes;
+  - nightly job purges idempotency records older than 30 days.
+- **Tests:** 57 unit tests (`test_activities_unit.py`: normaliser, scoring, y table, rapid-guess weight, gate, personal-data check) and 24 integration tests (`test_activities.py`), plus one maintenance test.
+- **Outstanding:**
+  - XP, mastery and badges in the attempt result are fixed (0 / null / []) until increments 4 and 5;
+  - SymPy equivalence for `expression` answers (compared as text without spaces for now) and for `math_check` claims;
+  - input moderation (`safety.moderate_input`) for explain-back text: only the personal-data check and the grader's own off-topic/unsafe flag run;
+  - item health monitoring (§6.4), hint and attempt analytics;
+  - offline download of journeys (the frontend's IndexedDB queue uses this endpoint);
+  - the explain-back threshold (0.7) is an assumption until the eval suite (§12) calibrates it.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
@@ -207,10 +228,14 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | AI_ARCHITECTURE §1.4 | Token ceilings use a character estimate instead of a `count_tokens` call | Saves a provider round trip per call; revisit if Indic-script estimates prove too loose |
 | AI_ARCHITECTURE §5.3, §11 | Answer keys verified in one batched call; output moderation only for minors | Review F17: fewer calls per generated journey |
 | AI_ARCHITECTURE §13.4 | Per-profile allowances counted directly in `metering.daily_usage` (no Redis counters) | Durable and atomic with one statement; nothing to reconcile |
+| LEARNING_INTELLIGENCE §6.2 | Rapid guesses (< 1 s) produce evidence with weight 0.2 instead of no evidence | §6.2 says both; the weight keeps the signal without letting fast taps move mastery much |
+| AI_ARCHITECTURE §14.2 | Attempts need a `sessionId`; explain-back and flashcards take one attempt | Review sets without a session come with spaced repetition (P2); a second AI grading would double the cost |
+| PRD FR-M3-08 | Wrong-answer reports carry no free text; the case records the learner's last answer | Under-13s have no free text (PRD §4.1, D-012) and the answer is what a reviewer needs |
+| DATABASE_DESIGN (attempts) | Explain-back attempt rows keep `counts_for_mastery = false`; evidence comes from a counted grading | The CHECK ties `counts_for_mastery` to a verified key, which a rubric-graded item doesn't have |
 
 ## Overall outstanding issues (carry forward)
 1. CI runs on GitHub (F14); Dockerfiles and Terraform: not started.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend (`frontend/`) hasn't started.
-5. Increment 2, in progress: parent controls API, AI gateway, journey library, Studio and journey generation (done; not yet run against live Vertex AI) → activities and scoring next.
+5. Increment 2 done (not yet run against live Vertex AI); increment 3 (activities and scoring) done → mastery and recommendations (increment 4) next, per [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).

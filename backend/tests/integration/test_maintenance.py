@@ -85,3 +85,24 @@ async def test_works_through_more_than_one_batch(
 
     assert result.deletions_completed == 3
     assert await _scalar(engine, "SELECT count(*) FROM family.learner_profiles WHERE kind = 'child'") == 0
+
+
+async def test_old_idempotency_records_are_purged(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str, engine: AsyncEngine
+) -> None:
+    from tests.integration.journey_fixtures import learner, sql
+
+    profile = await learner(client, sms, notice_id, band="9-12")
+    for key, age in (("old-key-00001", "31 days"), ("new-key-00001", "1 day")):
+        await sql(
+            client,
+            "INSERT INTO activities.attempt_requests (profile_id, idempotency_key, request_sha256, result, created_at) "
+            "VALUES (:p, :k, decode(repeat('ab', 32), 'hex'), '{}'::jsonb, now() - CAST(:age AS interval))",
+            p=profile["id"],
+            k=key,
+            age=age,
+        )
+    result = await run_nightly(engine)
+    assert result.retention["attempt_requests"] == 1
+    left = (await sql(client, "SELECT idempotency_key FROM activities.attempt_requests")).scalars().all()
+    assert left == ["new-key-00001"]

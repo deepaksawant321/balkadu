@@ -29,6 +29,7 @@ from balkadu.modules.ai_gateway.schemas import (
     JourneyStage1,
     JourneyStage2,
     ModerationResult,
+    RubricJudgement,
     TopicClassification,
     VerifierBatch,
 )
@@ -77,6 +78,15 @@ class TaskSpec:
     @property
     def max_retries(self) -> int:
         return 2 if self.interactive else 5
+
+
+def _rubric_aligned(data: BaseModel, variables: Mapping[str, Any]) -> str | None:
+    """explain.grade: one judgement per key idea, in order (LEARNING_INTELLIGENCE §6.3)."""
+    assert isinstance(data, RubricJudgement)
+    expected = len(variables["key_ideas"])
+    if len(data.key_ideas_present) != expected:
+        return f"key_ideas_present must have exactly {expected} values"
+    return None
 
 
 TASKS: tuple[TaskSpec, ...] = (
@@ -134,6 +144,19 @@ TASKS: tuple[TaskSpec, ...] = (
         timeout_s=10,
         allowed_bands=TEEN_AND_ADULT,
         learner_fields=frozenset({"content"}),
+    ),
+    # Explain-it-back grading (FR-M3-05), 13+ and adults only (D-012). Interactive: the
+    # learner waits for the feedback. Not cached: each answer is different.
+    TaskSpec(
+        task="explain.grade",
+        version="v1",
+        response_model=RubricJudgement,
+        route=(RouteEntry("flash_lite", temperature=0.0, max_output_tokens=500),),
+        input_tokens_max=1500,
+        timeout_s=8,
+        allowed_bands=TEEN_AND_ADULT,
+        post_validate=_rubric_aligned,
+        learner_fields=frozenset({"answer"}),
     ),
 )
 

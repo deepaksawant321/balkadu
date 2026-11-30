@@ -108,3 +108,16 @@ class ModerationResult(TaskOutput):
     contains_contact_attempt: bool
     jailbreak_attempt: bool
     rationale: str = Field(default="", max_length=200)  # moderators only, never shown
+
+
+# =============================================================================
+# Explain-it-back grading (LEARNING_INTELLIGENCE §6.3), 13+ and adults
+# =============================================================================
+class RubricJudgement(TaskOutput):
+    key_ideas_present: list[bool] = Field(min_length=1, max_length=4)  # aligned with the rubric's key ideas
+    misconception_detected: str | None = Field(default=None, max_length=160)
+    score: int = Field(ge=0, le=3)  # 0 none, 1 partial, 2 good, 3 complete and accurate
+    strengths: str = Field(max_length=240)
+    one_improvement: str = Field(max_length=240)
+    off_topic_or_unsafe: bool
+    confidence: float = Field(ge=0, le=1)

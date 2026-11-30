@@ -22,6 +22,7 @@ import structlog
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from balkadu.modules.activities import service as activities
 from balkadu.modules.ai_gateway.schemas import TopicClassification
 from balkadu.modules.ai_gateway.service import AIGateway, CallMetadata
 from balkadu.modules.content import library
@@ -362,6 +363,8 @@ async def _session_out(session: AsyncSession, row: JourneySession) -> SessionOut
         current_step=row.current_step,
         current_item=row.current_item,
         status=row.status,  # type: ignore[arg-type]
+        items_scored=row.items_scored,
+        items_correct=row.items_correct,
         started_at=row.started_at,
         last_activity_at=row.last_activity_at,
         completed_at=row.completed_at,
@@ -444,6 +447,7 @@ async def update_session(session: AsyncSession, ctx: AuthContext, session_id: UU
         row.status = changes["status"]
         if row.status == "completed":
             row.completed_at = now
+            await activities.close_unfinished(session, row)
     row.last_activity_at = now
     await session.flush()
     return await _session_out(session, row)

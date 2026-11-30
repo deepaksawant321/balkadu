@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-11-30 (Increment 3: activities and scoring)
+- Code: `modules/activities` with `POST /api/v1/activities/attempts` (Idempotency-Key, offline-safe replays) and `POST /api/v1/activities/items/{id}/reports`; answer normaliser (Devanagari digits, units, separators, fractions, tolerance); deterministic MCQ/matching/fill-in scoring through the per-learner shuffle; 2-attempt rule with reveal after the final attempt; `explain.grade` v1 AI task with the deterministic gate and a personal-data check before grading; evidence rows in `intelligence.evidence`; session score (`itemsScored`, `itemsCorrect`) with unfinished items closed on completion; migration 0016 (`activities.attempt_requests`), purged after 30 days by the nightly job. Tests: 383 passed, 4 skipped (was 301).
+- Docs: DEVELOPMENT_PLAN (new), IMPLEMENTATION_STATUS (module 10, design changes), PROMPTS.md, regenerated API specification.
+
 ## 2026-11-29 (Increment 2: journey generation)
 - Code: generation jobs on a library miss for 13+ and adults: daily allowance with refunds, stage 1 and stage 2 prompts, band and script validation with one regeneration, batched answer-key verification, output moderation for minors, storage as `library_auto`, job status and SSE progress; `Database.unit()` and `after_commit`; stricter library match for classified topics; migration 0015. Tests: 301 passed, 4 skipped (was 276).
 - Docs: IMPLEMENTATION_STATUS (module 9, design changes), DATABASE_DESIGN, PROMPTS.md, SECURITY.md, backend README, regenerated API specification.

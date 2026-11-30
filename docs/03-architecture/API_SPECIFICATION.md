@@ -17,6 +17,13 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 
 ## Endpoints
 
+### activities
+
+| Method | Path | Request | Success | Access |
+|---|---|---|---|---|
+| POST | `/api/v1/activities/attempts` | `AttemptSubmit` | 201 `AttemptResult` | public |
+| POST | `/api/v1/activities/items/{item_id}/reports` | `ReportCreate` | 201 `ReportOut` | public |
+
 ### admin:content
 
 | Method | Path | Request | Success | Access |
@@ -102,6 +109,8 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 
 - **AccountOut**: `id`, `locale`, `phoneMasked`, `isStaff`
 - **ActiveProfileSet**: `profileId`, `childMode`?
+- **AttemptResult**: `attemptId`, `itemId`, `attemptNo`, `correct`, `finished`, `triesLeft`, `reveal`, `correctAnswer`, `explanation`, `practiceOnly`, `grading`, `xpAwarded`?, `mastery`?, `badges`?
+- **AttemptSubmit**: `sessionId`, `itemId`, `attemptNo`, `response`, `hintsUsed`?, `timeMs`?, `answeredAt`
 - **Bar**: `label`, `parts`, `filled`
 - **BarModel**: `template`, `bars`, `caption`
 - **BoardOut**: `code`, `name`
@@ -123,6 +132,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **FlashcardItem**: `type`, `front`, `back`, `difficulty`
 - **Flowchart**: `template`, `steps`, `caption`
 - **GenerationQueued**: `resolution`, `jobId`, `status`, `allowanceRemaining`
+- **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`
 - **I18nText**: `en`, `hi`?, `mr`?
 - **ItemView**: `id`, `position`, `type`, `difficulty`, `prompt`, `hints`, `scored`
 - **JobOut**: `id`, `status`, `journeyId`, `guidedMode`, `failureCode`, `message`, `suggestions`, `understand`, `allowanceRefunded`
@@ -160,9 +170,11 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **PinVerify**: `pin`
 - **ProfileOut**: `id`, `kind`, `displayName`, `band`, `preferredLanguage`, `avatarKey`, `accessMode`, `status`, `schoolName`, `classLevel`, `board`, `interests`, `username`?, `controls`?, `createdAt`
 - **ProfileUpdate**: `displayName`?, `preferredLanguage`?, `avatarKey`?, `interests`?, `schoolName`?, `classLevel`?, `board`?
+- **ReportCreate**: `sessionId`
+- **ReportOut**: `caseId`
 - **Resolution**: `resolution`, `journey`, `alternatives`, `guidedMode`?
 - **SelfProfileCreate**: `displayName`, `preferredLanguage`?, `interests`?
-- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`
+- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `itemsScored`, `itemsCorrect`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`
 - **SessionStart**: `journeyId`, `origin`?
 - **SessionUpdate**: `currentStep`?, `currentItem`?, `status`?
 - **SignupDetails**: `birthYear`, `birthMonth`, `locale`?, `acceptTerms`, `termsVersion`
