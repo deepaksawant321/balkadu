@@ -1,3 +1,5 @@
+# Frontend CI (F1): generated tokens and API types up to date, lint, types, unit tests,
+# production build and the initial-JS budget (NFR-01).
 # Backend CI (review F14): lint, format, API-contract check and the full test suite against
 # real PostgreSQL 16 + pgvector, so the database safety nets (consent append-only guard,
 # child-limit and cycle triggers, under-13 follow-up trigger) are exercised on every change.
@@ -75,3 +77,43 @@ jobs:
             echo "::error::tests were skipped; CI must run every test against real PostgreSQL"
             exit 1
           fi
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Design tokens are up to date
+        run: npm run tokens:check
+
+      - name: API types match the backend contract
+        run: npm run api:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Bundle budget
+        run: npm run budget

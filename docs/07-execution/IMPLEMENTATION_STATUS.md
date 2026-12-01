@@ -210,6 +210,23 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - offline download of journeys (the frontend's IndexedDB queue uses this endpoint);
   - the explain-back threshold (0.7) is an assumption until the eval suite (§12) calibrates it.
 
+### 11. Frontend scaffold (F1)
+- **Plan:** SYSTEM_ARCHITECTURE §5.1–§5.5; DESIGN_SYSTEM (tokens, skins, dark mode, fonts); DEVELOPMENT_PLAN F1.
+- **Built** (`frontend/`):
+  - Next.js 16.4 (App Router, Turbopack), React 19, TypeScript strict with `noUncheckedIndexedAccess`; ESLint (Next core web vitals);
+  - `scripts/build-tokens.mjs` generates `src/styles/tokens.css` (`--bk-*` variables) and `theme.css` (Tailwind v4 `@theme inline`) from `design-tokens.json`: colours, type scale, spacing, radius, shadows, motion, breakpoints, layout and z-index; per-skin type scale, card radius and Sprout touch targets via `data-skin`; dark mode for Studio and Focus only (OS preference or `data-theme`); 1.15× line height for Devanagari via `lang`;
+  - fonts self-hosted through `next/font` (Mukta, Anek Latin, Anek Devanagari, Baloo 2; Latin and Devanagari subsets);
+  - next-intl routing for EN/HI/MR (English unprefixed, `/hi`, `/mr`), message catalogues, a language switcher, localised not-found page; locale handling in `src/proxy.ts` (Next 16's name for middleware);
+  - typed API client: types generated from `openapi.json` by openapi-typescript, `openapi-fetch` with credentials, a CSRF double-submit middleware and a problem-details type; `/api/*` forwarded to FastAPI in development;
+  - a placeholder home page that exercises all of the above (the real landing page is F2);
+  - CI job `frontend`: tokens and API types up to date, lint, types, Vitest, build, initial-JS budget (≤ 250 KB gzipped per pre-rendered page).
+- **Tests:** 18 Vitest tests (skins, CSRF middleware and cookie parsing, problem detection, catalogue key parity, token generation). Checked in the browser: EN and MR render with the right fonts, line height and active language; no console errors; no sideways scroll at 375 px.
+- **Outstanding:**
+  - initial JS is already 194 KB of the 250 KB budget for a near-empty page (React, Next runtime, next-intl); watch it as screens are added;
+  - Hindi and Marathi strings are drafts awaiting native-speaker review;
+  - not built yet: PWA manifest and service worker, offline IndexedDB stores, TanStack Query, Radix primitives, Storybook, Playwright and axe, Lighthouse CI (they arrive with the screens that need them, F2–F8);
+  - the backend's `allowed_origins` default is `https://localhost:3000`; local development over http needs `BALKADU_ALLOWED_ORIGINS` set.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
@@ -237,5 +254,5 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 1. CI runs on GitHub (F14); Dockerfiles and Terraform: not started.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
-4. The frontend (`frontend/`) hasn't started.
+4. The frontend scaffold (F1) is built; screens start with F2 (onboarding).
 5. Increment 2 done (not yet run against live Vertex AI); increment 3 (activities and scoring) done → mastery and recommendations (increment 4) next, per [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
