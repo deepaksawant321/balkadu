@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-01 (Frontend F1: scaffold)
+- Code: `frontend/` Next.js 16 app with strict TypeScript, Tailwind v4 theme generated from `design-tokens.json` (skins, dark mode, Devanagari line height), self-hosted fonts, next-intl EN/HI/MR routing, typed OpenAPI client with CSRF middleware, Vitest (18 tests), bundle budget script, CI job `frontend`; `.claude/launch.json` runs it on port 3000 (the old prototype moved to 3001).
+- Docs: frontend README, IMPLEMENTATION_STATUS (module 11), DEVELOPMENT_PLAN.
+
 ## 2026-11-30 (Increment 3: activities and scoring)
 - Code: `modules/activities` with `POST /api/v1/activities/attempts` (Idempotency-Key, offline-safe replays) and `POST /api/v1/activities/items/{id}/reports`; answer normaliser (Devanagari digits, units, separators, fractions, tolerance); deterministic MCQ/matching/fill-in scoring through the per-learner shuffle; 2-attempt rule with reveal after the final attempt; `explain.grade` v1 AI task with the deterministic gate and a personal-data check before grading; evidence rows in `intelligence.evidence`; session score (`itemsScored`, `itemsCorrect`) with unfinished items closed on completion; migration 0016 (`activities.attempt_requests`), purged after 30 days by the nightly job. Tests: 383 passed, 4 skipped (was 301).
 - Docs: DEVELOPMENT_PLAN (new), IMPLEMENTATION_STATUS (module 10, design changes), PROMPTS.md, regenerated API specification.

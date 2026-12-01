@@ -25,7 +25,7 @@ This plan picks up from increment 2 (journey generation done, commit `f37950f`) 
 | P7 Analytics | 🔴 Not started | First-party events, no PII |
 | P8 Admin console | 🟡 Staff APIs only | Review queue UI, safety cases, config |
 | P9 Notifications | 🔴 Not started | Email provider, parent alerts (safety, lockout, teen review notice), weekly report |
-| Frontend | 🔴 Not started | Whole app |
+| Frontend | 🟡 F1 scaffold built | Screens F2–F8 |
 
 ## 2. Build sequence
 
@@ -70,7 +70,7 @@ The backend API for auth, profiles, controls and Studio already exists, so the f
 
 | Step | Screens | Depends on |
 |---|---|---|
-| F1 Scaffold | Next.js App Router, TS strict, Tailwind v4 tokens from `design-tokens.json`, generated OpenAPI client, next-intl EN/HI/MR, CI (lint, Vitest, bundle budget) | — |
+| F1 Scaffold ✅ | Next.js App Router, TS strict, Tailwind v4 tokens from `design-tokens.json`, generated OpenAPI client, next-intl EN/HI/MR, CI (lint, Vitest, bundle budget) | — |
 | F2 Public + onboarding | S-PUB-01..03, age gate, OTP, consent, child creation, device enrolment | M1 (done) |
 | F3 Parent shell | S-PAR-01..04 (family, child, controls sliders from server caps) | M1, M7 API (done) |
 | F4 Learner + Studio | S-LRN-01..02, S-STU-01, SSE progress, child mode S-KID-01..02 with age skins | M2 (done) |
