@@ -15,7 +15,7 @@ export function toPhone(raw: string): string {
   return `+91${national}`;
 }
 
-const NETWORK: Problem = {
+export const NETWORK: Problem = {
   type: "about:blank",
   title: "Network error",
   status: 0,
@@ -27,7 +27,7 @@ function problemOf(error: unknown): Problem {
   return isProblem(error) ? error : { ...NETWORK, code: "unexpected_error", detail: "Something went wrong. Please try again." };
 }
 
-async function call<T>(run: () => Promise<{ data?: T; error?: unknown }>): Promise<Outcome<T>> {
+export async function call<T>(run: () => Promise<{ data?: T; error?: unknown }>): Promise<Outcome<T>> {
   try {
     const { data, error } = await run();
     if (error !== undefined || data === undefined) return { ok: false, problem: problemOf(error) };
@@ -83,6 +83,11 @@ const MESSAGES: Record<string, string> = {
   otp_invalid: "That code doesn't match.",
   otp_locked: "Too many wrong codes. Ask for a new code.",
   login_rate_limited: "Too many attempts. Please wait a few minutes.",
+  too_young: "BALKADU is for children aged 5 and up.",
+  is_adult: "This person can create their own account.",
+  child_limit_reached: "You can add up to 6 children.",
+  consent_notice_invalid: "The consent notice changed. Please review it again.",
+  consent_purposes_required: "Learning and parent reports consent are required.",
   signup_required: "We don't know this number yet. Start with Get started.",
   under_18: "Ask a parent to set up BALKADU for you.",
   terms_required: "Please accept the Terms and Privacy Notice.",

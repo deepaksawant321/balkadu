@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useLocale } from "next-intl";
+import { useEffect, useState } from "react";
 
 import { OtpInput } from "@/components/shell/StepCard";
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui/Overlay";
 import { Link } from "@/i18n/navigation";
+import { LIVE, problemMessage } from "@/lib/api/auth";
+import { createChild, getConsentNotice, LANGUAGE_FOR, MODE_FOR, setLearnerCredential, setParentPin, type Language } from "@/lib/api/family";
 import { btn, card, cn } from "@/lib/cn";
 
 // S-PAR-04 · Consent & add child (J2): notice → verification → details → access → controls → done.
@@ -32,10 +35,61 @@ export default function AddChildPage() {
   const [lang, setLang] = useState("मराठी");
   const [avatar, setAvatar] = useState(0);
   const [mode, setMode] = useState<"child" | "pin" | "teen">("child");
+  const [noticeId, setNoticeId] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
+  const [secret, setSecret] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ username?: string; pending: boolean } | null>(null);
+  const uiLocale = useLocale();
   const band = bandFor(year);
+
+  // Live: the notice the parent agrees to is the one the server will check the consent against.
+  useEffect(() => {
+    if (!LIVE) return;
+    const language: Language = uiLocale === "hi" || uiLocale === "mr" ? uiLocale : "en";
+    void getConsentNotice(language).then((r) => (r.ok ? setNoticeId(r.data.id) : setError(problemMessage(r.problem))));
+  }, [uiLocale]);
+
+  const needsSecret = mode !== "child";
+  const accessReady = !LIVE || (mode === "child" ? /^\d{4,6}$/.test(pin) : secret.length >= 6);
+
+  async function create() {
+    if (!noticeId || !band) return;
+    setBusy(true);
+    setError(null);
+    const made = await createChild({
+      displayName: name.trim(),
+      birthYear: year,
+      birthMonth: MONTHS.indexOf(month) + 1,
+      preferredLanguage: LANGUAGE_FOR[lang] ?? "en",
+      avatarKey: `avatar_${avatar + 1}`,
+      accessMode: MODE_FOR[mode],
+      noticeId,
+      shareWithSchool: school,
+    });
+    if (!made.ok) {
+      setBusy(false);
+      setError(problemMessage(made.problem));
+      return;
+    }
+    const profile = made.data;
+    const next = mode === "child" ? await setParentPin(pin) : await setLearnerCredential(profile.id, secret);
+    setBusy(false);
+    const username = next.ok && typeof next.data === "object" ? next.data.username : undefined;
+    if (!next.ok) {
+      // The profile exists; say so, so the parent doesn't add the child twice.
+      setError(`${display}'s profile was created, but ${problemMessage(next.problem)} Set the sign-in from their profile.`);
+      setCreated({ pending: profile.status !== "active" });
+      setStep(5);
+      return;
+    }
+    setCreated({ username, pending: profile.status !== "active" });
+    setStep(5);
+  }
   const display = name.trim() || "your child";
 
-  const canNext = [confirmParent, code.length === 6, name.trim().length > 0 && !!band, true, true, false][step];
+  const canNext = [confirmParent && (!LIVE || !!noticeId), LIVE || code.length === 6, name.trim().length > 0 && !!band, accessReady, true, false][step] && !busy;
 
   return (
     <div className="mx-auto max-w-[560px]">
@@ -93,11 +147,20 @@ export default function AddChildPage() {
         {step === 1 && (
           <>
             <h2 className="text-h3 font-bold text-ink">Verify it&apos;s you</h2>
-            <p className="mt-2 text-text-muted">We sent a 6-digit code to your registered mobile number ending in 3210.</p>
-            <div className="mt-6">
-              <OtpInput value={code} onChange={setCode} />
-            </div>
-            <p className="mt-3 text-caption text-text-faint">Demo: any 6 digits. The final verification method is pending legal review.</p>
+            {LIVE ? (
+              <>
+                <p className="mt-2 text-text-muted">You signed in with a code sent to your mobile number, so we know it&apos;s you.</p>
+                <p className="mt-3 text-caption text-text-faint">The final verification method is pending legal review.</p>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-text-muted">We sent a 6-digit code to your registered mobile number ending in 3210.</p>
+                <div className="mt-6">
+                  <OtpInput value={code} onChange={setCode} />
+                </div>
+                <p className="mt-3 text-caption text-text-faint">Demo: any 6 digits. The final verification method is pending legal review.</p>
+              </>
+            )}
           </>
         )}
 
@@ -166,6 +229,25 @@ export default function AddChildPage() {
                   </button>
                 ))}
             </div>
+            {LIVE && (
+              <div className="mt-5">
+                <label htmlFor="secret" className="block text-small font-semibold">
+                  {needsSecret ? `${display}'s ${mode === "teen" ? "password" : "PIN"} (6 or more characters)` : "Your parent PIN (4 to 6 digits)"}
+                </label>
+                <input
+                  id="secret"
+                  type="password"
+                  inputMode={mode === "teen" ? "text" : "numeric"}
+                  autoComplete="new-password"
+                  value={needsSecret ? secret : pin}
+                  onChange={(e) => (needsSecret ? setSecret(e.target.value) : setPin(e.target.value.replace(/\D/g, "").slice(0, 6)))}
+                  className="mt-1.5 min-h-12 w-full rounded-card border-2 border-line bg-surface-2 px-3 outline-none focus:border-ink"
+                />
+                <p className="mt-1 text-caption text-text-muted">
+                  {needsSecret ? "We'll make a username for you to share." : "You'll need this PIN to leave child mode."}
+                </p>
+              </div>
+            )}
           </>
         )}
 
@@ -173,7 +255,8 @@ export default function AddChildPage() {
           <>
             <h2 className="text-h3 font-bold text-ink">Starting controls for {display}</h2>
             <p className="mt-2 text-text-muted">Recommended for age {band}. You can change these any time.</p>
-            <dl className="mt-5 divide-y divide-line rounded-card border border-line">
+            {LIVE && <p className="mt-3 text-small text-text-muted">We&apos;ll apply the defaults for this age. Change any of them from {display}&apos;s controls once the profile exists.</p>}
+            {!LIVE && <dl className="mt-5 divide-y divide-line rounded-card border border-line">
               {[
                 ["Daily time limit", band === "5-8" ? "20 min" : band === "9-12" ? "45 min" : "60 min"],
                 ["AI questions per day", band === "13-17" ? "5" : "None under 13"],
@@ -186,7 +269,7 @@ export default function AddChildPage() {
                   <dd className="text-right font-semibold text-ink">{v}</dd>
                 </div>
               ))}
-            </dl>
+            </dl>}
           </>
         )}
 
@@ -194,6 +277,8 @@ export default function AddChildPage() {
           <div className="text-center">
             <span className={cn("mx-auto grid size-20 place-items-center rounded-pill font-display text-h1 font-bold", AVATARS[avatar])}>{(name.trim()[0] ?? "?").toUpperCase()}</span>
             <h2 className="mt-4 text-h2 font-bold text-ink">{display}&apos;s profile is ready</h2>
+            {created?.pending && <p className="mt-2 font-semibold text-retry">{display}&apos;s profile is waiting for your consent to be verified.</p>}
+            {created?.username && <p className="mt-2 text-text-muted">Username: <span className="font-bold text-ink">{created.username}</span></p>}
             <p className="mt-2 text-text-muted">{mode === "child" ? `Hand the device to ${display} and start child mode from your profile switcher.` : `Share the login details with ${display}.`}</p>
             <div className="mt-6 flex flex-col gap-2">
               <Link href="/profiles" className={btn("primary", "md")}>
@@ -203,10 +288,11 @@ export default function AddChildPage() {
                 Go to the family dashboard
               </Link>
             </div>
-            <p className="mt-4 text-caption text-text-faint">Demo: the new profile isn&apos;t saved; the sample children are used.</p>
+            {!LIVE && <p className="mt-4 text-caption text-text-faint">Demo: the new profile isn&apos;t saved; the sample children are used.</p>}
           </div>
         )}
 
+        {error && <p role="alert" className="mt-5 text-small font-semibold text-retry">{error}</p>}
         {step < 5 && (
           <div className="mt-7 flex gap-2">
             {step > 0 && (
@@ -214,7 +300,7 @@ export default function AddChildPage() {
                 Back
               </button>
             )}
-            <button type="button" disabled={!canNext} onClick={() => { if (step === 2) setMode(band === "13-17" ? "teen" : "child"); setStep(step + 1); }} className={btn("primary", "md", "flex-1")}>
+            <button type="button" disabled={!canNext} onClick={() => { if (step === 4 && LIVE) { void create(); return; } if (step === 2) setMode(band === "13-17" ? "teen" : "child"); setStep(step + 1); }} className={btn("primary", "md", "flex-1")}>
               {step === 0 ? "Agree and continue" : step === 4 ? "Create profile" : "Continue"}
             </button>
           </div>
