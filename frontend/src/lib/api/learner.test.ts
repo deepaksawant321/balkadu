@@ -80,3 +80,39 @@ describe("recommendations", () => {
     expect(resumeOf([rec({})])).toBeNull();
   });
 });
+
+import { markBadgeSeen, groupBySubject, skillAdvice, unseenBadges, type BadgeOut, type SkillMastery } from "./learner";
+
+const skill = (id: string, subjectCode: string | null, over: Partial<SkillMastery> = {}) => ({ skillId: id, subjectCode, state: "learning", score: 40, nextReviewOn: null, title: { en: id }, ...over }) as SkillMastery;
+
+describe("skills and rewards", () => {
+  it("groups skills by subject in the subjects' order, unknown last", () => {
+    const groups = groupBySubject([skill("a", "science"), skill("b", null), skill("c", "maths"), skill("d", "science")], ["maths", "science"]);
+    expect(groups.map((g) => [g.subject, g.skills.map((s) => s.skillId)])).toEqual([["maths", ["c"]], ["science", ["a", "d"]], ["", ["b"]]]);
+  });
+
+  it("advises by state", () => {
+    expect(skillAdvice({ state: "fading", nextReviewOn: null })).toMatch(/review/);
+    expect(skillAdvice({ state: "not_started", nextReviewOn: null })).toMatch(/haven't started/);
+    expect(skillAdvice({ state: "mastered", nextReviewOn: "2026-12-20" })).toMatch(/2026-12-20/);
+    expect(skillAdvice({ state: "practising", nextReviewOn: null })).toMatch(/more correct answers/);
+  });
+
+  it("finds badges to announce", () => {
+    const b = (code: string, earned: boolean, seen: boolean) => ({ code, earned, seen }) as BadgeOut;
+    expect(unseenBadges([b("a", true, false), b("b", true, true), b("c", false, false)]).map((x) => x.code)).toEqual(["a"]);
+  });
+});
+
+describe("markBadgeSeen", () => {
+  it("treats the empty 204 as success", async () => {
+    const calls: Request[] = [];
+    const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(new Request(input, init));
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof globalThis.fetch;
+    const out = await markBadgeSeen("p1", "first_journey", apiClient({ baseUrl: "http://api.test", fetch }));
+    expect(out).toEqual({ ok: true, data: true });
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/profiles/p1/rewards/badges/first_journey/seen");
+  });
+});
