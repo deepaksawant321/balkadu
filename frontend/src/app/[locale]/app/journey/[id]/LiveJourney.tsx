@@ -5,16 +5,20 @@ import { useEffect, useRef, useState } from "react";
 import { LinearStepProgress, stepLabel } from "@/components/brand/JourneyRing";
 import { SkinRoot } from "@/components/shell/AppShell";
 import { Icon } from "@/components/ui/Icon";
+import { LiveExplain } from "@/components/learning/LiveExplain";
 import { LivePractice, type LiveResult } from "@/components/learning/LivePractice";
+import { MasteryRing, masteryState, MASTERY_LABEL } from "@/components/brand/MasteryRing";
 import { Sheet } from "@/components/ui/Overlay";
 import { Link } from "@/i18n/navigation";
 import { problemMessage } from "@/lib/api/auth";
-import { cardsOf, getJourney, openSession, practiceItems, saveStep, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
+import { badgeName, cardsOf, completeSession, earnedFromPractice, explainItem, getJourney, openSession, outcomeOf, practiceItems, saveStep, type AttemptResult, type Outcome, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
 
-// A real journey: Discover (hook), Understand (cards), Visualise (what to notice) and Practise (graded by the server).
-// Create, results, recommendations and follow-ups come in the next slices, so the path ends after practice.
-const LAST_STEP = 3;
+// A real journey, all graded by the server: Discover, Understand, Visualise, Practise, Create (explain it back, when
+// the lesson has one) and the results. Recommendations and follow-ups come in the next slices.
+const PRACTISE = 3;
+const CREATE = 4;
+const RESULTS = 5;
 
 export function LiveJourney({ id }: { id: string }) {
   const [state, setState] = useState<{ journey: JourneyView; session: SessionOut } | { error: string } | null>(null);
@@ -57,10 +61,14 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
   const hook = journey.steps.find((s) => s.kind === "discover")?.hook ?? journey.learningObjective;
 
   // The server counts steps from 1; resume where the learner left off, within the part that is wired.
-  const [step, setStep] = useState(Math.min(Math.max(session.currentStep - 1, 0), LAST_STEP + 1));
+  const [step, setStep] = useState(Math.min(Math.max(session.currentStep - 1, 0), PRACTISE));
   const [cardIx, setCardIx] = useState(0);
-  const [done, setDone] = useState<LiveResult[] | null>(null);
+  const [done, setDone] = useState<LiveResult[]>([]);
+  const [explained, setExplained] = useState<AttemptResult | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [finishing, setFinishing] = useState(false);
   const questions = practiceItems(journey);
+  const explain = explainItem(journey);
   const [term, setTerm] = useState<KeyTerm | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -75,8 +83,20 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
   const back = () => (step === 1 && cardIx > 0 ? setCardIx(cardIx - 1) : step > 0 && go(step - 1));
 
   const cardNow = cards[cardIx];
-  const reachedEnd = step > LAST_STEP || (step === LAST_STEP && !!done);
-  const practising = step === LAST_STEP && !done;
+  const practising = step === PRACTISE;
+  const creating = step === CREATE;
+  const results = step === RESULTS;
+
+  async function finish(practice: LiveResult[], exp: AttemptResult | null) {
+    setFinishing(true);
+    setSaveError(null);
+    const r = await completeSession(session.id);
+    setFinishing(false);
+    if (!r.ok) return setSaveError(problemMessage(r.problem));
+    setOutcome(outcomeOf([...practice.map(earnedFromPractice), ...(exp ? [exp] : [])], r.data));
+    setStep(RESULTS);
+    window.scrollTo({ top: 0 });
+  }
 
   return (
     <>
@@ -147,26 +167,74 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
           <section>
             <h1 ref={headingRef} tabIndex={-1} className="sr-only">Practise</h1>
             {questions.length ? (
-              <div className="mt-2"><LivePractice sessionId={session.id} items={questions} onDone={(r) => { setDone(r); void saveStep(session.id, LAST_STEP + 1); }} /></div>
+              <div className="mt-2"><LivePractice sessionId={session.id} items={questions} onDone={(r) => { setDone(r); if (explain) go(CREATE); else void finish(r, null); }} /></div>
             ) : (
               <p className="text-text-muted">This lesson has no practice questions yet.</p>
             )}
           </section>
         )}
 
-        {reachedEnd && (
+        {creating && explain && (
+          <section>
+            <h1 ref={headingRef} tabIndex={-1} className="sr-only">Create</h1>
+            <div className="mt-2">
+              <LiveExplain sessionId={session.id} item={explain} onDone={(r) => { setExplained(r); void finish(done, r); }} />
+            </div>
+            {finishing && <p role="status" className="mt-4 text-text-muted">Adding up your results…</p>}
+            {!finishing && explained && saveError && (
+              <button type="button" onClick={() => void finish(done, explained)} className={btn("primary", "md", "mt-4 w-full")}>Try again</button>
+            )}
+          </section>
+        )}
+
+        {practising && !questions.length && !finishing && (
+          <button type="button" onClick={() => void finish([], null)} className={btn("primary", "md", "mt-4")}>Finish</button>
+        )}
+        {practising && finishing && <p role="status" className="mt-4 text-text-muted">Adding up your results…</p>}
+        {practising && !finishing && saveError && done.length > 0 && !explain && (
+          <button type="button" onClick={() => void finish(done, null)} className={btn("primary", "md", "mt-4 w-full")}>Try again</button>
+        )}
+
+        {results && outcome && (
           <section className="bk-rise">
-            <h1 ref={headingRef} tabIndex={-1} className="text-h2 font-bold text-ink outline-none">Practice done</h1>
-            {done && <p className="mt-3 text-body-lg text-text">{done.filter((r) => r.correct && r.scored).length} of {done.filter((r) => r.scored).length} checked questions right.</p>}
-            <p className="mt-3 text-text-muted">Explain-it-back, your results and what to learn next aren&apos;t in the live studio yet. Your place is saved.</p>
-            <Link href="/app/learn" className={btn("primary", "md", "mt-6")}>Back to Learn</Link>
+            <h1 ref={headingRef} tabIndex={-1} className="text-h2 font-bold text-ink outline-none">Your results</h1>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className={cn(card, "p-5")}>
+                <p className="text-small font-semibold text-text-muted">Score</p>
+                <p className="mt-1 font-display text-h1 font-bold text-ink tabular-nums">{outcome.correct} <span className="text-h3 text-text-muted">of {outcome.scored}</span></p>
+                <p className="text-small text-text-muted">checked questions correct</p>
+              </div>
+              <div className={cn(card, "bg-marigold-soft p-5")}>
+                <p className="text-small font-semibold text-text-muted">XP earned</p>
+                <p className="bk-pop mt-1 font-display text-h1 font-bold text-ink tabular-nums">+{outcome.xp}</p>
+                <p className="text-small text-text-muted">from learning, not time spent</p>
+              </div>
+            </div>
+            {outcome.mastery && (
+              <div className={cn(card, "mt-4 flex items-center gap-4 p-5")}>
+                <MasteryRing score={Math.round(outcome.mastery.score)} size={72} />
+                <div>
+                  <p className="font-bold text-ink">{journey.title}</p>
+                  <p className="text-text">Skill now at <strong className="tabular-nums">{Math.round(outcome.mastery.score)}</strong> · {MASTERY_LABEL[masteryState(outcome.mastery.score)]}</p>
+                </div>
+              </div>
+            )}
+            {outcome.badges.length > 0 && (
+              <div className={cn(card, "mt-4 p-5")}>
+                <p className="font-bold text-ink">New badge{outcome.badges.length > 1 ? "s" : ""}</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {outcome.badges.map((b) => <li key={b} className="rounded-pill bg-success-soft px-3 py-1 font-semibold text-success">{badgeName(b)}</li>)}
+                </ul>
+              </div>
+            )}
+            <Link href="/app/learn" className={btn("primary", "md", "mt-6 w-full sm:w-auto")}>Back to Learn</Link>
           </section>
         )}
 
         {saveError && <p role="alert" className="mt-6 text-small font-semibold text-retry">{saveError}</p>}
       </main>
 
-      {!reachedEnd && !practising && (
+      {step <= 2 && (
         <footer className="fixed inset-x-0 bottom-0 z-[var(--bk-z-sticky)] border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           <div className="mx-auto flex max-w-[720px] items-center gap-3 px-4 py-3">
             <button type="button" onClick={back} disabled={step === 0 && cardIx === 0} className={btn("secondary", "md")}>

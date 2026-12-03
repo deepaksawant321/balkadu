@@ -164,3 +164,56 @@ export const promptOf = (item: ItemView) => ({
   back: str(item.prompt.back),
   question: str(item.prompt.question),
 });
+
+// ---------------------------------------------------------------- finishing
+/** Completing the session awards the journey XP and any badges, and settles the score. */
+export const completeSession = (sessionId: string, client: Client = api) =>
+  call(() => client.PATCH("/api/v1/studio/sessions/{session_id}", { params: { path: { session_id: sessionId } }, body: { status: "completed" } }));
+
+export interface Mastery {
+  skillId: string;
+  score: number;
+  state: string;
+}
+
+export interface Outcome {
+  xp: number;
+  badges: string[];
+  /** The skill's standing after the last answer that counted, if any did. */
+  mastery: Mastery | null;
+  scored: number;
+  correct: number;
+}
+
+type Earned = { xpAwarded?: number; badges?: string[]; mastery?: Record<string, unknown> | null };
+
+export function masteryOf(m: Record<string, unknown> | null | undefined): Mastery | null {
+  return m && typeof m.skillId === "string" && typeof m.score === "number" && typeof m.state === "string"
+    ? { skillId: m.skillId, score: m.score, state: m.state }
+    : null;
+}
+
+/** Everything earned in the journey: XP from each answer plus the completion award, deduplicated badges. */
+export function outcomeOf(answers: Earned[], session: SessionOut): Outcome {
+  const badges = [...new Set([...answers.flatMap((a) => a.badges ?? []), ...(session.badges ?? [])])];
+  const mastery = [...answers].reverse().map((a) => masteryOf(a.mastery)).find((m) => m !== null) ?? null;
+  return {
+    xp: answers.reduce((n, a) => n + (a.xpAwarded ?? 0), 0) + (session.xpAwarded ?? 0),
+    badges,
+    mastery,
+    scored: session.itemsScored,
+    correct: session.itemsCorrect,
+  };
+}
+
+/** A practice result keeps its XP as `xp`; the outcome reads `xpAwarded`, as the attempt result does. */
+export const earnedFromPractice = (r: { xp: number; badges: string[]; mastery: Record<string, unknown> | null | undefined }): Earned => ({
+  xpAwarded: r.xp,
+  badges: r.badges,
+  mastery: r.mastery,
+});
+
+export const badgeName = (code: string) => {
+  const t = code.replace(/_/g, " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};

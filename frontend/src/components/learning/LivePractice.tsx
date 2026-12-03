@@ -12,6 +12,8 @@ export interface LiveResult {
   correct: boolean;
   scored: boolean;
   xp: number;
+  badges: string[];
+  mastery: AttemptResult["mastery"];
 }
 
 // Kept outside the components: the answer time and the retry key are not part of what a screen renders.
@@ -86,7 +88,7 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
   };
 
   const next = () =>
-    result && onFinish({ itemId: item.id, correct: result.correct === true, scored: item.scored && !result.practiceOnly && result.correct !== null, xp: result.xpAwarded ?? 0 });
+    result && onFinish({ itemId: item.id, correct: result.correct === true, scored: item.scored && !result.practiceOnly && result.correct !== null, xp: result.xpAwarded ?? 0, badges: result.badges ?? [], mastery: result.mastery ?? null });
 
   return (
     <div className="bk-rise mt-5">

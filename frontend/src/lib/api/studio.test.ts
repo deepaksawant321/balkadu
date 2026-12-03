@@ -108,3 +108,43 @@ describe("items", () => {
     expect(promptOf(item("mcq", 1, { stem: "Which?", options: ["a", 3, "b"] }))).toMatchObject({ stem: "Which?", options: ["a", "b"], left: [] });
   });
 });
+
+import { badgeName, completeSession, earnedFromPractice, masteryOf, outcomeOf } from "./studio";
+
+describe("outcomeOf", () => {
+  const done = session({ itemsScored: 4, itemsCorrect: 3, xpAwarded: 20, badges: ["first_journey"] });
+  it("adds answer XP to the completion award and merges badges", () => {
+    const out = outcomeOf(
+      [{ xpAwarded: 5, badges: ["first_journey"] }, { xpAwarded: 5, badges: ["perfect_practice"], mastery: { skillId: "k", score: 61.5, state: "practising" } }, { xpAwarded: 0 }],
+      done,
+    );
+    expect(out).toEqual({ xp: 30, badges: ["first_journey", "perfect_practice"], mastery: { skillId: "k", score: 61.5, state: "practising" }, scored: 4, correct: 3 });
+  });
+  it("copes with nothing earned", () => {
+    expect(outcomeOf([], session({ itemsScored: 0, itemsCorrect: 0 }))).toMatchObject({ xp: 0, badges: [], mastery: null });
+  });
+  it("ignores a malformed mastery object", () => {
+    expect(masteryOf({ score: 3 })).toBeNull();
+    expect(masteryOf(null)).toBeNull();
+  });
+  it("names a badge from its code", () => {
+    expect(badgeName("explain_it_pro")).toBe("Explain it pro");
+  });
+});
+
+describe("completeSession", () => {
+  it("patches the status to completed", async () => {
+    const { client, calls } = clientWith(() => json(200, session({ status: "completed", xpAwarded: 20 })));
+    const out = await completeSession("s1", client);
+    expect(out.ok && out.data.xpAwarded).toBe(20);
+    expect(await calls[0]!.json()).toEqual({ status: "completed" });
+  });
+});
+
+describe("practice results feed the outcome", () => {
+  it("counts XP carried on a practice result once it is mapped", () => {
+    const practice = [{ xp: 5, badges: ["first_journey"], mastery: null }];
+    const out = outcomeOf(practice.map(earnedFromPractice), session({ xpAwarded: 20 }));
+    expect(out.xp).toBe(25);
+  });
+});

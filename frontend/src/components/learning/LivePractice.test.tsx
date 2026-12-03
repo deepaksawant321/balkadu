@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 const mcq: ItemView = { id: "i1", position: 1, type: "mcq", difficulty: 2, scored: true, hints: ["Think about the bigger piece."], prompt: { stem: "Which is bigger?", options: ["1/3", "1/4"] } };
-const result = (over: object) => ({ ok: true, data: { attemptId: "a", itemId: "i1", attemptNo: 1, correct: false, finished: false, triesLeft: 1, reveal: false, correctAnswer: null, explanation: null, practiceOnly: false, grading: null, xpAwarded: 0, ...over } });
+const result = (over: object) => ({ ok: true, data: { attemptId: "a", itemId: "i1", attemptNo: 1, correct: false, finished: false, triesLeft: 1, reveal: false, correctAnswer: null, explanation: null, practiceOnly: false, grading: null, xpAwarded: 0, badges: [], mastery: null, ...over } });
 
 describe("LivePractice", () => {
   it("keeps Check off until an answer is chosen, then sends it", async () => {
@@ -27,7 +27,7 @@ describe("LivePractice", () => {
     await screen.findByText("Correct!");
     expect(submit.mock.calls[0]![0]).toMatchObject({ sessionId: "s1", itemId: "i1", attemptNo: 1, response: { selectedIndex: 0 } });
     fireEvent.click(screen.getByRole("button", { name: "Finish practice" }));
-    expect(done).toHaveBeenCalledWith([{ itemId: "i1", correct: true, scored: true, xp: 5 }]);
+    expect(done).toHaveBeenCalledWith([{ itemId: "i1", correct: true, scored: true, xp: 5, badges: [], mastery: null }]);
   });
 
   it("offers a second try after a wrong answer, as attempt 2", async () => {
