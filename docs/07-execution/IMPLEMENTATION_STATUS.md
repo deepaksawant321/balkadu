@@ -245,6 +245,10 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   Demo mode is unchanged (all four pages checked in the browser; the check caught a missing `"use client"` on Reports, now fixed).
 - **Outstanding:** the child page's Progress, Activity and Conversations tabs are still demo-only (so hidden in live mode); blocked-topic labels are the category codes made readable, pending proper translations; the new-journeys switch does not yet disable itself when the server says generation is not allowed (the server refuses and the message shows); not yet run against a live backend.
 
+### 11d. Frontend F4, first slice: live Learn catalogue
+- **Built:** `src/lib/api/learner.ts` (`listSubjects`, `listCatalogue`, `toCatalogueItem`, `subjectChoices`, `isUuid`) with 5 Vitest tests, and a `useCatalogue()` hook. With `NEXT_PUBLIC_API_MODE=live`, `/app/learn` lists the ready lessons the API returns for the active profile (band and subject filtering is the server's), the subject tiles come from `/content/subjects` in the UI language (falling back to English), and the search box filters by title. Lesson cards link to `/app/journey/<id>` for real ids. Loading and error states show. Demo mode is unchanged (checked in the browser).
+- **Outstanding:** opening a lesson still goes to the demo `JourneyStudio`, so the next slice wires sessions (start, steps, practice, answers, follow-ups); "Create a new journey" is hidden in live mode until then; the Class and Board filters are still demo-only (the API has no matching filter); card progress rings need the session list; the learner home (recommendations, dashboard) is still demo data.
+
 ### 12. Mastery and recommendations (increment 4)
 - **Plan:** PRD FR-M4-03…08, US-M2-02 AC2; LEARNING_INTELLIGENCE §8 (`elo-v1`), §9 (rule-based recommendations), §10.1 (`mem-v1`).
 - **Built** (`modules/intelligence/`):

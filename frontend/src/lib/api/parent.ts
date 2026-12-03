@@ -39,7 +39,8 @@ export function toProfile(p: ProfileOut): Profile {
 }
 
 /** A localised title map → one string, preferring the UI language. */
-export const pick = (titles: Record<string, string>, locale: string) => titles[locale] ?? titles.en ?? Object.values(titles)[0] ?? "";
+export const pick = (titles: Record<string, string | null | undefined>, locale: string): string =>
+  titles[locale] ?? titles.en ?? Object.values(titles).find((v): v is string => !!v) ?? "";
 
 export function toStats(p: ProfileOut, s: Summary, locale = "en"): ChildStats {
   const help = s.needsHelp[0];

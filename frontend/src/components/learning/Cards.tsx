@@ -1,4 +1,6 @@
 import { JourneyRing } from "@/components/brand/JourneyRing";
+import { LIVE } from "@/lib/api/auth";
+import { isUuid } from "@/lib/api/learner";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
 import { card, cn } from "@/lib/cn";
@@ -6,6 +8,7 @@ import type { CatalogueItem, Rec } from "@/lib/demo/data";
 import { JOURNEYS } from "@/lib/demo/data";
 
 export function journeyHref(id: string, title?: string) {
+  if (LIVE && isUuid(id)) return `/app/journey/${id}`;
   return JOURNEYS[id] ? `/app/journey/${id}` : `/app/journey/new?topic=${encodeURIComponent(title ?? id)}`;
 }
 
