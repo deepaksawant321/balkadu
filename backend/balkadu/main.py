@@ -11,6 +11,7 @@ from sqlalchemy import text
 from balkadu.modules.activities import api as activities_api
 from balkadu.modules.ai_gateway import service as ai_gateway
 from balkadu.modules.ai_gateway.contracts import LLMProvider
+from balkadu.modules.analytics import api as analytics_api
 from balkadu.modules.content import api as content_api
 from balkadu.modules.family import api as family_api
 from balkadu.modules.family import service as family_service
@@ -20,6 +21,8 @@ from balkadu.modules.identity import api as identity_api
 from balkadu.modules.identity.sms import SmsSender, build_sms_sender
 from balkadu.modules.intelligence import api as intelligence_api
 from balkadu.modules.notifications.email import EmailSender, build_email_sender
+from balkadu.modules.reports import api as reports_api
+from balkadu.modules.review import api as review_api
 from balkadu.modules.rewards import api as rewards_api
 from balkadu.modules.safety import api as safety_api
 from balkadu.modules.studio import api as studio_api
@@ -93,6 +96,9 @@ def create_app(
     app.include_router(intelligence_api.router)
     app.include_router(rewards_api.router)
     app.include_router(followups_api.router)
+    app.include_router(reports_api.router)
+    app.include_router(review_api.router)
+    app.include_router(analytics_api.router)
     app.include_router(timeguard_api.router)
     app.include_router(safety_api.router)
 

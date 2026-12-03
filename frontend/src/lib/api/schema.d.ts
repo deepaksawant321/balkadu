@@ -89,6 +89,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/analytics/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_admin_analytics_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Case Inbox */
+        get: operations["case_inbox_api_v1_admin_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cases/{case_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge Case */
+        post: operations["acknowledge_case_api_v1_admin_cases__case_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cases/{case_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Case */
+        post: operations["close_case_api_v1_admin_cases__case_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/content/edges": {
         parameters: {
             query?: never;
@@ -253,6 +321,57 @@ export interface paths {
         /** Board Tags */
         put: operations["board_tags_api_v1_admin_content_nodes__node_id__board_tags_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Queue */
+        get: operations["review_queue_api_v1_admin_review_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review/tasks/{task_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim Task */
+        post: operations["claim_task_api_v1_admin_review_tasks__task_id__claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review/tasks/{task_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Task */
+        post: operations["decide_task_api_v1_admin_review_tasks__task_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -519,6 +638,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_v1_notifications_preferences_get"];
+        /**
+         * Set Preferences
+         * @description Turn the weekly report on or off; the dashboard stays available either way (US-M6-01 AC3).
+         */
+        put: operations["set_preferences_api_v1_notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles": {
         parameters: {
             query?: never;
@@ -641,6 +781,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard
+         * @description The learner's own home; a guardian may read it too.
+         */
+        get: operations["dashboard_api_v1_profiles__profile_id__dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/deletion/cancel": {
         parameters: {
             query?: never;
@@ -752,6 +912,26 @@ export interface paths {
         };
         /** Skills */
         get: operations["skills_api_v1_profiles__profile_id__skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Child Summary
+         * @description The parent's view of one child over seven days: guardians and the owner only (not child mode).
+         */
+        get: operations["child_summary_api_v1_profiles__profile_id__summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1039,6 +1219,31 @@ export interface components {
              */
             profileId: string;
         };
+        /** AnalyticsSummary */
+        AnalyticsSummary: {
+            /** Activelearners */
+            activeLearners: number;
+            /** Events */
+            events: {
+                [key: string]: components["schemas"]["DayCount"][];
+            };
+            /**
+             * Periodend
+             * Format: date
+             */
+            periodEnd: string;
+            /**
+             * Periodstart
+             * Format: date
+             */
+            periodStart: string;
+            /** Returninglearners */
+            returningLearners: number;
+            /** Totals */
+            totals: {
+                [key: string]: number;
+            };
+        };
         /** AttemptResult */
         AttemptResult: {
             /**
@@ -1177,6 +1382,73 @@ export interface components {
             /** Classlevel */
             classLevel: number;
         };
+        /** CaseClose */
+        CaseClose: {
+            /**
+             * Resolution
+             * @enum {string}
+             */
+            resolution: "content_unpublished" | "policy_updated" | "parent_contacted" | "no_issue" | "escalated_external" | "other";
+        };
+        /** CaseInbox */
+        CaseInbox: {
+            /** Cases */
+            cases: components["schemas"]["CaseOut"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Overdue */
+            overdue: number;
+        };
+        /** CaseOut */
+        CaseOut: {
+            /** Acknowledgedat */
+            acknowledgedAt: string | null;
+            /** Assignedto */
+            assignedTo: string | null;
+            /** Category */
+            category: string;
+            /** Closedat */
+            closedAt: string | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Openedat
+             * Format: date-time
+             */
+            openedAt: string;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3";
+            /** Resolution */
+            resolution: string | null;
+            /**
+             * Sladueat
+             * Format: date-time
+             */
+            slaDueAt: string;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "actioned" | "closed";
+            /** Targetid */
+            targetId: string | null;
+            /** Targettype */
+            targetType: string | null;
+        };
         /** ChildProfileCreate */
         ChildProfileCreate: {
             /**
@@ -1211,6 +1483,52 @@ export interface components {
             preferredLanguage: "en" | "hi" | "mr";
             /** Schoolname */
             schoolName?: string | null;
+        };
+        /**
+         * ChildSummary
+         * @description One child for one 7-day window ending on `period_end` (FR-M6-02). Educational evidence only:
+         *     no conversation text, and no comparison with anyone else (FR-M6-06).
+         */
+        ChildSummary: {
+            /** Band */
+            band: string;
+            /** Dailyminutes */
+            dailyMinutes: components["schemas"]["DayMinutes"][];
+            /** Displayname */
+            displayName: string;
+            /** Followupsusedperiod */
+            followupsUsedPeriod: number;
+            /** Inprogress */
+            inProgress: number;
+            /** Journeyscompletedperiod */
+            journeysCompletedPeriod: number;
+            /** Journeyscompletedtotal */
+            journeysCompletedTotal: number;
+            /** Masteredthisperiod */
+            masteredThisPeriod: components["schemas"]["SkillRef"][];
+            /** Masteredtotal */
+            masteredTotal: number;
+            /** Needshelp */
+            needsHelp: components["schemas"]["NeedsHelp"][];
+            /**
+             * Periodend
+             * Format: date
+             */
+            periodEnd: string;
+            /**
+             * Periodstart
+             * Format: date
+             */
+            periodStart: string;
+            /**
+             * Profileid
+             * Format: uuid
+             */
+            profileId: string;
+            /** Safetyflagsperiod */
+            safetyFlagsPeriod: number;
+            /** Topicsexplored */
+            topicsExplored: string[];
         };
         /** ComparisonTable */
         ComparisonTable: {
@@ -1333,6 +1651,26 @@ export interface components {
             cap: number;
             /** Earned */
             earned: number;
+        };
+        /** DayCount */
+        DayCount: {
+            /** Count */
+            count: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
+        /** DayMinutes */
+        DayMinutes: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Minutes */
+            minutes: number;
         };
         /** DeletionScheduled */
         DeletionScheduled: {
@@ -1915,6 +2253,23 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /**
+         * LearnerDashboard
+         * @description The learner's own home (FR-M6-01): XP and level, weekly goal, skills by state, recent journeys.
+         */
+        LearnerDashboard: {
+            /** Recentjourneys */
+            recentJourneys: components["schemas"]["RecentJourney"][];
+            rewards: components["schemas"]["RewardsOut"];
+            /** Skillcounts */
+            skillCounts: {
+                [key: string]: number;
+            };
+            /** Skills */
+            skills: components["schemas"]["SkillMastery"][];
+            /** Topicsexplored */
+            topicsExplored: number;
+        };
         /** LearnerLogin */
         LearnerLogin: {
             /** Secret */
@@ -2010,6 +2365,24 @@ export interface components {
             kind: "account" | "learner";
             /** Learnerprofileid */
             learnerProfileId: string | null;
+        };
+        /** NeedsHelp */
+        NeedsHelp: {
+            /** Score */
+            score: number;
+            /** Sessions */
+            sessions: number;
+            /**
+             * Skillid
+             * Format: uuid
+             */
+            skillId: string;
+            /** Suggestedjourneyid */
+            suggestedJourneyId: string | null;
+            /** Title */
+            title: {
+                [key: string]: string;
+            };
         };
         /** NodeCreate */
         NodeCreate: {
@@ -2277,6 +2650,34 @@ export interface components {
             /** Schoolname */
             schoolName?: string | null;
         };
+        /** RecentJourney */
+        RecentJourney: {
+            /** Completedat */
+            completedAt: string | null;
+            /** Itemscorrect */
+            itemsCorrect: number;
+            /** Itemsscored */
+            itemsScored: number;
+            /**
+             * Journeyid
+             * Format: uuid
+             */
+            journeyId: string;
+            /**
+             * Sessionid
+             * Format: uuid
+             */
+            sessionId: string;
+            /**
+             * Startedat
+             * Format: date-time
+             */
+            startedAt: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
         /** Recommendation */
         Recommendation: {
             /** Journeyid */
@@ -2351,6 +2752,65 @@ export interface components {
              * @constant
              */
             resolution: "library";
+        };
+        /** ReviewDecision */
+        ReviewDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ReviewQueue */
+        ReviewQueue: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Tasks */
+            tasks: components["schemas"]["ReviewTaskOut"][];
+        };
+        /** ReviewTaskOut */
+        ReviewTaskOut: {
+            /** Assignedto */
+            assignedTo: string | null;
+            /** Band */
+            band: string;
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /** Decisionnotes */
+            decisionNotes: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Journeyid
+             * Format: uuid
+             */
+            journeyId: string;
+            /** Journeyversion */
+            journeyVersion: number;
+            /** Language */
+            language: string;
+            /** Priority */
+            priority: number;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
         };
         /** RewardsOut */
         RewardsOut: {
@@ -2504,6 +2964,18 @@ export interface components {
             subjectCode: string | null;
             /** Targetdifficulty */
             targetDifficulty: number;
+            /** Title */
+            title: {
+                [key: string]: string;
+            };
+        };
+        /** SkillRef */
+        SkillRef: {
+            /**
+             * Skillid
+             * Format: uuid
+             */
+            skillId: string;
             /** Title */
             title: {
                 [key: string]: string;
@@ -2666,6 +3138,11 @@ export interface components {
              */
             weekStart: string;
         };
+        /** WeeklyPreference */
+        WeeklyPreference: {
+            /** Weeklyreport */
+            weeklyReport: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -2824,6 +3301,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_admin_analytics_summary_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_inbox_api_v1_admin_cases_get: {
+        parameters: {
+            query?: {
+                closed?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseInbox"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_case_api_v1_admin_cases__case_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_case_api_v1_admin_cases__case_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseClose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
                 };
             };
             /** @description Validation Error */
@@ -3157,6 +3763,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_queue_api_v1_admin_review_tasks_get: {
+        parameters: {
+            query?: {
+                status?: string;
+                reason?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claim_task_api_v1_admin_review_tasks__task_id__claim_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewTaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_task_api_v1_admin_review_tasks__task_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewTaskOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -3594,6 +4299,59 @@ export interface operations {
             };
         };
     };
+    get_preferences_api_v1_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyPreference"];
+                };
+            };
+        };
+    };
+    set_preferences_api_v1_notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyPreference"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyPreference"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_profiles_api_v1_profiles_get: {
         parameters: {
             query?: never;
@@ -3909,6 +4667,37 @@ export interface operations {
             };
         };
     };
+    dashboard_api_v1_profiles__profile_id__dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerDashboard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_deletion_api_v1_profiles__profile_id__deletion_cancel_post: {
         parameters: {
             query?: never;
@@ -4114,6 +4903,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SkillsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    child_summary_api_v1_profiles__profile_id__summary_get: {
+        parameters: {
+            query?: {
+                /** @description Last day of the seven-day window (IST); default today */
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildSummary"];
                 };
             };
             /** @description Validation Error */

@@ -34,6 +34,7 @@ from balkadu.modules.activities.models import Attempt, AttemptRequest, Grading
 from balkadu.modules.activities.schemas import AttemptResult, AttemptSubmit, GradingOut
 from balkadu.modules.ai_gateway.registry import TEEN_AND_ADULT
 from balkadu.modules.ai_gateway.service import AIGateway, CallMetadata
+from balkadu.modules.content import library
 from balkadu.modules.content.models import Item, Journey, Node
 from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
@@ -465,6 +466,7 @@ async def report_item(
             },
         )
     ).scalar_one()
+    await library.queue_review(session, row.journey_id, row.journey_version, "learner_report", 2)
     mine = select(Attempt.id).where(Attempt.profile_id == profile.id, Attempt.item_id == item.id)
     affected = list(
         (

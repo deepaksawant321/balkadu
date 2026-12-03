@@ -60,10 +60,10 @@ Each increment is a vertical slice: migration (if any) → service → API → t
 6. Nightly band refresh job (added to the maintenance job).
 
 ### Increment 7 · Visibility (M6) and ops (P8, P7)
-1. Learner dashboard API (skills, journeys, XP) and parent per-child view (mastered skills, time, topics, flagged events).
-2. Weekly parent email (from P9 outbox, scheduled by the maintenance job).
-3. Admin review queue: low-confidence generated journeys, 5% samples, topic requests from 9–12, safety cases.
-4. Minimal first-party analytics events (journey started/completed, return visits) — no third-party SDKs.
+1. ~~Learner dashboard API (skills, journeys, XP) and parent per-child view (mastered skills, time, topics, flagged events).~~ Built.
+2. ~~Weekly parent email (from P9 outbox, scheduled by the maintenance job).~~ Built.
+3. ~~Admin review queue: low-confidence generated journeys, 5% samples, topic requests from 9–12, safety cases.~~ Built, except the 9–12 topic requests.
+4. ~~Minimal first-party analytics events (journey started/completed, return visits) — no third-party SDKs.~~ Built.
 
 ### Frontend track (starts in parallel with Increment 3)
 The backend API for auth, profiles, controls and Studio already exists, so the frontend need not wait.

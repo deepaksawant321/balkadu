@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from balkadu.modules.content import library
 from balkadu.modules.family import policy
 from balkadu.modules.family import service as family
 from balkadu.modules.identity.schemas import AuthContext
@@ -95,4 +96,26 @@ async def report_problem(session: AsyncSession, settings: Settings, ctx: AuthCon
             },
         )
     ).scalar_one()
+    await _queue_content_review(session, body.target_type, body.target_id)
     return ReportAck(case_id=case_id, created=True)
+
+
+async def _queue_content_review(session: AsyncSession, target_type: str, target_id: UUID) -> None:
+    """A reported lesson or question is also in front of a reviewer (FR-P2-06 `learner_report`)."""
+    if target_type == "journey":
+        row = (
+            await session.execute(
+                text("SELECT id, current_version FROM content.journeys WHERE id = :i AND current_version IS NOT NULL"),
+                {"i": target_id},
+            )
+        ).first()
+    elif target_type == "item":
+        row = (
+            await session.execute(
+                text("SELECT journey_id, journey_version FROM content.items WHERE id = :i"), {"i": target_id}
+            )
+        ).first()
+    else:
+        return
+    if row is not None:
+        await library.queue_review(session, row[0], row[1], "learner_report", 2)

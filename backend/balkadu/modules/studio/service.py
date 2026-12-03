@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from balkadu.modules.activities import service as activities
 from balkadu.modules.ai_gateway.schemas import TopicClassification
 from balkadu.modules.ai_gateway.service import AIGateway, CallMetadata
+from balkadu.modules.analytics import service as analytics
 from balkadu.modules.content import library
 from balkadu.modules.content import models as content_models
 from balkadu.modules.content import service as content
@@ -438,6 +439,9 @@ async def start_session(
     session.add(row)
     await session.flush()
     await session.refresh(row)
+    await analytics.track(
+        session, "journey_started", await family.current_learner(session, ctx), origin=origin, journey_id=journey_id
+    )
     return await _session_out(session, row), True
 
 
@@ -487,6 +491,14 @@ async def update_session(session: AsyncSession, ctx: AuthContext, session_id: UU
             row.completed_at = now
             await activities.close_unfinished(session, row)
             await _reward_completion(session, row, now)
+            await analytics.track(
+                session,
+                "journey_completed",
+                await family.current_learner(session, ctx),
+                journey_id=row.journey_id,
+                items_scored=row.items_scored,
+                items_correct=row.items_correct,
+            )
     row.last_activity_at = now
     await session.flush()
     out = await _session_out(session, row)

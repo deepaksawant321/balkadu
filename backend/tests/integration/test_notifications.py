@@ -126,4 +126,9 @@ async def test_nightly_job_dispatches_alerts(
         await s.commit()
     sender = CaptureEmailSender()
     result = await run_nightly(engine, email_sender=sender)
-    assert result.notifications_sent == 1 and len(sender.sent) == 1
+    # The alert, and this week's report queued by the same run (FR-M6-04).
+    assert result.weekly_reports_queued == 1
+    assert result.notifications_sent == 2 and sorted(m.template for m in sender.sent) == [
+        "pin_lockout.v1",
+        "weekly_report.v1",
+    ]

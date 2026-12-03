@@ -291,6 +291,22 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - follow-up output is not yet reviewed against labelled samples (evals); thresholds (confidence 0.4, moderation scores) are [A];
   - there is no admin UI for tagging yet, only the API.
 
+### 16. Visibility and ops (increment 7)
+- **Plan:** PRD FR-M6-01, FR-M6-02, FR-M6-04, US-M6-01, US-M6-02, FR-P8-02, FR-P8-03, FR-P2-06; DEVELOPMENT_PLAN increment 7 items 1–4. No migration (tables existed).
+- **Built:**
+  - **Dashboards** (`modules/reports/`): `GET /api/v1/profiles/{id}/dashboard` (the learner's own home, or a guardian: XP, level, weekly goal, badges, skills by state, five recent journeys, topics explored) and `GET /api/v1/profiles/{id}/summary?end=` (the parent's view over seven IST days: skills mastered in the period and in total, in progress, journeys completed, daily minutes, topics, follow-ups used, number of safety flags without detail, and "needs help": skills with at least 3 sessions and a score under 50, each with a suggested published journey). Owner or guardian only, never in child mode (403); no conversation text and no comparison with anyone (FR-M6-06);
+  - **Weekly parent email** (FR-M6-04): `weekly_report.v1`, one email per parent with a section per child (children with the email switched off are left out), queued by the nightly job once per week after Sunday 6 pm IST (idempotent by week), built at send time from the week in the outbox row (no text stored). A quiet week says so kindly and suggests a starter skill; no guilt wording. `GET`/`PUT /api/v1/notifications/preferences` turns it off (US-M6-01 AC3). Phone-only parents are `suppressed` as before. `BALKADU_PUBLIC_APP_URL` sets the dashboard link;
+  - **Review queue** (`modules/review/`, reviewers): `GET /api/v1/admin/review/tasks[?status&reason]` (priority order, counts per reason), `POST …/{id}/claim`, `POST …/{id}/decision` (approve = publish as `library_reviewed` with human-verified keys; reject needs notes and unpublishes the journey if that version is live). New producers: generated journeys with verifier confidence under 0.8 (`low_confidence`), and reported lessons or questions (`learner_report`); popular and 5% sample tasks existed already. Audited;
+  - **Safety case inbox** (moderators): `GET /api/v1/admin/cases[?closed]` (priority then due time, overdue flag, counts), `POST …/{id}/acknowledge`, `POST …/{id}/close` with a resolution. Audited;
+  - **Analytics** (`modules/analytics/`): server-side `journey_started` and `journey_completed` events (ids and counts only, no text, no third-party SDK) and `GET /api/v1/admin/analytics/summary?days=` (super admin: per-day counts, active and returning learners).
+- **Tests:** 11 dashboard and weekly report tests, 13 review and inbox tests, 4 analytics tests.
+- **Outstanding:**
+  - the weekly email is English only and plain text; a frequent scheduler should run the dispatcher; the Sunday 6 pm target depends on when the nightly job runs (it queues once the week has ended);
+  - the topic-request queue for 9–12 misses (needs a topic-request table), the content editor UI and support lookup (FR-P8-04), pilot class reports (FR-M6-05) and configuration screens are not built;
+  - staff MFA/IAP is still a prerequisite for enabling the admin API in production; the case inbox shows the report description to moderators as written;
+  - analytics has only two events and no client events (return visits are derived from them); the daily KPI table is not yet filled;
+  - thresholds (low confidence 0.8, needs-help 3 sessions under 50) are [A].
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     env: Literal["development", "test", "production"] = "development"
 
     # --- infrastructure -----------------------------------------------------------
+    public_app_url: str = "http://localhost:3000"  # links in emails
     database_url: str = "postgresql+psycopg://postgres:postgres@127.0.0.1:5432/balkadu_dev"
     db_pool_size: int = 5
     db_max_overflow: int = 5

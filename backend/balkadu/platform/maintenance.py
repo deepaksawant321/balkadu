@@ -31,7 +31,9 @@ from balkadu.modules.family.bands import refresh_bands
 from balkadu.modules.intelligence.service import refresh_fading
 from balkadu.modules.notifications.email import EmailSender, build_email_sender
 from balkadu.modules.notifications.service import dispatch_pending
+from balkadu.modules.reports.service import enqueue_weekly_reports
 from balkadu.platform.audit import audit
+from balkadu.platform.timeutil import utcnow
 
 log = structlog.get_logger(__name__)
 
@@ -51,6 +53,7 @@ class MaintenanceResult:
     notifications_failed: int = 0
     bands_moved: int = 0
     children_turned_18: int = 0
+    weekly_reports_queued: int = 0
 
     @property
     def ok(self) -> bool:
@@ -99,6 +102,10 @@ async def run_nightly(
     # Mastered skills whose recall has lapsed become `fading` (LEARNING_INTELLIGENCE §8.2).
     async with AsyncSession(engine) as session, session.begin():
         result.skills_faded = await refresh_fading(session)
+
+    # The weekly parent report: queued once per week after Sunday 6 pm IST (idempotent), sent below.
+    async with AsyncSession(engine) as session, session.begin():
+        result.weekly_reports_queued = await enqueue_weekly_reports(session, utcnow())
 
     # Queued parent alerts (a frequent scheduler can also run `dispatch_pending` on its own).
     if email_sender is not None:

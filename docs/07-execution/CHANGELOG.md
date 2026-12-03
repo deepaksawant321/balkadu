@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-03 (Increment 7: visibility and ops)
+- Code: `modules/reports` (learner dashboard, parent child summary with "needs help", weekly parent email queued by the nightly job, opt-out preference), `modules/review` (review queue with claim and approve/reject, safety case inbox with acknowledge and close), review-task producers for low-confidence generated journeys and reported content, `modules/analytics` (journey started/completed events, staff summary). No migration.
+- Docs: IMPLEMENTATION_STATUS (module 16), regenerated API specification and frontend types.
+
 ## 2026-12-03 (Increment 6, part 2: follow-ups and blocked categories)
 - Code: `modules/followups` (`POST`/`GET /api/v1/studio/sessions/{id}/followups`, `GET /api/v1/profiles/{id}/followups` for conversation review; AI task `tutor.followup` v1 with prompt `tutor/followup.v1`; daily allowance taken before the call and returned unless answered; fixed responses for off-topic, unsafe and low-confidence; self-harm signal opens a P1 case); migration 0019 `content.nodes.categories` with tagging through the node API, and filtering in the catalogue, library lookup, journey start, recommendations and on-demand generation.
 - Docs: IMPLEMENTATION_STATUS (module 15), regenerated API specification and frontend types.
