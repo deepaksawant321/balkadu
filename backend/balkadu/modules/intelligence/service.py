@@ -17,6 +17,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from balkadu.modules.content.models import Journey, Node, NodeEdge
+from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.intelligence import mastery as m
 from balkadu.modules.intelligence.models import Evidence, Mastery, MasteryTransition
@@ -30,6 +31,10 @@ PRACTISE_WINDOW = timedelta(days=30)
 MAX_RECOMMENDATIONS = 5
 MAX_REVIEW = 2
 SUBJECT_PENALTY = 15
+
+
+def _blocked(codes: list[str]):  # type: ignore[no-untyped-def]
+    return select(Node.id).where(Node.categories.overlap(codes))
 
 
 # =============================================================================
@@ -193,6 +198,7 @@ async def recommend(
     now = now or utcnow()
     today = ist_today(now)
     pool: list[Recommendation] = []
+    blocked = list(await family.blocked_categories(session, profile))  # US-M4-03
 
     # continue: an open journey, active in the last 14 days
     open_sessions = (
@@ -203,6 +209,7 @@ async def recommend(
                 JourneySession.profile_id == profile.id,
                 JourneySession.status == "in_progress",
                 JourneySession.last_activity_at >= now - CONTINUE_WINDOW,
+                *([Journey.node_id.not_in(_blocked(blocked))] if blocked else []),
             )
             .order_by(JourneySession.last_activity_at.desc())
             .limit(1)
@@ -225,7 +232,12 @@ async def recommend(
         await session.execute(
             select(Mastery, Node)
             .join(Node, Node.id == Mastery.skill_id)
-            .where(Mastery.profile_id == profile.id, Mastery.evidence_count > 0, Node.status == "active")
+            .where(
+                Mastery.profile_id == profile.id,
+                Mastery.evidence_count > 0,
+                Node.status == "active",
+                *([~Node.categories.overlap(blocked)] if blocked else []),
+            )
         )
     ).all()
     states: dict[UUID, str] = {}
@@ -259,13 +271,17 @@ async def recommend(
                 )
             )
 
-    pool.extend(await _next_skills(session, profile, states))
+    pool.extend(await _next_skills(session, profile, states, blocked))
     return _select(pool)
 
 
-async def _next_skills(session: AsyncSession, profile: LearnerProfile, states: dict[UUID, str]) -> list[Recommendation]:
+async def _next_skills(
+    session: AsyncSession, profile: LearnerProfile, states: dict[UUID, str], blocked: list[str]
+) -> list[Recommendation]:
     """Skills not started whose prerequisites are all mastered or fading, in the class range ±1."""
     query = select(Node).where(Node.kind == "skill", Node.status == "active")
+    if blocked:
+        query = query.where(~Node.categories.overlap(blocked))
     if profile.class_level is not None:
         lo, hi = profile.class_level - 1, profile.class_level + 1
         query = query.where(

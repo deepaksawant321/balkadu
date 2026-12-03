@@ -54,6 +54,7 @@ def to_out(node: Node) -> NodeOut:
         class_min=node.class_min,
         class_max=node.class_max,
         status=node.status,
+        categories=list(node.categories or []),
     )
 
 
@@ -197,6 +198,7 @@ async def create_node(session: AsyncSession, ctx: AuthContext, data: NodeCreate,
         class_min=data.class_min,
         class_max=data.class_max,
         status=data.status,
+        categories=list(data.categories),
         normalized_label=normalise_label(data.title.en) if data.kind == "topic" else None,
     )
     session.add(node)
@@ -233,6 +235,8 @@ async def update_node(
             node.normalized_label = normalise_label(patch.title.en)
     if "description" in changes:
         node.description = patch.description.model_dump(exclude_none=True) if patch.description else None
+    if "categories" in changes:
+        node.categories = list(patch.categories or [])
     for f in ("class_min", "class_max", "status"):
         if f in changes:
             if f == "status" and changes[f] is None:

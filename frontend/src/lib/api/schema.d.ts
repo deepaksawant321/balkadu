@@ -658,6 +658,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/followups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversation Review */
+        get: operations["conversation_review_api_v1_profiles__profile_id__followups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/recommendations": {
         parameters: {
             query?: never;
@@ -917,6 +934,24 @@ export interface paths {
         head?: never;
         /** Update Session */
         patch: operations["update_session_api_v1_studio_sessions__session_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/studio/sessions/{session_id}/followups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List For Session */
+        get: operations["list_for_session_api_v1_studio_sessions__session_id__followups_get"];
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_v1_studio_sessions__session_id__followups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/time/extend": {
@@ -1442,6 +1477,69 @@ export interface components {
              */
             template: "flowchart";
         };
+        /** FollowupList */
+        FollowupList: {
+            /** Followups */
+            followups: components["schemas"]["FollowupOut"][];
+            /** Limit */
+            limit: number;
+            /** Usedtoday */
+            usedToday: number;
+        };
+        /** FollowupOut */
+        FollowupOut: {
+            /** Allowanceconsumed */
+            allowanceConsumed: boolean;
+            /** Answer */
+            answer: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "blocked" | "redirected" | "failed" | "safety_protocol";
+            /** Step */
+            step: number;
+        };
+        /** FollowupRequest */
+        FollowupRequest: {
+            /**
+             * Mode
+             * @default ask
+             * @enum {string}
+             */
+            mode: "ask" | "explain_another_way";
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /** Step */
+            step: number;
+        };
+        /** FollowupResult */
+        FollowupResult: {
+            followup: components["schemas"]["FollowupOut"];
+            /** Helplines */
+            helplines?: components["schemas"]["Helpline"][] | null;
+            /** Limit */
+            limit: number;
+            /** Message */
+            message: string | null;
+            /** Usedtoday */
+            usedToday: number;
+        };
         /**
          * GenerationQueued
          * @description No library journey: one is being made (US-M2-01 AC2). Follow it at
@@ -1497,6 +1595,13 @@ export interface components {
         Heartbeat: {
             /** Seconds */
             seconds: number;
+        };
+        /** Helpline */
+        Helpline: {
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
         };
         /** I18nText */
         I18nText: {
@@ -1908,6 +2013,8 @@ export interface components {
         };
         /** NodeCreate */
         NodeCreate: {
+            /** Categories */
+            categories?: string[];
             /** Classmax */
             classMax?: number | null;
             /** Classmin */
@@ -1936,6 +2043,8 @@ export interface components {
         NodeDetail: {
             /** Boardtags */
             boardTags: components["schemas"]["BoardTag"][];
+            /** Categories */
+            categories?: string[];
             /** Children */
             children: components["schemas"]["NodeOut"][];
             /** Classmax */
@@ -1969,6 +2078,8 @@ export interface components {
         };
         /** NodeOut */
         NodeOut: {
+            /** Categories */
+            categories?: string[];
             /** Classmax */
             classMax: number | null;
             /** Classmin */
@@ -1997,6 +2108,8 @@ export interface components {
         };
         /** NodeUpdate */
         NodeUpdate: {
+            /** Categories */
+            categories?: string[] | null;
             /** Classmax */
             classMax?: number | null;
             /** Classmin */
@@ -2489,6 +2602,8 @@ export interface components {
         };
         /** TopicHit */
         TopicHit: {
+            /** Categories */
+            categories?: string[];
             /** Classmax */
             classMax: number | null;
             /** Classmin */
@@ -3825,6 +3940,37 @@ export interface operations {
             };
         };
     };
+    conversation_review_api_v1_profiles__profile_id__followups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowupList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     recommendations_api_v1_profiles__profile_id__recommendations_get: {
         parameters: {
             query?: never;
@@ -4369,6 +4515,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_for_session_api_v1_studio_sessions__session_id__followups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowupList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_studio_sessions__session_id__followups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowupResult"];
                 };
             };
             /** @description Validation Error */

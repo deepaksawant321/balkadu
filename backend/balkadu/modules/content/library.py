@@ -457,12 +457,19 @@ class LearnerFilter:
     profile_id: UUID
     band: str
     language: str
+    blocked: tuple[str, ...] = ()  # parent-blocked categories (Q-19)
+
+
+def _blocked_nodes(f: LearnerFilter):  # type: ignore[no-untyped-def]
+    return select(Node.id).where(Node.categories.overlap(list(f.blocked)))
 
 
 def _visible(f: LearnerFilter):  # type: ignore[no-untyped-def]
     conds = [Journey.status == "published", Journey.age_band == f.band, Journey.language.in_((f.language, "en"))]
     if f.band in UNDER_13:  # also enforced by a database CHECK (D-012); belt and braces
         conds.append(Journey.source == "library_reviewed")
+    if f.blocked:
+        conds.append(Journey.node_id.not_in(_blocked_nodes(f)))
     return conds
 
 
@@ -581,6 +588,7 @@ async def learner_view(
         and journey.age_band == f.band
         and journey.language in (f.language, "en")
         and (f.band not in UNDER_13 or journey.source == "library_reviewed")
+        and not (f.blocked and journey.node_id in set((await session.execute(_blocked_nodes(f))).scalars()))
     )
     if wanted is None or not ((visible and wanted == journey.current_version) or wanted in pinned):
         raise NotFound("Journey not found.", code="journey_not_found")

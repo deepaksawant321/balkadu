@@ -15,6 +15,7 @@ from balkadu.modules.content import api as content_api
 from balkadu.modules.family import api as family_api
 from balkadu.modules.family import service as family_service
 from balkadu.modules.family.consent import ConsentVerifier, build_verifier
+from balkadu.modules.followups import api as followups_api
 from balkadu.modules.identity import api as identity_api
 from balkadu.modules.identity.sms import SmsSender, build_sms_sender
 from balkadu.modules.intelligence import api as intelligence_api
@@ -91,6 +92,7 @@ def create_app(
     app.include_router(activities_api.router)
     app.include_router(intelligence_api.router)
     app.include_router(rewards_api.router)
+    app.include_router(followups_api.router)
     app.include_router(timeguard_api.router)
     app.include_router(safety_api.router)
 

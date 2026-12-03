@@ -275,7 +275,21 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - emails are English only (Hindi and Marathi need review) and only two alert templates exist; no real provider adapter, so production cannot start; a frequent scheduler should run the dispatcher between nightly runs;
   - `child_turned_18`: the 18th-birthday conversion workflow (BR-ACC-5) is still not built;
   - the time heartbeat trusts the app's seconds (capped at 60 per report); no server-side wall-clock check yet;
-  - blocked-category tagging and AI follow-ups with their quota (increment 6 items 2 and 3) are not built yet.
+  - blocked-category tagging and AI follow-ups with their quota: built, see module 15.
+
+### 15. Control and safety enforcement, part 2 (increment 6)
+- **Plan:** PRD FR-M2-09…11, US-M2-05, US-M4-03, BR-AI-3, FR-M6-03; Q-19; D-012; DEVELOPMENT_PLAN increment 6 items 2 and 3.
+- **Built:**
+  - **Follow-ups** (`modules/followups/`, prompt `tutor/followup.v1`, AI task `tutor.followup`, no migration: `studio.followups` and `metering.daily_usage.followups_used` existed): `POST /api/v1/studio/sessions/{id}/followups` (`mode` `ask` or `explain_another_way`, step 1–7, question up to 200 characters), `GET` on the same path for the lesson's questions. 13+ and adults only (403 `followups_not_allowed` for under-13s; the database also refuses). The limit is the parent's `aiFollowupsPerDay` (403 `followups_off` at 0) or the adult free quota of 5; one allowance is taken before the model call (atomic, so two parallel requests cannot both use the last one) and given back unless the learner got an answer (BR-AI-3); at the limit 429 `followup_quota_reached`. The model is grounded in the lesson's own text (hook and cards); learner text only enters through the `learner` filter in the user prompt. What the learner sees is decided in code: personal data is refused before any model call (422); off-topic gets a fixed redirect; unsafe, contact attempt and jailbreak get a fixed refusal; confidence below 0.4 or an empty answer gets "not sure"; 13-17 answers also pass output moderation; any AI error fails closed. A self-harm signal opens a P1 safety case, alerts the parent by email, shows the helplines and stores no words;
+  - **Conversation review** (FR-M6-03): `GET /api/v1/profiles/{id}/followups` for the owner or a guardian, only while the teen's `conversationReview` switch is on (403 `review_not_enabled` otherwise); safety-protocol rows are never listed;
+  - **Blocked categories** (migration 0019 `content.nodes.categories`): staff tag a node through `categories` on node create and update (codes from `policy.BLOCKABLE_CATEGORIES`, validated in the API); journeys take their node's categories. For a child, nodes overlapping `controls.blocked_categories` leave the catalogue and library lookup, a journey of such a node cannot be opened or started (404; a lesson already open stays open), they are not recommended (next, practise, review, continue), and a typed topic that lands on a blocked node is refused (`topic_blocked`) instead of being generated.
+- **Tests:** 19 follow-up tests, 6 category tests. Full suite: see the changelog.
+- **Outstanding:**
+  - categories are on the node itself: a tag on a chapter or subject is not inherited by its skills, and a topic node the AI creates on demand starts untagged, so a blocked subject can still be generated until the classifier returns categories;
+  - the category list is still an assumption (Q-19);
+  - the teen notice for conversation review (above), and no Hindi or Marathi text for the fixed follow-up messages (the client renders them from the status codes);
+  - follow-up output is not yet reviewed against labelled samples (evals); thresholds (confidence 0.4, moderation scores) are [A];
+  - there is no admin UI for tagging yet, only the API.
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:

@@ -53,8 +53,8 @@ Each increment is a vertical slice: migration (if any) → service → API → t
 
 ### Increment 6 · Control and safety enforcement (M7 completion + P9 email)
 1. **Time accounting** per child per IST day; wind-down at the limit; PIN-protected "extend today" (US-M7-01 AC1).
-2. Follow-up quota + **M2 follow-ups / "explain another way"** (13+ only, D-012) inside a journey.
-3. Blocked-category tagging on content and filtering in lookup/catalogue (Q-19).
+2. ~~Follow-up quota + **M2 follow-ups / "explain another way"** (13+ only, D-012) inside a journey.~~ Built.
+3. ~~Blocked-category tagging on content and filtering in lookup/catalogue (Q-19).~~ Built.
 4. Report-a-problem → `safety.cases`.
 5. **P9 notifications (email first):** provider adapter + outbox table; parent alerts for safety cases, PIN lockouts, teen conversation-review notice.
 6. Nightly band refresh job (added to the maintenance job).

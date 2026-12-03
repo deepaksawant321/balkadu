@@ -7,10 +7,21 @@ from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
+from balkadu.modules.family.policy import BLOCKABLE_CATEGORIES
 from balkadu.platform.schema import ApiModel
 
 NodeKind = Literal["subject", "chapter", "skill", "topic"]
 Relation = Literal["part_of", "prerequisite", "related"]
+
+
+def _check_categories(value: list[str] | None) -> list[str] | None:
+    """Only codes a parent can block, each once (Q-19)."""
+    if value is None:
+        return None
+    unknown = [c for c in value if c not in BLOCKABLE_CATEGORIES]
+    if unknown:
+        raise ValueError(f"unknown categories: {', '.join(unknown)}")
+    return list(dict.fromkeys(value))
 
 
 class I18nText(ApiModel):
@@ -47,6 +58,7 @@ class NodeOut(ApiModel):
     class_min: int | None
     class_max: int | None
     status: Literal["draft", "active", "retired"]
+    categories: list[str] = Field(default_factory=list)  # parent-blockable codes (Q-19)
 
 
 class NodeDetail(NodeOut):
@@ -70,6 +82,12 @@ class NodeCreate(ApiModel):
     class_max: int | None = Field(default=None, ge=1, le=12)
     parent_id: UUID | None = None
     status: Literal["draft", "active"] = "active"
+    categories: list[str] = Field(default_factory=list, max_length=8)
+
+    @field_validator("categories")
+    @classmethod
+    def _known_categories(cls, v):  # type: ignore[no-untyped-def]
+        return _check_categories(v)
 
     @model_validator(mode="after")
     def _rules(self) -> NodeCreate:
@@ -90,6 +108,12 @@ class NodeUpdate(ApiModel):
     class_min: int | None = Field(default=None, ge=1, le=12)
     class_max: int | None = Field(default=None, ge=1, le=12)
     status: Literal["draft", "active", "retired"] | None = None
+    categories: list[str] | None = Field(default=None, max_length=8)
+
+    @field_validator("categories")
+    @classmethod
+    def _known_categories(cls, v):  # type: ignore[no-untyped-def]
+        return _check_categories(v)
 
 
 class EdgeCreate(ApiModel):

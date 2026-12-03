@@ -68,6 +68,14 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 | POST | `/api/v1/profiles/{profile_id}/deletion/cancel` | — | 200 `ProfileOut` | account |
 | POST | `/api/v1/session/active-profile` | `ActiveProfileSet` | 204 — | any session |
 
+### followups
+
+| Method | Path | Request | Success | Access |
+|---|---|---|---|---|
+| GET | `/api/v1/profiles/{profile_id}/followups` | — | 200 `FollowupList` | public |
+| GET | `/api/v1/studio/sessions/{session_id}/followups` | — | 200 `FollowupList` | public |
+| POST | `/api/v1/studio/sessions/{session_id}/followups` | `FollowupRequest` | 201 `FollowupResult` | public |
+
 ### identity
 
 | Method | Path | Request | Success | Access |
@@ -163,10 +171,15 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **FillBlankItem**: `type`, `sentence`, `answerKind`, `accepted`, `tolerance`?, `unit`?, `mathCheck`?, `hints`?, `explanation`, `difficulty`
 - **FlashcardItem**: `type`, `front`, `back`, `difficulty`
 - **Flowchart**: `template`, `steps`, `caption`
+- **FollowupList**: `followups`, `usedToday`, `limit`
+- **FollowupOut**: `id`, `step`, `question`, `answer`, `status`, `allowanceConsumed`, `createdAt`
+- **FollowupRequest**: `step`, `mode`?, `question`?
+- **FollowupResult**: `followup`, `message`, `helplines`?, `usedToday`, `limit`
 - **GenerationQueued**: `resolution`, `jobId`, `status`, `allowanceRemaining`
 - **GoalUpdate**: `target`
 - **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`
 - **Heartbeat**: `seconds`
+- **Helpline**: `name`, `number`
 - **I18nText**: `en`, `hi`?, `mr`?
 - **ItemView**: `id`, `position`, `type`, `difficulty`, `prompt`, `hints`, `scored`
 - **JobOut**: `id`, `status`, `journeyId`, `guidedMode`, `failureCode`, `message`, `suggestions`, `understand`, `allowanceRefunded`
@@ -192,10 +205,10 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **MatchingPair**: `left`, `right`
 - **McqItem**: `type`, `stem`, `options`, `correctIndex`, `distractorRationales`?, `hints`?, `explanation`, `mathCheck`?, `difficulty`
 - **MeOut**: `kind`, `account`, `learnerProfileId`, `activeProfileId`, `childMode`
-- **NodeCreate**: `kind`, `code`?, `subjectCode`?, `title`, `description`?, `classMin`?, `classMax`?, `parentId`?, `status`?
-- **NodeDetail**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `parent`, `children`, `prerequisites`, `boardTags`
-- **NodeOut**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`
-- **NodeUpdate**: `title`?, `description`?, `classMin`?, `classMax`?, `status`?
+- **NodeCreate**: `kind`, `code`?, `subjectCode`?, `title`, `description`?, `classMin`?, `classMax`?, `parentId`?, `status`?, `categories`?
+- **NodeDetail**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `parent`, `children`, `prerequisites`, `boardTags`
+- **NodeOut**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?
+- **NodeUpdate**: `title`?, `description`?, `classMin`?, `classMax`?, `status`?, `categories`?
 - **NumberLine**: `template`, `min`, `max`, `step`, `marks`?, `highlight`?, `caption`
 - **OtpRequest**: `phone`
 - **OtpRequestResult**: `status`?, `resendAfterSeconds`
@@ -227,6 +240,6 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **TimeStatus**: `limitMinutes`, `usedSeconds`, `extraSeconds`, `remainingSeconds`, `windDown`, `limitReached`
 - **Timeline**: `template`, `events`, `caption`
 - **TimelineEvent**: `when`, `what`
-- **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `score`
+- **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `score`
 - **Visual**: `spec`, `notice`
 - **WeeklyGoalOut**: `weekStart`, `target`, `achieved`, `met`

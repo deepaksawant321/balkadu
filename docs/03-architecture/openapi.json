@@ -1265,6 +1265,173 @@
         "title": "Flowchart",
         "type": "object"
       },
+      "FollowupList": {
+        "additionalProperties": false,
+        "properties": {
+          "followups": {
+            "items": {
+              "$ref": "#/components/schemas/FollowupOut"
+            },
+            "title": "Followups",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "usedToday": {
+            "title": "Usedtoday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "followups",
+          "usedToday",
+          "limit"
+        ],
+        "title": "FollowupList",
+        "type": "object"
+      },
+      "FollowupOut": {
+        "additionalProperties": false,
+        "properties": {
+          "allowanceConsumed": {
+            "title": "Allowanceconsumed",
+            "type": "boolean"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "answered",
+              "blocked",
+              "redirected",
+              "failed",
+              "safety_protocol"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "step",
+          "question",
+          "answer",
+          "status",
+          "allowanceConsumed",
+          "createdAt"
+        ],
+        "title": "FollowupOut",
+        "type": "object"
+      },
+      "FollowupRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "default": "ask",
+            "enum": [
+              "ask",
+              "explain_another_way"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "question": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Question",
+            "type": "string"
+          },
+          "step": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "title": "FollowupRequest",
+        "type": "object"
+      },
+      "FollowupResult": {
+        "additionalProperties": false,
+        "properties": {
+          "followup": {
+            "$ref": "#/components/schemas/FollowupOut"
+          },
+          "helplines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Helpline"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helplines"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "usedToday": {
+            "title": "Usedtoday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "followup",
+          "message",
+          "usedToday",
+          "limit"
+        ],
+        "title": "FollowupResult",
+        "type": "object"
+      },
       "GenerationQueued": {
         "additionalProperties": false,
         "description": "No library journey: one is being made (US-M2-01 AC2). Follow it at\n`GET /api/v1/studio/jobs/{jobId}/events` (SSE) or poll `GET /api/v1/studio/jobs/{jobId}`.",
@@ -1400,6 +1567,25 @@
           "seconds"
         ],
         "title": "Heartbeat",
+        "type": "object"
+      },
+      "Helpline": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "number"
+        ],
+        "title": "Helpline",
         "type": "object"
       },
       "I18nText": {
@@ -2588,6 +2774,14 @@
       "NodeCreate": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Categories",
+            "type": "array"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -2698,6 +2892,13 @@
               "$ref": "#/components/schemas/BoardTag"
             },
             "title": "Boardtags",
+            "type": "array"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
             "type": "array"
           },
           "children": {
@@ -2827,6 +3028,13 @@
       "NodeOut": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -2926,6 +3134,21 @@
       "NodeUpdate": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categories"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -4418,6 +4641,13 @@
       "TopicHit": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -6427,6 +6657,49 @@
         ]
       }
     },
+    "/api/v1/profiles/{profile_id}/followups": {
+      "get": {
+        "operationId": "conversation_review_api_v1_profiles__profile_id__followups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conversation Review",
+        "tags": [
+          "followups"
+        ]
+      }
+    },
     "/api/v1/profiles/{profile_id}/recommendations": {
       "get": {
         "operationId": "recommendations_api_v1_profiles__profile_id__recommendations_get",
@@ -7224,6 +7497,100 @@
         "summary": "Update Session",
         "tags": [
           "studio"
+        ]
+      }
+    },
+    "/api/v1/studio/sessions/{session_id}/followups": {
+      "get": {
+        "operationId": "list_for_session_api_v1_studio_sessions__session_id__followups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List For Session",
+        "tags": [
+          "followups"
+        ]
+      },
+      "post": {
+        "operationId": "ask_api_v1_studio_sessions__session_id__followups_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "followups"
         ]
       }
     },

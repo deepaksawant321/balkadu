@@ -121,3 +121,18 @@ class RubricJudgement(TaskOutput):
     one_improvement: str = Field(max_length=240)
     off_topic_or_unsafe: bool
     confidence: float = Field(ge=0, le=1)
+
+
+# =============================================================================
+# Follow-up questions and "explain another way" (FR-M2-09…11), 13+ and adults
+# =============================================================================
+class FollowupAnswer(TaskOutput):
+    """tutor.followup: grounded in the lesson the learner is on. `relevance` and the flags are
+    the model's reading of the question; the service decides what to show (rules in code)."""
+
+    relevance: Literal["on_topic", "off_topic", "unsafe"]
+    answer: str = Field(max_length=1200)
+    self_harm_signal: bool = False
+    contact_attempt: bool = False
+    jailbreak_attempt: bool = False
+    confidence: float = Field(ge=0, le=1)

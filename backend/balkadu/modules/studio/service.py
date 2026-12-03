@@ -115,7 +115,12 @@ def policy_action(band: str, category: str) -> Action:
 # =============================================================================
 async def _filter(session: AsyncSession, ctx: AuthContext) -> library.LearnerFilter:
     profile = await family.current_learner(session, ctx)
-    return library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
+    return library.LearnerFilter(
+        profile_id=profile.id,
+        band=profile.current_band,
+        language=profile.preferred_language,
+        blocked=await family.blocked_categories(session, profile),
+    )
 
 
 # Library-first by fuzzy topic match (until embeddings, F18). The classified path needs a close
@@ -151,7 +156,12 @@ async def resolve(
 ) -> Resolution | GenerationQueued:
     profile = await family.current_learner(session, ctx)
     await timeguard.require_time_left(session, profile)
-    f = library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
+    f = library.LearnerFilter(
+        profile_id=profile.id,
+        band=profile.current_band,
+        language=profile.preferred_language,
+        blocked=await family.blocked_categories(session, profile),
+    )
 
     if req.node_id is not None:
         # Difficulty follows mastery once there is evidence on the skill (§8.5), else stays at 2.
@@ -248,6 +258,8 @@ async def _start_generation(
             extra={"limit": limit, "resetsAt": _next_ist_midnight(), "suggestions": suggestions},
         )
     node = await content.find_or_create_topic_node(session, c.normalized_topic, c.subject_code)
+    if f.blocked and set(node.categories or ()) & set(f.blocked):  # a parent blocked this category (US-M4-03)
+        raise TopicBlocked("This topic is turned off for you. Try something else to learn.", extra={"suggestions": []})
     job = await generation.queue_generation(
         session,
         runner,
@@ -308,6 +320,14 @@ async def job_out(session: AsyncSession, kv: KeyValueStore, job: GenerationJob, 
     )
 
 
+def support_message(language: str, band: str) -> tuple[str, list[dict[str, str]]]:
+    """The fixed support text and helplines shown when a safety protocol is triggered."""
+    return (
+        _SUPPORT_TEXT.get(language, _SUPPORT_TEXT["en"]),
+        _HELPLINES_MINOR if band != "18+" else _HELPLINES_ADULT,
+    )
+
+
 async def _open_safety_case(session: AsyncSession, settings: Settings, f: library.LearnerFilter) -> None:
     """P1 case for the safety team (FR-M7-05). The response to the learner is an error status,
     which rolls the request back, so the case is written after the request in its own
@@ -335,6 +355,14 @@ async def _open_safety_case(session: AsyncSession, settings: Settings, f: librar
 
     write_after_request(session, write)
     log.warning("safety_case_opened", priority="P1", category="self_harm")
+
+
+async def open_safety_case(
+    session: AsyncSession, settings: Settings, profile_id: UUID, band: str, language: str
+) -> None:
+    await _open_safety_case(
+        session, settings, library.LearnerFilter(profile_id=profile_id, band=band, language=language)
+    )
 
 
 async def catalogue(
