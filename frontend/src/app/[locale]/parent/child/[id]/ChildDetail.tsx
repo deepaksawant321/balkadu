@@ -11,19 +11,37 @@ import { Link } from "@/i18n/navigation";
 import { card, cn } from "@/lib/cn";
 import { ACTIVITY_LOG, BAND_LABEL, CHILD_STATS, PROFILES, SKILLS } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
+import { LIVE } from "@/lib/api/auth";
+import { useFamily } from "@/lib/parent/useFamily";
 
-const TABS = ["Progress", "Activity", "Conversations", "Controls"] as const;
+const DEMO_TABS = ["Progress", "Activity", "Conversations", "Controls"] as const;
+// Live: progress, activity and conversation views are not wired yet, so only Controls is offered.
+const LIVE_TABS = ["Controls"] as const;
+type Tab = (typeof DEMO_TABS)[number];
 
 export function ChildDetail({ id }: { id: string }) {
-  const child = PROFILES.find((p) => p.id === id && p.role === "child") ?? PROFILES[0];
-  const stats = CHILD_STATS[child.id] ?? { id: child.id, mastered: 0, journeys: 0, minutes: [0, 0, 0, 0, 0, 0, 0], flags: 0, consent: "active" as const };
+  const family = useFamily();
+  const TABS: readonly Tab[] = LIVE ? LIVE_TABS : DEMO_TABS;
+  const child = (LIVE ? family.children : PROFILES).find((p) => p.id === id && p.role === "child") ?? (LIVE ? undefined : PROFILES[0]);
+  const stats = (LIVE ? family.stats[id] : CHILD_STATS[id]) ?? { id, mastered: 0, journeys: 0, minutes: [0, 0, 0, 0, 0, 0, 0], flags: 0, consent: "active" as const };
   const demo = useDemo();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Progress");
+  const [tab, setTab] = useState<Tab>(LIVE ? "Controls" : "Progress");
   const counts = {
     mastered: SKILLS.filter((s) => masteryState(s.score, s.fading) === "mastered").length,
     practising: SKILLS.filter((s) => masteryState(s.score) === "practising").length,
     help: SKILLS.filter((s) => masteryState(s.score) === "learning").length,
   };
+
+  if (!child) {
+    return (
+      <div>
+        <Link href="/parent" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold text-text-muted hover:text-ink">
+          <Icon name="arrowLeft" size={18} /> Family
+        </Link>
+        <p role={family.error ? "alert" : "status"} className="mt-4 text-text-muted">{family.loading ? "Loading…" : (family.error ?? "We couldn't find that child.")}</p>
+      </div>
+    );
+  }
 
   return (
     <div>
