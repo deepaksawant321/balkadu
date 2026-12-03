@@ -53,3 +53,30 @@ describe("subjects and catalogue", () => {
     expect(isUuid("comparing-fractions")).toBe(false);
   });
 });
+
+import { reasonText, resumeOf, upNext, type Recommendation } from "./learner";
+
+const rec = (over: Partial<Recommendation>): Recommendation => ({ type: "next", priority: 50, reasonCode: "next_skill", params: {}, ...over }) as Recommendation;
+
+describe("recommendations", () => {
+  it("writes a 'Because…' line for each reason code, with its figures", () => {
+    expect(reasonText({ reasonCode: "review_due", params: { skill: "Food chains", daysSince: 21 } })).toBe("Because it's been 21 days since you practised Food chains.");
+    expect(reasonText({ reasonCode: "practise_shaky", params: { skill: "Fractions", score: 41.6 } })).toBe("Because Fractions is still new to you (42).");
+    expect(reasonText({ reasonCode: "next_skill", params: { skill: "Decimals" } })).toBe("Because you're ready for Decimals.");
+    expect(reasonText({ reasonCode: "something_new", params: {} })).toBe("Picked for you.");
+  });
+
+  it("separates the open journey from the up-next list", () => {
+    const recs = [
+      rec({ type: "continue", reasonCode: "continue_journey", params: { title: "Comparing fractions" }, journeyId: "j1", sessionId: "s1" }),
+      rec({ type: "review", reasonCode: "review_due", params: { skill: "States of matter", daysSince: 25 }, nodeId: "n1" }),
+      rec({ type: "next", params: {} }),
+    ];
+    expect(resumeOf(recs)).toEqual({ title: "Comparing fractions", journeyId: "j1", sessionId: "s1" });
+    expect(upNext(recs)).toEqual([{ type: "review", title: "States of matter", reason: "Because it's been 25 days since you practised States of matter.", journeyId: undefined, nodeId: "n1" }]);
+  });
+
+  it("has no resume card when nothing is open", () => {
+    expect(resumeOf([rec({})])).toBeNull();
+  });
+});
