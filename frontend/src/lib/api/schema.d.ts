@@ -658,6 +658,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recommendations */
+        get: operations["recommendations_api_v1_profiles__profile_id__recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Skills */
+        get: operations["skills_api_v1_profiles__profile_id__skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session/active-profile": {
         parameters: {
             query?: never;
@@ -1939,6 +1973,35 @@ export interface components {
             /** Schoolname */
             schoolName?: string | null;
         };
+        /** Recommendation */
+        Recommendation: {
+            /** Journeyid */
+            journeyId?: string | null;
+            /** Nodeid */
+            nodeId?: string | null;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Priority */
+            priority: number;
+            /** Reasoncode */
+            reasonCode: string;
+            /** Sessionid */
+            sessionId?: string | null;
+            /** Subjectcode */
+            subjectCode?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "continue" | "review" | "practise" | "next";
+        };
+        /** RecommendationsOut */
+        RecommendationsOut: {
+            /** Recommendations */
+            recommendations: components["schemas"]["Recommendation"][];
+        };
         /**
          * ReportCreate
          * @description "I think this answer is wrong" (FR-M3-08). No free text: little learners can't type
@@ -2076,6 +2139,52 @@ export interface components {
             locale: "en" | "hi" | "mr";
             /** Termsversion */
             termsVersion: string;
+        };
+        /** SkillMastery */
+        SkillMastery: {
+            /** Classmax */
+            classMax: number | null;
+            /** Classmin */
+            classMin: number | null;
+            /** Distinctdays */
+            distinctDays: number;
+            /** Evidencecount */
+            evidenceCount: number;
+            /** Lastevidenceat */
+            lastEvidenceAt: string | null;
+            /** Masteredat */
+            masteredAt: string | null;
+            /** Nextreviewon */
+            nextReviewOn: string | null;
+            /** Score */
+            score: number;
+            /**
+             * Skillid
+             * Format: uuid
+             */
+            skillId: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_started" | "learning" | "practising" | "mastered" | "fading";
+            /** Subjectcode */
+            subjectCode: string | null;
+            /** Targetdifficulty */
+            targetDifficulty: number;
+            /** Title */
+            title: {
+                [key: string]: string;
+            };
+        };
+        /** SkillsOut */
+        SkillsOut: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Skills */
+            skills: components["schemas"]["SkillMastery"][];
         };
         /** StepView */
         StepView: {
@@ -3448,6 +3557,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommendations_api_v1_profiles__profile_id__recommendations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skills_api_v1_profiles__profile_id__skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillsOut"];
                 };
             };
             /** @description Validation Error */

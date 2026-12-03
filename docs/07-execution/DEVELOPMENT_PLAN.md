@@ -18,7 +18,7 @@ This plan picks up from increment 2 (journey generation done, commit `f37950f`) 
 | P4 Library & skill map | 🟡 Partial | Pilot syllabus authoring (Classes 4–9 Maths + Science), embeddings, topic-request queue |
 | M2 Studio | 🟢 Core done | Follow-ups / "explain another way", generation for catalogue misses |
 | M3 Activity engine | 🟢 Built (increment 3) | XP/mastery in results, SymPy, input moderation |
-| **M4 Learning intelligence** | 🟡 Evidence log built | **Next:** mastery, recommendations |
+| **M4 Learning intelligence** | 🟢 Built (increment 4) | Diagnostics (pre/post), `prerequisite_gap`, calibration |
 | M5 Rewards | 🔴 Not started | XP, levels, badges, weekly goal |
 | M6 Dashboards | 🔴 Not started | Learner + parent views, weekly email |
 | P6 Localisation | 🟡 Backend strings only | next-intl catalogues EN/HI/MR, legal notice texts |
@@ -40,7 +40,7 @@ Each increment is a vertical slice: migration (if any) → service → API → t
 5. **Session completion** — summary (score, correct/total, skills touched) on `PATCH … complete`.
 - **Done when:** all 5 types scored end to end in integration tests; tampered option order rejected; replayed idempotency key returns the original result.
 
-### Increment 4 · Mastery and next-up (M4 v0)
+### Increment 4 · Mastery and next-up (M4 v0) — ✅ built 2026-12-03
 1. Mastery model per skill (Elo/BKT-style, parameters in config, deterministic and unit-tested).
 2. Mastery read API (`GET /profiles/{id}/skills`) with parent-visible framing (Q-8: "educational evidence").
 3. Rule-based recommendations: "practise shaky skills", "next skill in tree" respecting prerequisites; feeds library lookup difficulty (replaces fixed difficulty 2, US-M2-02 AC2).

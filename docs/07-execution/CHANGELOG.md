@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-03 (Increment 4: mastery and next-up)
+- Code: `modules/intelligence` with the pure mastery model `elo-v1` and memory model `mem-v1` (`mastery.py`), persistence by full replay of non-invalidated evidence (`recompute`, called after every counted answer, on session completion and when a wrong-answer report invalidates evidence), `GET /api/v1/profiles/{id}/skills` and `GET /api/v1/profiles/{id}/recommendations` (continue, review, practise, next, each with a reason code), the nightly fade refresh in the maintenance job, and library lookup by `nodeId` now using the mastery target difficulty once a skill has evidence. No migration (tables existed). Tests: 412 passed, 4 skipped (was 383).
+- Docs: IMPLEMENTATION_STATUS (module 12), regenerated API specification, frontend API types.
+
 ## 2026-12-01 (Frontend F1: scaffold)
 - Code: `frontend/` Next.js 16 app with strict TypeScript, Tailwind v4 theme generated from `design-tokens.json` (skins, dark mode, Devanagari line height), self-hosted fonts, next-intl EN/HI/MR routing, typed OpenAPI client with CSRF middleware, Vitest (18 tests), bundle budget script, CI job `frontend`; `.claude/launch.json` runs it on port 3000 (the old prototype moved to 3001).
 - Docs: frontend README, IMPLEMENTATION_STATUS (module 11), DEVELOPMENT_PLAN.

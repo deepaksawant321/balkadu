@@ -27,6 +27,7 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
+from balkadu.modules.intelligence.service import refresh_fading
 from balkadu.platform.audit import audit
 
 log = structlog.get_logger(__name__)
@@ -42,6 +43,7 @@ class MaintenanceResult:
     deletions_failed_total: int = 0
     retention: dict[str, Any] = field(default_factory=dict)
     review_samples_queued: int = 0
+    skills_faded: int = 0
 
     @property
     def ok(self) -> bool:
@@ -75,6 +77,10 @@ async def run_nightly(engine: AsyncEngine, *, batch_size: int = 100, max_batches
         result.deletions_failed_total = (await conn.execute(_FAILED)).scalar_one()
         # Human-review sampling of auto-validated journeys, rate from platform.config (D-012).
         result.review_samples_queued = (await conn.execute(text("SELECT content.queue_review_samples()"))).scalar_one()
+
+    # Mastered skills whose recall has lapsed become `fading` (LEARNING_INTELLIGENCE §8.2).
+    async with AsyncSession(engine) as session, session.begin():
+        result.skills_faded = await refresh_fading(session)
 
     # Heartbeat in its own transaction, after the work, so it only exists for a finished run.
     async with AsyncSession(engine) as session, session.begin():

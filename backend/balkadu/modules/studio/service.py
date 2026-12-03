@@ -33,6 +33,7 @@ from balkadu.modules.content.models import Journey, JourneyVersion
 from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.schemas import AuthContext
+from balkadu.modules.intelligence import service as intelligence
 from balkadu.modules.studio import generation
 from balkadu.modules.studio.models import GenerationJob, JourneySession
 from balkadu.modules.studio.schemas import (
@@ -149,7 +150,9 @@ async def resolve(
     f = library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
 
     if req.node_id is not None:
-        matches = await library.find_for_nodes(session, f, [req.node_id])
+        # Difficulty follows mastery once there is evidence on the skill (§8.5), else stays at 2.
+        target = await intelligence.skill_difficulty(session, profile.id, req.node_id) or 2
+        matches = await library.find_for_nodes(session, f, [req.node_id], target_difficulty=target)
         if matches:
             return await _hit(session, matches)
         raise NotInLibrary("There's no lesson on this topic for you yet.", extra={"suggestions": []})

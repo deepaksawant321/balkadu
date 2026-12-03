@@ -3279,6 +3279,106 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "Recommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journeyid"
+          },
+          "nodeId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nodeid"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "number"
+          },
+          "reasonCode": {
+            "title": "Reasoncode",
+            "type": "string"
+          },
+          "sessionId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionid"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "type": {
+            "enum": [
+              "continue",
+              "review",
+              "practise",
+              "next"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "priority",
+          "reasonCode",
+          "params"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "RecommendationsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recommendations"
+        ],
+        "title": "RecommendationsOut",
+        "type": "object"
+      },
       "ReportCreate": {
         "additionalProperties": false,
         "description": "\"I think this answer is wrong\" (FR-M3-08). No free text: little learners can't type\n(PRD §4.1); the case records the learner's own last answer to the item instead.",
@@ -3605,6 +3705,161 @@
           "termsVersion"
         ],
         "title": "SignupDetails",
+        "type": "object"
+      },
+      "SkillMastery": {
+        "additionalProperties": false,
+        "properties": {
+          "classMax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmax"
+          },
+          "classMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmin"
+          },
+          "distinctDays": {
+            "title": "Distinctdays",
+            "type": "integer"
+          },
+          "evidenceCount": {
+            "title": "Evidencecount",
+            "type": "integer"
+          },
+          "lastEvidenceAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastevidenceat"
+          },
+          "masteredAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masteredat"
+          },
+          "nextReviewOn": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextreviewon"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "skillId": {
+            "format": "uuid",
+            "title": "Skillid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "not_started",
+              "learning",
+              "practising",
+              "mastered",
+              "fading"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "targetDifficulty": {
+            "title": "Targetdifficulty",
+            "type": "integer"
+          },
+          "title": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Title",
+            "type": "object"
+          }
+        },
+        "required": [
+          "skillId",
+          "title",
+          "subjectCode",
+          "classMin",
+          "classMax",
+          "score",
+          "state",
+          "evidenceCount",
+          "distinctDays",
+          "masteredAt",
+          "lastEvidenceAt",
+          "nextReviewOn",
+          "targetDifficulty"
+        ],
+        "title": "SkillMastery",
+        "type": "object"
+      },
+      "SkillsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillMastery"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills",
+          "counts"
+        ],
+        "title": "SkillsOut",
         "type": "object"
       },
       "StepView": {
@@ -5779,6 +6034,92 @@
         "summary": "Cancel Deletion",
         "tags": [
           "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/recommendations": {
+      "get": {
+        "operationId": "recommendations_api_v1_profiles__profile_id__recommendations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recommendations",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/skills": {
+      "get": {
+        "operationId": "skills_api_v1_profiles__profile_id__skills_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Skills",
+        "tags": [
+          "intelligence"
         ]
       }
     },

@@ -17,6 +17,7 @@ from balkadu.modules.family import service as family_service
 from balkadu.modules.family.consent import ConsentVerifier, build_verifier
 from balkadu.modules.identity import api as identity_api
 from balkadu.modules.identity.sms import SmsSender, build_sms_sender
+from balkadu.modules.intelligence import api as intelligence_api
 from balkadu.modules.studio import api as studio_api
 from balkadu.modules.studio.generation import GenerationRunner
 from balkadu.platform.config import Settings, get_settings
@@ -82,6 +83,7 @@ def create_app(
     app.include_router(content_api.admin)
     app.include_router(studio_api.router)
     app.include_router(activities_api.router)
+    app.include_router(intelligence_api.router)
 
     @app.get("/api/health", tags=["platform"])
     async def health() -> dict[str, str]:

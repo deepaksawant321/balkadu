@@ -38,6 +38,7 @@ from balkadu.modules.content.models import Item, Journey, Node
 from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.schemas import AuthContext
+from balkadu.modules.intelligence import service as intelligence
 from balkadu.modules.intelligence.models import Evidence
 from balkadu.modules.studio.models import JourneySession
 from balkadu.platform.config import Settings
@@ -282,6 +283,8 @@ async def submit_attempt(
             weight=gate.confidence,
             now=now,
         )
+    if skill_id is not None and any(isinstance(o, Evidence) for o in session.new):
+        await intelligence.recompute(session, profile.id, skill_id, now)
     row.current_item = item.position
     row.last_activity_at = now
 
@@ -366,6 +369,7 @@ async def close_unfinished(session: AsyncSession, row: JourneySession) -> None:
     attempts = list((await session.execute(select(Attempt).where(Attempt.session_id == row.id))).scalars())
     seconds = {a.item_id for a in attempts if a.attempt_no == 2}
     now = utcnow()
+    touched: list[UUID] = []
     for a in attempts:
         if a.attempt_no != 1 or a.is_correct is not False or a.item_id in seconds or not a.counts_for_mastery:
             continue
@@ -385,6 +389,8 @@ async def close_unfinished(session: AsyncSession, row: JourneySession) -> None:
                 weight=ev_rules.weight(a.time_ms),
                 now=now,
             )
+            touched.append(skill_id)
+    await intelligence.recompute_many(session, row.profile_id, touched)
 
 
 # =============================================================================
@@ -440,10 +446,22 @@ async def report_item(
         )
     ).scalar_one()
     mine = select(Attempt.id).where(Attempt.profile_id == profile.id, Attempt.item_id == item.id)
+    affected = list(
+        (
+            await session.execute(
+                select(Evidence.skill_id)
+                .where(
+                    Evidence.profile_id == profile.id, Evidence.invalidated_at.is_(None), Evidence.attempt_id.in_(mine)
+                )
+                .distinct()
+            )
+        ).scalars()
+    )
     await session.execute(
         update(Evidence)
         .where(Evidence.profile_id == profile.id, Evidence.invalidated_at.is_(None), Evidence.attempt_id.in_(mine))
         .values(invalidated_at=now)
     )
+    await intelligence.recompute_many(session, profile.id, affected)
     log.info("content_report_opened", item_id=str(item.id))
     return case_id, True

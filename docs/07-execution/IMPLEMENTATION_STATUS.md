@@ -1,7 +1,7 @@
 # BALKADU · Implementation Status
 
-**Last updated:** 2026-11-30 · **Phase:** 8 (MVP implementation), increments 1–2 + review fixes; increment 3 (activities and scoring) built. Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
-**Test result:** `uv run pytest` → **383 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
+**Last updated:** 2026-12-03 · **Phase:** 8 (MVP implementation), increments 1–2 + review fixes; increments 3 (activities and scoring) and 4 (mastery and next-up) built. Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
+**Test result:** `uv run pytest` → **412 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
@@ -227,6 +227,23 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - not built yet: PWA manifest and service worker, offline IndexedDB stores, TanStack Query, Radix primitives, Storybook, Playwright and axe, Lighthouse CI (they arrive with the screens that need them, F2–F8);
   - the backend's `allowed_origins` default is `https://localhost:3000`; local development over http needs `BALKADU_ALLOWED_ORIGINS` set.
 
+### 12. Mastery and recommendations (increment 4)
+- **Plan:** PRD FR-M4-03…08, US-M2-02 AC2; LEARNING_INTELLIGENCE §8 (`elo-v1`), §9 (rule-based recommendations), §10.1 (`mem-v1`).
+- **Built** (`modules/intelligence/`):
+  - `mastery.py` (pure): per-skill ability θ with item difficulty, decaying learning rate and the rapid-guess weight; score = 100·σ(θ); the five-state machine with the "two distinct days" rule for `mastered`; the memory model (stability, retrievability R, initial stability, review and lapse updates); fading after 21 days or R < 0.80, and the return to mastered only after a review day with quality ≥ 0.6. The spec's worked examples (§8.3, §10.2) are unit-test vectors;
+  - `service.recompute()` replays the learner-skill's non-invalidated evidence in time order and stores the row in `intelligence.mastery` (θ and memory in `params`) plus a `mastery_transitions` row when the state changes. It runs after each counted answer or grading, after session completion closes unfinished items, and after a wrong-answer report invalidates evidence (BR-CNT-6), all in the request's own transaction. One code path serves incremental updates and full recomputes, so they cannot disagree;
+  - `GET /api/v1/profiles/{id}/skills`: the learner's skills with score, state (a due fade is shown even before the job saves it), evidence count, distinct days, next review date and the target difficulty; counts per state. Own session, owner or guardian; others get 404;
+  - `GET /api/v1/profiles/{id}/recommendations`: `continue` (open journey active in the last 14 days), `review` (recall below 90%, or fading), `practise` (learning or practising with evidence in 30 days, not practised today) and `next` (not-started skills whose prerequisites are all mastered or fading, class range ±1 when the profile has a class). Priorities and constraints follow §9.2: top 5, at most 1 continue and 2 review, −15 for a third item from one subject. Each item carries a `reasonCode` and `params` for i18n, no model text (FR-M4-08);
+  - the nightly maintenance job saves `fading` for mastered skills whose time has come (`skillsFaded` in its log and audit row);
+  - library lookup by `nodeId` uses the mastery target difficulty (§8.5) once the skill has evidence, and stays at 2 before that (US-M2-02 AC2).
+- **Tests:** 20 unit tests (`test_mastery_unit.py`, including a 300-sequence check that every state satisfies the database CHECKs) and 10 integration tests (`test_mastery.py`: creation, wrong answers, invalidation, replay safety, nightly fade, each recommendation type, authentication).
+- **Outstanding:**
+  - XP, mastery and badge fields in the attempt result are still fixed (increment 5 for XP and badges; mastery is now available from the new endpoints rather than the attempt result);
+  - `curiosity` and `assignment` recommendations, the dismissal penalty, parent-blocked categories and the time-limit constraint (increment 6) are not applied; `continue`, `review`, `practise` and `next` are rules over the graph, not yet personalised by interests;
+  - explain-back evidence uses y = 1 or 0 from `correct` (score ≥ 2); a graded 1 of 3 counts as wrong, where §6.2 would give 0.33. Add the rubric score to evidence if the eval suite shows it matters;
+  - `prerequisite_gap`, `chapter_progress`, pre/post diagnostics (FR-M4-09) and per-item difficulty calibration (§8.6) are not built;
+  - `current_band` still follows the band at creation (no nightly band refresh yet).
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
@@ -255,4 +272,4 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend scaffold (F1) is built; screens start with F2 (onboarding).
-5. Increment 2 done (not yet run against live Vertex AI); increment 3 (activities and scoring) done → mastery and recommendations (increment 4) next, per [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+5. Increment 2 done (not yet run against live Vertex AI); increments 3 (activities and scoring) and 4 (mastery and recommendations) done → motivation (increment 5: XP, levels, badges) next, per [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).

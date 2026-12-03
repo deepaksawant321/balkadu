@@ -85,6 +85,13 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 | DELETE | `/api/v1/devices/{device_id}` | — | 204 — | account |
 | POST | `/api/v1/session/exit-child-mode` | `PinVerify` | 204 — | any session |
 
+### intelligence
+
+| Method | Path | Request | Success | Access |
+|---|---|---|---|---|
+| GET | `/api/v1/profiles/{profile_id}/recommendations` | — | 200 `RecommendationsOut` | public |
+| GET | `/api/v1/profiles/{profile_id}/skills` | — | 200 `SkillsOut` | public |
+
 ### platform
 
 | Method | Path | Request | Success | Access |
@@ -170,6 +177,8 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **PinVerify**: `pin`
 - **ProfileOut**: `id`, `kind`, `displayName`, `band`, `preferredLanguage`, `avatarKey`, `accessMode`, `status`, `schoolName`, `classLevel`, `board`, `interests`, `username`?, `controls`?, `createdAt`
 - **ProfileUpdate**: `displayName`?, `preferredLanguage`?, `avatarKey`?, `interests`?, `schoolName`?, `classLevel`?, `board`?
+- **Recommendation**: `type`, `priority`, `reasonCode`, `params`, `nodeId`?, `journeyId`?, `sessionId`?, `subjectCode`?
+- **RecommendationsOut**: `recommendations`
 - **ReportCreate**: `sessionId`
 - **ReportOut**: `caseId`
 - **Resolution**: `resolution`, `journey`, `alternatives`, `guidedMode`?
@@ -178,6 +187,8 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **SessionStart**: `journeyId`, `origin`?
 - **SessionUpdate**: `currentStep`?, `currentItem`?, `status`?
 - **SignupDetails**: `birthYear`, `birthMonth`, `locale`?, `acceptTerms`, `termsVersion`
+- **SkillMastery**: `skillId`, `title`, `subjectCode`, `classMin`, `classMax`, `score`, `state`, `evidenceCount`, `distinctDays`, `masteredAt`, `lastEvidenceAt`, `nextReviewOn`, `targetDifficulty`
+- **SkillsOut**: `skills`, `counts`
 - **StepView**: `kind`, `hook`?, `cards`?, `visuals`?, `itemPositions`?, `recap`?
 - **SubjectOut**: `code`, `name`, `sortOrder`, `isCuriosity`
 - **TimeLimitRange**: `min`, `max`, `required`
