@@ -1070,6 +1070,30 @@
         "title": "ExplanationCard",
         "type": "object"
       },
+      "ExtendRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "maximum": 60.0,
+            "minimum": 5.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "pin": {
+            "maxLength": 6,
+            "minLength": 4,
+            "pattern": "^\\d{4,6}$",
+            "title": "Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "minutes"
+        ],
+        "title": "ExtendRequest",
+        "type": "object"
+      },
       "FillBlankItem": {
         "additionalProperties": false,
         "properties": {
@@ -1360,6 +1384,22 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Heartbeat": {
+        "additionalProperties": false,
+        "properties": {
+          "seconds": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seconds"
+        ],
+        "title": "Heartbeat",
         "type": "object"
       },
       "I18nText": {
@@ -3131,6 +3171,66 @@
         "title": "PinVerify",
         "type": "object"
       },
+      "ProblemReport": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "wrong_content",
+              "inappropriate_content",
+              "contact_attempt",
+              "personal_data",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "profileId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profileid"
+          },
+          "targetId": {
+            "format": "uuid",
+            "title": "Targetid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "journey",
+              "item"
+            ],
+            "title": "Targettype",
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "category"
+        ],
+        "title": "ProblemReport",
+        "type": "object"
+      },
       "ProfileOut": {
         "additionalProperties": false,
         "properties": {
@@ -3488,6 +3588,26 @@
           "recommendations"
         ],
         "title": "RecommendationsOut",
+        "type": "object"
+      },
+      "ReportAck": {
+        "additionalProperties": false,
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "title": "Caseid",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "caseId",
+          "created"
+        ],
+        "title": "ReportAck",
         "type": "object"
       },
       "ReportCreate": {
@@ -4188,6 +4308,59 @@
           "required"
         ],
         "title": "TimeLimitRange",
+        "type": "object"
+      },
+      "TimeStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "extraSeconds": {
+            "title": "Extraseconds",
+            "type": "integer"
+          },
+          "limitMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitminutes"
+          },
+          "limitReached": {
+            "title": "Limitreached",
+            "type": "boolean"
+          },
+          "remainingSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remainingseconds"
+          },
+          "usedSeconds": {
+            "title": "Usedseconds",
+            "type": "integer"
+          },
+          "windDown": {
+            "title": "Winddown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "limitMinutes",
+          "usedSeconds",
+          "extraSeconds",
+          "remainingSeconds",
+          "windDown",
+          "limitReached"
+        ],
+        "title": "TimeStatus",
         "type": "object"
       },
       "Timeline": {
@@ -6474,6 +6647,57 @@
         ]
       }
     },
+    "/api/v1/reports": {
+      "post": {
+        "operationId": "report_problem_api_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAck"
+                }
+              }
+            },
+            "description": "Already reported: the open case"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Problem",
+        "tags": [
+          "safety"
+        ]
+      }
+    },
     "/api/v1/session/active-profile": {
       "post": {
         "operationId": "set_active_profile_api_v1_session_active_profile_post",
@@ -7000,6 +7224,109 @@
         "summary": "Update Session",
         "tags": [
           "studio"
+        ]
+      }
+    },
+    "/api/v1/time/extend": {
+      "post": {
+        "operationId": "extend_api_v1_time_extend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extend",
+        "tags": [
+          "time"
+        ]
+      }
+    },
+    "/api/v1/time/heartbeat": {
+      "post": {
+        "operationId": "heartbeat_api_v1_time_heartbeat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Heartbeat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Heartbeat",
+        "tags": [
+          "time"
+        ]
+      }
+    },
+    "/api/v1/time/status": {
+      "get": {
+        "operationId": "time_status_api_v1_time_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Time Status",
+        "tags": [
+          "time"
         ]
       }
     }

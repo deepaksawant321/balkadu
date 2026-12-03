@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from balkadu.modules.identity.models import Account, EnrolledDevice, LearnerCredential, ParentPin, Session, StaffRole
 from balkadu.modules.identity.schemas import AuthContext, SignupDetails
 from balkadu.modules.identity.sms import SmsSender
+from balkadu.modules.notifications import service as notifications
 from balkadu.platform.ages import is_adult
 from balkadu.platform.audit import audit
 from balkadu.platform.config import Settings
@@ -655,7 +656,7 @@ async def learner_login(
                 .where(LearnerCredential.profile_id == profile_id)
                 .values(failed_count=0, locked_until=lock_until)
             )
-            # The parent-alert source until the notifications module exists.
+            # The audit row is the record; the parent also gets an email.
             await audit(
                 s,
                 actor_type="system",
@@ -665,6 +666,7 @@ async def learner_login(
                 resource_ref=profile_id,
                 metadata={"kind": kind, "enrolledDevice": enrolled},
             )
+            await notifications.enqueue_for_guardians(s, profile_id, "pin_lockout.v1")
 
         write_after_request(session, record_failure)
         raise await fail()

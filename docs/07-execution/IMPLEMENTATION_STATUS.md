@@ -1,7 +1,7 @@
 # BALKADU · Implementation Status
 
 **Last updated:** 2026-12-03 · **Phase:** 8 (MVP implementation), increments 1–2 + review fixes; increments 3 (activities and scoring), 4 (mastery and next-up) and 5 (rewards) built. Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
-**Test result:** `uv run pytest` → **442 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
+**Test result:** `uv run pytest` → **463 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
@@ -261,6 +261,21 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - badge titles exist in English only (Hindi and Marathi need native review); the `family_learner` criterion is a simple proxy (an adult who is also a guardian completed a journey);
   - band-adjusted XP for 5-8 stickers and the celebration copy are frontend work; no loss-aversion text is returned by the API (BR-RWD-5);
   - `explain_back` XP is paid on the counted grading only; capped awards are not retried later the same day.
+
+### 14. Control and safety enforcement, part 1 (increment 6)
+- **Plan:** PRD US-M7-01, FR-M7-02, FR-M7-04, FR-P9-01…03, BR-ACC-4; DEVELOPMENT_PLAN increment 6 items 1, 4, 5, 6.
+- **Built:**
+  - **Time limits** (`modules/timeguard/`, migration 0017): `POST /api/v1/time/heartbeat` (1–60 s of active time per report, stored per IST day in `metering.daily_usage`), `GET /api/v1/time/status` (limit, used, remaining, `windDown` at 5 minutes, `limitReached`). The limit is read from the parent's controls on every call, so a change applies at once (FR-M7-02). At the limit a new lesson cannot start (`POST /studio/sessions` for a new session, `POST /studio/journeys`) → 403 `time_limit_reached`; a lesson already open can be resumed and finished. `POST /api/v1/time/extend` adds 5–60 minutes for that day with the parent PIN (up to 4 h a day), through the normal PIN lockout; adults and profiles without a limit have nothing to extend;
+  - **Notifications** (`modules/notifications/`, migration 0018): outbox on `notifications.messages` holding a template name and identifiers only; `enqueue_for_guardians` is idempotent by `dedupe_key`; the dispatcher sends each message in its own transaction, retries up to 5 runs, and marks phone-only parents `suppressed` with `no_email` rather than losing the alert. Two templates: `safety_case.v1` (a supportive note with the helplines, never the child's words) and `pin_lockout.v1`. Enqueued from inside the existing after-request writes, so they survive the error response. The nightly job dispatches (`notificationsSent`, `notificationsFailed` in its log); `EmailSender` has console and capture adapters, and production refuses them (`BALKADU_EMAIL_PROVIDER`);
+  - **Band refresh** (`family/bands.py`, in the nightly job): children are moved to their current band; a 9-12 PIN login ends at 13 (credential and sessions removed, access mode becomes child mode); the daily limit is clamped into the new band's range; entering 13-17 turns on that band's AI follow-up and generation defaults; blocked categories are kept; each change is audited. A child who turns 18 is counted (`childrenTurned18`) and left unchanged;
+  - **Report a problem** (`modules/safety/`): `POST /api/v1/reports` for a lesson or a question, by a learner or a parent, into `safety.cases` (inappropriate content, contact and personal data P2 with 24 h; wrong content and other P3 with 72 h); one open case per reporter, target and category; under-13s pick a category only.
+- **Tests:** 5 time tests, 6 notification tests, 5 band tests, 5 report tests.
+- **Outstanding for increment 6:**
+  - the teen notice for conversation review (FR-M6-03): teens have no email; needs the teen's own contact or an in-app notice;
+  - emails are English only (Hindi and Marathi need review) and only two alert templates exist; no real provider adapter, so production cannot start; a frequent scheduler should run the dispatcher between nightly runs;
+  - `child_turned_18`: the 18th-birthday conversion workflow (BR-ACC-5) is still not built;
+  - the time heartbeat trusts the app's seconds (capped at 60 per report); no server-side wall-clock check yet;
+  - blocked-category tagging and AI follow-ups with their quota (increment 6 items 2 and 3) are not built yet.
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:

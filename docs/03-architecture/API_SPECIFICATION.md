@@ -106,6 +106,12 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 | POST | `/api/v1/profiles/{profile_id}/rewards/badges/{code}/seen` | — | 204 — | public |
 | PUT | `/api/v1/profiles/{profile_id}/rewards/goal` | `GoalUpdate` | 204 — | public |
 
+### safety
+
+| Method | Path | Request | Success | Access |
+|---|---|---|---|---|
+| POST | `/api/v1/reports` | `ProblemReport` | 201 `ReportAck` | public |
+
 ### studio
 
 | Method | Path | Request | Success | Access |
@@ -119,6 +125,14 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 | POST | `/api/v1/studio/sessions` | `SessionStart` | 201 `SessionOut` | public |
 | GET | `/api/v1/studio/sessions/{session_id}` | — | 200 `SessionOut` | public |
 | PATCH | `/api/v1/studio/sessions/{session_id}` | `SessionUpdate` | 200 `SessionOut` | public |
+
+### time
+
+| Method | Path | Request | Success | Access |
+|---|---|---|---|---|
+| POST | `/api/v1/time/extend` | `ExtendRequest` | 200 `TimeStatus` | public |
+| POST | `/api/v1/time/heartbeat` | `Heartbeat` | 200 `TimeStatus` | public |
+| GET | `/api/v1/time/status` | — | 200 `TimeStatus` | public |
 
 ## Schemas
 
@@ -145,12 +159,14 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **EdgeCreate**: `fromNode`, `toNode`, `relation`, `weight`?
 - **ExplainBackPrompt**: `type`?, `question`, `rubricKeyIdeas`, `exemplarAnswer`, `difficulty`
 - **ExplanationCard**: `heading`, `body`, `example`?, `keyTerms`?
+- **ExtendRequest**: `pin`, `minutes`
 - **FillBlankItem**: `type`, `sentence`, `answerKind`, `accepted`, `tolerance`?, `unit`?, `mathCheck`?, `hints`?, `explanation`, `difficulty`
 - **FlashcardItem**: `type`, `front`, `back`, `difficulty`
 - **Flowchart**: `template`, `steps`, `caption`
 - **GenerationQueued**: `resolution`, `jobId`, `status`, `allowanceRemaining`
 - **GoalUpdate**: `target`
 - **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`
+- **Heartbeat**: `seconds`
 - **I18nText**: `en`, `hi`?, `mr`?
 - **ItemView**: `id`, `position`, `type`, `difficulty`, `prompt`, `hints`, `scored`
 - **JobOut**: `id`, `status`, `journeyId`, `guidedMode`, `failureCode`, `message`, `suggestions`, `understand`, `allowanceRefunded`
@@ -187,10 +203,12 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **PasswordChange**: `current`, `new`
 - **PinSet**: `pin`
 - **PinVerify**: `pin`
+- **ProblemReport**: `targetType`, `targetId`, `category`, `description`?, `profileId`?
 - **ProfileOut**: `id`, `kind`, `displayName`, `band`, `preferredLanguage`, `avatarKey`, `accessMode`, `status`, `schoolName`, `classLevel`, `board`, `interests`, `username`?, `controls`?, `createdAt`
 - **ProfileUpdate**: `displayName`?, `preferredLanguage`?, `avatarKey`?, `interests`?, `schoolName`?, `classLevel`?, `board`?
 - **Recommendation**: `type`, `priority`, `reasonCode`, `params`, `nodeId`?, `journeyId`?, `sessionId`?, `subjectCode`?
 - **RecommendationsOut**: `recommendations`
+- **ReportAck**: `caseId`, `created`
 - **ReportCreate**: `sessionId`
 - **ReportOut**: `caseId`
 - **Resolution**: `resolution`, `journey`, `alternatives`, `guidedMode`?
@@ -206,6 +224,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **StreakOut**: `currentDays`, `longestDays`
 - **SubjectOut**: `code`, `name`, `sortOrder`, `isCuriosity`
 - **TimeLimitRange**: `min`, `max`, `required`
+- **TimeStatus**: `limitMinutes`, `usedSeconds`, `extraSeconds`, `remainingSeconds`, `windDown`, `limitReached`
 - **Timeline**: `template`, `events`, `caption`
 - **TimelineEvent**: `when`, `what`
 - **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `score`

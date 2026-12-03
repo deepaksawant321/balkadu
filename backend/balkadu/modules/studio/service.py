@@ -34,6 +34,7 @@ from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.schemas import AuthContext
 from balkadu.modules.intelligence import service as intelligence
+from balkadu.modules.notifications import service as notifications
 from balkadu.modules.rewards import service as rewards
 from balkadu.modules.studio import generation
 from balkadu.modules.studio.models import GenerationJob, JourneySession
@@ -45,6 +46,7 @@ from balkadu.modules.studio.schemas import (
     SessionOut,
     SessionUpdate,
 )
+from balkadu.modules.timeguard import service as timeguard
 from balkadu.platform.config import Settings
 from balkadu.platform.db import write_after_request
 from balkadu.platform.errors import AppError, Conflict, Forbidden, NotFound, TooManyRequests, Unprocessable
@@ -148,6 +150,7 @@ async def resolve(
     request_id: str | None,
 ) -> Resolution | GenerationQueued:
     profile = await family.current_learner(session, ctx)
+    await timeguard.require_time_left(session, profile)
     f = library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
 
     if req.node_id is not None:
@@ -309,7 +312,7 @@ async def _open_safety_case(session: AsyncSession, settings: Settings, f: librar
     """P1 case for the safety team (FR-M7-05). The response to the learner is an error status,
     which rolls the request back, so the case is written after the request in its own
     transaction (write_after_request); it must never be lost. The learner's words are not
-    stored. The parent notification for minors waits on the notifications module [L]."""
+    stored. The parent is notified by email through the outbox."""
     version, key = settings.ref_key()
     params = {
         "p": f.profile_id,
@@ -327,6 +330,8 @@ async def _open_safety_case(session: AsyncSession, settings: Settings, f: librar
             ),
             params,
         )
+        # The parent hears about it too (J9); the child's words are not stored or sent.
+        await notifications.enqueue_for_guardians(s, f.profile_id, "safety_case.v1")
 
     write_after_request(session, write)
     log.warning("safety_case_opened", priority="P1", category="self_harm")
@@ -394,6 +399,7 @@ async def start_session(
     if existing is not None:
         return await _session_out(session, existing), False
     view = await library.learner_view(session, f, journey_id)  # 404 unless visible to this learner
+    await timeguard.require_time_left(session, await family.current_learner(session, ctx))
     row = JourneySession(
         profile_id=f.profile_id,
         journey_id=journey_id,

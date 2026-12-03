@@ -743,6 +743,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Problem */
+        post: operations["report_problem_api_v1_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session/active-profile": {
         parameters: {
             query?: never;
@@ -900,6 +917,57 @@ export interface paths {
         head?: never;
         /** Update Session */
         patch: operations["update_session_api_v1_studio_sessions__session_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/time/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extend */
+        post: operations["extend_api_v1_time_extend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/time/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Heartbeat */
+        post: operations["heartbeat_api_v1_time_heartbeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/time/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Time Status */
+        get: operations["time_status_api_v1_time_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -1312,6 +1380,13 @@ export interface components {
             /** Keyterms */
             keyTerms?: components["schemas"]["KeyTerm"][];
         };
+        /** ExtendRequest */
+        ExtendRequest: {
+            /** Minutes */
+            minutes: number;
+            /** Pin */
+            pin: string;
+        };
         /** FillBlankItem */
         FillBlankItem: {
             /** Accepted */
@@ -1417,6 +1492,11 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Heartbeat */
+        Heartbeat: {
+            /** Seconds */
+            seconds: number;
         };
         /** I18nText */
         I18nText: {
@@ -1992,6 +2072,28 @@ export interface components {
             /** Pin */
             pin: string;
         };
+        /** ProblemReport */
+        ProblemReport: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "wrong_content" | "inappropriate_content" | "contact_attempt" | "personal_data" | "other";
+            /** Description */
+            description?: string | null;
+            /** Profileid */
+            profileId?: string | null;
+            /**
+             * Targetid
+             * Format: uuid
+             */
+            targetId: string;
+            /**
+             * Targettype
+             * @enum {string}
+             */
+            targetType: "journey" | "item";
+        };
         /** ProfileOut */
         ProfileOut: {
             /**
@@ -2090,6 +2192,16 @@ export interface components {
         RecommendationsOut: {
             /** Recommendations */
             recommendations: components["schemas"]["Recommendation"][];
+        };
+        /** ReportAck */
+        ReportAck: {
+            /**
+             * Caseid
+             * Format: uuid
+             */
+            caseId: string;
+            /** Created */
+            created: boolean;
         };
         /**
          * ReportCreate
@@ -2340,6 +2452,21 @@ export interface components {
             min: number;
             /** Required */
             required: boolean;
+        };
+        /** TimeStatus */
+        TimeStatus: {
+            /** Extraseconds */
+            extraSeconds: number;
+            /** Limitminutes */
+            limitMinutes: number | null;
+            /** Limitreached */
+            limitReached: boolean;
+            /** Remainingseconds */
+            remainingSeconds: number | null;
+            /** Usedseconds */
+            usedSeconds: number;
+            /** Winddown */
+            windDown: boolean;
         };
         /** Timeline */
         Timeline: {
@@ -3854,6 +3981,48 @@ export interface operations {
             };
         };
     };
+    report_problem_api_v1_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemReport"];
+            };
+        };
+        responses: {
+            /** @description Already reported: the open case */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportAck"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportAck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_active_profile_api_v1_session_active_profile_post: {
         parameters: {
             query?: never;
@@ -4209,6 +4378,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extend_api_v1_time_extend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtendRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    heartbeat_api_v1_time_heartbeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Heartbeat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    time_status_api_v1_time_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeStatus"];
                 };
             };
         };

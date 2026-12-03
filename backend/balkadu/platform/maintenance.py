@@ -25,9 +25,12 @@ from typing import Any
 
 import structlog
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
+from balkadu.modules.family.bands import refresh_bands
 from balkadu.modules.intelligence.service import refresh_fading
+from balkadu.modules.notifications.email import EmailSender, build_email_sender
+from balkadu.modules.notifications.service import dispatch_pending
 from balkadu.platform.audit import audit
 
 log = structlog.get_logger(__name__)
@@ -44,13 +47,23 @@ class MaintenanceResult:
     retention: dict[str, Any] = field(default_factory=dict)
     review_samples_queued: int = 0
     skills_faded: int = 0
+    notifications_sent: int = 0
+    notifications_failed: int = 0
+    bands_moved: int = 0
+    children_turned_18: int = 0
 
     @property
     def ok(self) -> bool:
         return self.deletions_failed_total == 0
 
 
-async def run_nightly(engine: AsyncEngine, *, batch_size: int = 100, max_batches: int = 50) -> MaintenanceResult:
+async def run_nightly(
+    engine: AsyncEngine,
+    *,
+    batch_size: int = 100,
+    max_batches: int = 50,
+    email_sender: EmailSender | None = None,
+) -> MaintenanceResult:
     """Run one maintenance pass. Each deletion batch commits on its own, so a crash part-way
     keeps the work already done and the next run continues from there."""
     result = MaintenanceResult()
@@ -78,9 +91,19 @@ async def run_nightly(engine: AsyncEngine, *, batch_size: int = 100, max_batches
         # Human-review sampling of auto-validated journeys, rate from platform.config (D-012).
         result.review_samples_queued = (await conn.execute(text("SELECT content.queue_review_samples()"))).scalar_one()
 
+    # Children who crossed an age-band boundary (BR-ACC-4).
+    async with AsyncSession(engine) as session, session.begin():
+        moved = await refresh_bands(session)
+        result.bands_moved, result.children_turned_18 = moved.moved, moved.needs_adult_conversion
+
     # Mastered skills whose recall has lapsed become `fading` (LEARNING_INTELLIGENCE §8.2).
     async with AsyncSession(engine) as session, session.begin():
         result.skills_faded = await refresh_fading(session)
+
+    # Queued parent alerts (a frequent scheduler can also run `dispatch_pending` on its own).
+    if email_sender is not None:
+        sent = await dispatch_pending(async_sessionmaker(engine, expire_on_commit=False), email_sender)
+        result.notifications_sent, result.notifications_failed = sent.sent, sent.failed
 
     # Heartbeat in its own transaction, after the work, so it only exists for a finished run.
     async with AsyncSession(engine) as session, session.begin():
@@ -110,7 +133,7 @@ async def _main() -> int:
         settings.database_url, pool_size=1, max_overflow=0, connect_args={"connect_timeout": 10}
     )
     try:
-        result = await run_nightly(engine)
+        result = await run_nightly(engine, email_sender=build_email_sender(settings.email_provider))
     except Exception:
         log.exception("nightly_maintenance_crashed")
         return 2

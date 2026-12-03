@@ -62,6 +62,7 @@ class Settings(BaseSettings):
     # rate-limit bypass or SMS-pumping attack cannot run up an unbounded SMS bill (review F2).
     otp_max_sms_per_day: int = Field(default=2000, ge=1)
     sms_provider: Literal["console", "capture"] = "console"
+    email_provider: Literal["console", "capture"] = "console"
 
     # --- PINs and learner credentials -----------------------------------------------
     pin_max_attempts: int = 5
@@ -130,6 +131,8 @@ class Settings(BaseSettings):
                 problems.append("BALKADU_REDIS_URL is required in production")
             if self.sms_provider in ("console", "capture"):
                 problems.append("a real SMS provider is required in production")
+            if self.email_provider in ("console", "capture"):
+                problems.append("a real email provider is required in production")
             if self.consent_method not in self.consent_methods_approved:
                 problems.append(f"consent method {self.consent_method!r} is not approved for production")
             if self.trusted_proxy_hops == 0:
