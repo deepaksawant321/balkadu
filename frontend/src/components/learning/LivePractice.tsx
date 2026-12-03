@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { problemMessage } from "@/lib/api/auth";
-import { emptyDraft, promptOf, responseOf, submitAttempt, type AttemptResult, type Draft, type ItemView, type Rating } from "@/lib/api/studio";
+import { emptyDraft, promptOf, reportItem, responseOf, submitAttempt, type AttemptResult, type Draft, type ItemView, type Rating } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
 
 export interface LiveResult {
@@ -62,6 +62,7 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
+  const [reported, setReported] = useState(false);
   const shownAt = useRef(nowMs());
 
   const response = responseOf(draft, p.left.length);
@@ -79,6 +80,12 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
     setBusy(false);
     if (!r.ok) return setError(problemMessage(r.problem));
     setResult(r.data);
+  }
+
+  async function report() {
+    const r = await reportItem(item.id, sessionId);
+    if (r.ok) setReported(true);
+    else setError(problemMessage(r.problem));
   }
 
   const retry = () => {
@@ -172,6 +179,16 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
           {result.correct && result.explanation && !result.reveal && <p className="mt-1 text-text">{result.explanation}</p>}
           {result.practiceOnly && <p className="mt-1 text-small text-text-muted">This one is for practice and doesn&apos;t count towards your score.</p>}
         </div>
+      )}
+
+      {result && item.type !== "flashcard" && (
+        reported ? (
+          <p role="status" className="mt-4 text-small font-semibold text-success">Thanks. We&apos;ll check this question, and it won&apos;t count against you.</p>
+        ) : (
+          <button type="button" onClick={() => void report()} className="mt-4 inline-flex items-center gap-1.5 text-small font-semibold text-text-muted underline underline-offset-4">
+            <Icon name="flag" size={16} /> I think this answer is wrong
+          </button>
+        )
       )}
 
       {error && <p role="alert" className="mt-4 text-small font-semibold text-retry">{error}</p>}

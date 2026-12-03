@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LinearStepProgress, stepLabel } from "@/components/brand/JourneyRing";
 import { SkinRoot } from "@/components/shell/AppShell";
 import { Icon } from "@/components/ui/Icon";
+import { Picture } from "@/components/learning/Picture";
 import { LiveAsk } from "@/components/learning/LiveAsk";
 import { LiveExplain } from "@/components/learning/LiveExplain";
 import { LivePractice, type LiveResult } from "@/components/learning/LivePractice";
@@ -12,7 +13,7 @@ import { MasteryRing, masteryState, MASTERY_LABEL } from "@/components/brand/Mas
 import { Sheet } from "@/components/ui/Overlay";
 import { Link } from "@/i18n/navigation";
 import { problemMessage } from "@/lib/api/auth";
-import { badgeName, cardsOf, canAskFollowups, completeSession, earnedFromPractice, explainItem, getJourney, openSession, outcomeOf, practiceItems, saveStep, type AttemptResult, type Outcome, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
+import { badgeName, cardsOf, canAskFollowups, completeSession, earnedFromPractice, explainItem, getJourney, openSession, outcomeOf, picturesOf, practiceItems, saveStep, type AttemptResult, type Outcome, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
 
 // A real journey, all graded by the server: Discover, Understand, Visualise, Practise, Create (explain it back, when
@@ -58,7 +59,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Reading({ journey, session }: { journey: JourneyView; session: SessionOut }) {
   const cards = cardsOf(journey.steps.find((s) => s.kind === "understand"));
   const visual = journey.steps.find((s) => s.kind === "visualise");
-  const notices = (visual?.visuals ?? []).flatMap((v) => (Array.isArray(v.notice) ? (v.notice as unknown[]).filter((n): n is string => typeof n === "string") : []));
+  const pictures = picturesOf(visual);
   const hook = journey.steps.find((s) => s.kind === "discover")?.hook ?? journey.learningObjective;
 
   // The server counts steps from 1; resume where the learner left off, within the part that is wired.
@@ -158,16 +159,22 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
         {step === 2 && (
           <section className="bk-rise">
             <h1 ref={headingRef} tabIndex={-1} className="text-h2 font-bold text-ink outline-none">See it</h1>
-            <div className="mt-4 rounded-card bg-marigold-soft p-5">
-              <p className="flex items-center gap-2 font-bold text-ink"><Icon name="eye" size={20} /> What to notice</p>
-              <ul className="mt-2 space-y-1.5">
-                {notices.map((n) => (
-                  <li key={n} className="flex gap-2 text-text"><Icon name="check" size={18} className="mt-1 shrink-0 text-success" /> {n}</li>
-                ))}
-              </ul>
-              {!notices.length && <p className="mt-2 text-text-muted">No picture for this lesson.</p>}
-            </div>
-            <p className="mt-3 text-caption text-text-faint">Pictures are coming to the live studio soon.</p>
+            {pictures.map((p, i) => (
+              <div key={i} className="mt-4">
+                {p.picture && <Picture spec={p.picture.spec} />}
+                {p.notice.length > 0 && (
+                  <div className="mt-4 rounded-card bg-marigold-soft p-5">
+                    <p className="flex items-center gap-2 font-bold text-ink"><Icon name="eye" size={20} /> What to notice</p>
+                    <ul className="mt-2 space-y-1.5">
+                      {p.notice.map((n) => (
+                        <li key={n} className="flex gap-2 text-text"><Icon name="check" size={18} className="mt-1 shrink-0 text-success" /> {n}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ))}
+            {!pictures.length && <p className="mt-4 text-text-muted">There&apos;s no picture for this lesson. Move on when you&apos;re ready.</p>}
           </section>
         )}
 

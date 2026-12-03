@@ -185,3 +185,52 @@ describe("follow-ups", () => {
     expect(exchangesOf(list).map((e) => e.id)).toEqual(["a", "b"]);
   });
 });
+
+import { parseSpec, picturesOf, reportItem, ticksOf } from "./studio";
+
+describe("reportItem", () => {
+  it("reports an item for the session, with no free text", async () => {
+    const { client, calls } = clientWith(() => json(201, { caseId: "c1" }));
+    const out = await reportItem("i1", "s1", client);
+    expect(out.ok && out.data.caseId).toBe("c1");
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/activities/items/i1/reports");
+    expect(await calls[0]!.json()).toEqual({ sessionId: "s1" });
+  });
+});
+
+describe("parseSpec", () => {
+  it("accepts each approved template", () => {
+    expect(parseSpec({ template: "number_line", min: 0, max: 1, step: 0.25, marks: [0.25], highlight: [0.25], caption: "c" })).toMatchObject({ template: "number_line" });
+    expect(parseSpec({ template: "bar_model", bars: [{ label: "1/3", parts: 3, filled: 1 }], caption: "c" })).toMatchObject({ template: "bar_model" });
+    expect(parseSpec({ template: "labelled_diagram", base: "plant", labels: ["Root"], caption: "c" })).toMatchObject({ base: "plant" });
+    expect(parseSpec({ template: "flowchart", steps: ["a", "b"], caption: "c" })).toMatchObject({ template: "flowchart" });
+    expect(parseSpec({ template: "timeline", events: [{ when: "1674", what: "Coronation" }, { when: "1680", what: "Passing" }], caption: "c" })).toMatchObject({ template: "timeline" });
+    expect(parseSpec({ template: "comparison_table", columns: ["A", "B"], rows: [["1", "2"]], caption: "c" })).toMatchObject({ template: "comparison_table" });
+  });
+
+  it("refuses data that does not fit, rather than guessing", () => {
+    expect(parseSpec(null)).toBeNull();
+    expect(parseSpec({ template: "number_line", min: 5, max: 1, step: 1, caption: "" })).toBeNull();
+    expect(parseSpec({ template: "number_line", min: 0, max: 1, step: 0, caption: "" })).toBeNull();
+    expect(parseSpec({ template: "flowchart", steps: ["only one"], caption: "" })).toBeNull();
+    expect(parseSpec({ template: "bar_model", bars: [{ label: 3 }], caption: "" })).toBeNull();
+    expect(parseSpec({ template: "hologram" })).toBeNull();
+  });
+
+  it("keeps a bar's filled parts within its parts", () => {
+    const spec = parseSpec({ template: "bar_model", bars: [{ label: "x", parts: 4, filled: 9 }], caption: "" });
+    expect(spec && spec.template === "bar_model" && spec.bars[0]?.filled).toBe(4);
+  });
+});
+
+describe("picturesOf / ticksOf", () => {
+  it("keeps the notes of a picture that can't be drawn", () => {
+    const step = { kind: "visualise", visuals: [{ spec: { template: "hologram" }, notice: ["Look here"] }] } as unknown as JourneyView["steps"][number];
+    expect(picturesOf(step)).toEqual([{ picture: null, notice: ["Look here"] }]);
+    expect(picturesOf(undefined)).toEqual([]);
+  });
+  it("spaces ticks evenly and caps them", () => {
+    expect(ticksOf(0, 1, 0.25)).toEqual([0, 0.25, 0.5, 0.75, 1]);
+    expect(ticksOf(0, 1000, 1).length).toBeLessThanOrEqual(40);
+  });
+});

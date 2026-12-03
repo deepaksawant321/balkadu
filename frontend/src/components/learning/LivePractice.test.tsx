@@ -5,11 +5,13 @@ import { LivePractice } from "./LivePractice";
 import type { ItemView } from "@/lib/api/studio";
 
 const submit = vi.fn();
-vi.mock("@/lib/api/studio", async (orig) => ({ ...(await orig<typeof import("@/lib/api/studio")>()), submitAttempt: (...a: unknown[]) => submit(...a) }));
+const report = vi.fn();
+vi.mock("@/lib/api/studio", async (orig) => ({ ...(await orig<typeof import("@/lib/api/studio")>()), submitAttempt: (...a: unknown[]) => submit(...a), reportItem: (...a: unknown[]) => report(...a) }));
 
 afterEach(() => {
   cleanup();
   submit.mockReset();
+  report.mockReset();
 });
 
 const mcq: ItemView = { id: "i1", position: 1, type: "mcq", difficulty: 2, scored: true, hints: ["Think about the bigger piece."], prompt: { stem: "Which is bigger?", options: ["1/3", "1/4"] } };
@@ -52,5 +54,18 @@ describe("LivePractice", () => {
     await screen.findByRole("alert");
     expect(submit.mock.calls[0]![0]).toMatchObject({ hintsUsed: 1 });
     expect((screen.getByRole("button", { name: "Check" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("lets the learner say an answer looks wrong, once, with no typing", async () => {
+    submit.mockResolvedValue(result({ correct: false, finished: true, reveal: true, explanation: "It is 1/3." }));
+    report.mockResolvedValue({ ok: true, data: { caseId: "c1" } });
+    render(<LivePractice sessionId="s1" items={[mcq]} onDone={vi.fn()} />);
+    expect(screen.queryByText(/I think this answer is wrong/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /1\/4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    fireEvent.click(await screen.findByText(/I think this answer is wrong/));
+    await screen.findByText(/We'll check this question/);
+    expect(report).toHaveBeenCalledWith("i1", "s1");
+    expect(screen.queryByText(/I think this answer is wrong/)).toBeNull();
   });
 });

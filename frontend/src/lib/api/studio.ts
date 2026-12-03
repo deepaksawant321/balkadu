@@ -265,3 +265,82 @@ export const exchangesOf = (list: FollowupList): Exchange[] =>
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .filter((f) => f.status === "answered" && !!f.answer)
     .map((f) => ({ id: f.id, question: f.question, body: f.answer as string, kind: "answer" as const, helplines: [] }));
+
+// ---------------------------------------------------------------- report a problem
+export const reportItem = (itemId: string, sessionId: string, client: Client = api) =>
+  call(() => client.POST("/api/v1/activities/items/{item_id}/reports", { params: { path: { item_id: itemId } }, body: { sessionId } }));
+
+// ---------------------------------------------------------------- pictures
+export type Spec =
+  | { template: "number_line"; min: number; max: number; step: number; marks: number[]; highlight: number[]; caption: string }
+  | { template: "bar_model"; bars: { label: string; parts: number; filled: number }[]; caption: string }
+  | { template: "labelled_diagram"; base: string; labels: string[]; caption: string }
+  | { template: "flowchart"; steps: string[]; caption: string }
+  | { template: "timeline"; events: { when: string; what: string }[]; caption: string }
+  | { template: "comparison_table"; columns: string[]; rows: string[][]; caption: string };
+
+export interface Picture {
+  spec: Spec;
+  notice: string[];
+}
+
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const strList = (v: unknown, max: number): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, max) : []);
+const numList = (v: unknown, max: number): number[] => (Array.isArray(v) ? v.filter(isNum).slice(0, max) : []);
+
+/** One of the approved diagram templates, or null if the data does not fit it (it is never drawn from guesses). */
+export function parseSpec(raw: unknown): Spec | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const caption = typeof r.caption === "string" ? r.caption : "";
+  switch (r.template) {
+    case "number_line":
+      return isNum(r.min) && isNum(r.max) && isNum(r.step) && r.step > 0 && r.max > r.min
+        ? { template: "number_line", min: r.min, max: r.max, step: r.step, marks: numList(r.marks, 12), highlight: numList(r.highlight, 4), caption }
+        : null;
+    case "bar_model": {
+      const bars = (Array.isArray(r.bars) ? r.bars : []).flatMap((b: unknown) => {
+        const o = b as Record<string, unknown>;
+        return o && typeof o.label === "string" && isNum(o.parts) && isNum(o.filled) && o.parts >= 1 ? [{ label: o.label, parts: Math.min(o.parts, 12), filled: Math.min(Math.max(o.filled, 0), o.parts) }] : [];
+      });
+      return bars.length ? { template: "bar_model", bars: bars.slice(0, 4), caption } : null;
+    }
+    case "labelled_diagram": {
+      const labels = strList(r.labels, 8);
+      return typeof r.base === "string" && labels.length ? { template: "labelled_diagram", base: r.base, labels, caption } : null;
+    }
+    case "flowchart": {
+      const steps = strList(r.steps, 7);
+      return steps.length >= 2 ? { template: "flowchart", steps, caption } : null;
+    }
+    case "timeline": {
+      const events = (Array.isArray(r.events) ? r.events : []).flatMap((e: unknown) => {
+        const o = e as Record<string, unknown>;
+        return o && typeof o.when === "string" && typeof o.what === "string" ? [{ when: o.when, what: o.what }] : [];
+      });
+      return events.length >= 2 ? { template: "timeline", events: events.slice(0, 8), caption } : null;
+    }
+    case "comparison_table": {
+      const columns = strList(r.columns, 4);
+      const rows = (Array.isArray(r.rows) ? r.rows : []).map((row: unknown) => strList(row, 4)).filter((row) => row.length).slice(0, 6);
+      return columns.length >= 2 && rows.length ? { template: "comparison_table", columns, rows, caption } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** The Visualise step's pictures with what to notice in each; ones that can't be drawn keep their notes. */
+export function picturesOf(step: StepView | undefined): { picture: Picture | null; notice: string[] }[] {
+  return (step?.visuals ?? []).map((v) => {
+    const spec = parseSpec(v.spec);
+    const notice = strList(v.notice, 3);
+    return { picture: spec ? { spec, notice } : null, notice };
+  });
+}
+
+/** Evenly spaced tick values for a number line, never more than `max` of them. */
+export function ticksOf(min: number, max: number, step: number, cap = 40): number[] {
+  const n = Math.min(Math.floor((max - min) / step + 1e-9), cap - 1);
+  return Array.from({ length: n + 1 }, (_, i) => Math.round((min + i * ((max - min) / Math.max(n, 1))) * 1e6) / 1e6);
+}
