@@ -1,0 +1,93 @@
+import { api, isProblem, type Problem } from "./client";
+
+/** `NEXT_PUBLIC_API_MODE=live` talks to the FastAPI backend; anything else keeps the clickable demo. */
+export const LIVE = process.env.NEXT_PUBLIC_API_MODE === "live";
+/** Must match the backend's BALKADU_TERMS_VERSION. */
+export const TERMS_VERSION = process.env.NEXT_PUBLIC_TERMS_VERSION ?? "2026-11";
+
+export type Outcome<T> = { ok: true; data: T } | { ok: false; problem: Problem };
+type Client = typeof api;
+
+/** "98765 43210", "+91 98765-43210" or "09876543210" → "+919876543210". The backend validates for real. */
+export function toPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  const national = digits.length > 10 ? digits.slice(-10) : digits;
+  return `+91${national}`;
+}
+
+const NETWORK: Problem = {
+  type: "about:blank",
+  title: "Network error",
+  status: 0,
+  code: "network_error",
+  detail: "We couldn't reach BALKADU. Check your connection and try again.",
+};
+
+function problemOf(error: unknown): Problem {
+  return isProblem(error) ? error : { ...NETWORK, code: "unexpected_error", detail: "Something went wrong. Please try again." };
+}
+
+async function call<T>(run: () => Promise<{ data?: T; error?: unknown }>): Promise<Outcome<T>> {
+  try {
+    const { data, error } = await run();
+    if (error !== undefined || data === undefined) return { ok: false, problem: problemOf(error) };
+    return { ok: true, data };
+  } catch {
+    return { ok: false, problem: NETWORK };
+  }
+}
+
+export const requestOtp = (phone: string, client: Client = api) =>
+  call(() => client.POST("/api/v1/auth/otp/request", { body: { phone } }));
+
+export interface SignupInput {
+  birthYear: number;
+  birthMonth: number;
+  locale: "en" | "hi" | "mr";
+}
+
+/** With `signup` the code also creates the account; without it, an unknown number gets `signup_required`. */
+export const verifyOtp = (phone: string, code: string, signup?: SignupInput, client: Client = api) =>
+  call(() =>
+    client.POST("/api/v1/auth/otp/verify", {
+      body: {
+        phone,
+        code,
+        cancelDeletion: false,
+        signup: signup ? { ...signup, acceptTerms: true, termsVersion: TERMS_VERSION } : null,
+      },
+    }),
+  );
+
+export const createSelfProfile = (
+  displayName: string,
+  preferredLanguage: "en" | "hi" | "mr",
+  interests: string[],
+  client: Client = api,
+) => call(() => client.POST("/api/v1/profiles/self", { body: { displayName, preferredLanguage, interests } }));
+
+export const chooseProfile = async (profileId: string, childMode: boolean, client: Client = api): Promise<Outcome<true>> => {
+  try {
+    const { error } = await client.POST("/api/v1/session/active-profile", { body: { profileId, childMode } });
+    return error === undefined ? { ok: true, data: true } : { ok: false, problem: problemOf(error) };
+  } catch {
+    return { ok: false, problem: NETWORK };
+  }
+};
+
+/** Short, kind messages for the codes the sign-in flow can return (the API's `code` is the i18n key). */
+const MESSAGES: Record<string, string> = {
+  invalid_phone: "That doesn't look like an Indian mobile number.",
+  otp_cooldown: "Please wait a moment before asking for another code.",
+  otp_rate_limited: "Too many codes requested. Try again later.",
+  otp_invalid: "That code doesn't match.",
+  otp_locked: "Too many wrong codes. Ask for a new code.",
+  login_rate_limited: "Too many attempts. Please wait a few minutes.",
+  signup_required: "We don't know this number yet. Start with Get started.",
+  under_18: "Ask a parent to set up BALKADU for you.",
+  terms_required: "Please accept the Terms and Privacy Notice.",
+  account_locked: "This account is locked. Contact support.",
+  network_error: "We couldn't reach BALKADU. Check your connection and try again.",
+};
+
+export const problemMessage = (p: Problem): string => MESSAGES[p.code] ?? p.detail ?? "Something went wrong. Please try again.";

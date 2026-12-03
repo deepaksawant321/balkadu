@@ -227,6 +227,10 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - not built yet: PWA manifest and service worker, offline IndexedDB stores, TanStack Query, Radix primitives, Storybook, Playwright and axe, Lighthouse CI (they arrive with the screens that need them, F2–F8);
   - the backend's `allowed_origins` default is `https://localhost:3000`; local development over http needs `BALKADU_ALLOWED_ORIGINS` set.
 
+### 11a. Frontend F2, first slice: live sign-up and sign-in
+- **Built:** `src/lib/api/auth.ts` (typed `requestOtp`, `verifyOtp` with sign-up details and terms version, `createSelfProfile`, `chooseProfile`, `toPhone`, and kind messages for the API's error codes; outcomes are values, never throws) with 8 Vitest tests over a fake `fetch`; `apiClient` takes an optional `fetch`. With `NEXT_PUBLIC_API_MODE=live` (and `NEXT_PUBLIC_TERMS_VERSION` matching the backend), `/start` and `/signin` call the real API: phone only (the API has no email OTP, so that option is hidden), birth month added, resend delay from the server, the code is verified together with the sign-up details when the terms are accepted (wrong code returns to the code step, `under_18` to the parent step), then the self profile is created and chosen. Without the flag the clickable demo is unchanged (checked in the browser).
+- **Outstanding:** only auth is live; every other screen still reads demo data, and a live sign-in also sets the demo state so those pages render. Not yet run end to end against a running backend (needs Postgres); email OTP is not supported by the API; "me and my child" still ends at the demo add-child page. Next: F2 add-child and consent, F3 parent shell on the dashboard/summary/controls endpoints, then F4 learner and Studio.
+
 ### 12. Mastery and recommendations (increment 4)
 - **Plan:** PRD FR-M4-03…08, US-M2-02 AC2; LEARNING_INTELLIGENCE §8 (`elo-v1`), §9 (rule-based recommendations), §10.1 (`mem-v1`).
 - **Built** (`modules/intelligence/`):
