@@ -40,6 +40,8 @@ from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.schemas import AuthContext
 from balkadu.modules.intelligence import service as intelligence
 from balkadu.modules.intelligence.models import Evidence
+from balkadu.modules.rewards import rules as reward_rules
+from balkadu.modules.rewards import service as rewards
 from balkadu.modules.studio.models import JourneySession
 from balkadu.platform.config import Settings
 from balkadu.platform.errors import Conflict, Forbidden, NotFound, Unprocessable
@@ -271,6 +273,11 @@ async def submit_attempt(
                 weight=ev_rules.weight(body.time_ms),
                 now=now,
             )
+        answered = ist_today(attempt.answered_at)
+        rapid = body.time_ms is not None and body.time_ms < reward_rules.RAPID_ANSWER_MS  # BR-RWD-3
+        if attempt.is_correct and not rapid:
+            reason = "item_correct_first" if body.attempt_no == 1 else "item_correct_second"
+            await rewards.award(session, profile.id, reason, "attempt", attempt.id, answered)
     if gate is not None and gate.counted and not reported and skill_id is not None:
         _add_evidence(
             session,
@@ -283,8 +290,18 @@ async def submit_attempt(
             weight=gate.confidence,
             now=now,
         )
+    if gate is not None and gate.counted and not reported and gate.score >= 2:
+        await rewards.award(session, profile.id, "explain_back", "attempt", attempt.id, ist_today(attempt.answered_at))
+    mastery_view = None
     if skill_id is not None and any(isinstance(o, Evidence) for o in session.new):
-        await intelligence.recompute(session, profile.id, skill_id, now)
+        st = await intelligence.recompute(session, profile.id, skill_id, now)
+        mastery_view = {"skillId": str(skill_id), "score": st.score, "state": st.state}
+    learned = mastery_view is not None
+    new_badges = (
+        await rewards.settle(session, profile.id, profile.current_band, ist_today(attempt.answered_at))
+        if learned
+        else []
+    )
     row.current_item = item.position
     row.last_activity_at = now
 
@@ -305,6 +322,9 @@ async def submit_attempt(
         explanation=(item.explanation or {}).get("text") if reveal else None,
         practice_only=practice_only,
         grading=grading_out,
+        xp_awarded=rewards.take_xp(session),
+        mastery=mastery_view,
+        badges=new_badges + [b for b in rewards.take_badges(session) if b not in new_badges],
     )
     session.add(
         AttemptRequest(
@@ -462,6 +482,7 @@ async def report_item(
         .where(Evidence.profile_id == profile.id, Evidence.invalidated_at.is_(None), Evidence.attempt_id.in_(mine))
         .values(invalidated_at=now)
     )
+    await rewards.reverse_item_xp(session, profile.id, list((await session.execute(mine)).scalars()))
     await intelligence.recompute_many(session, profile.id, affected)
     log.info("content_report_opened", item_id=str(item.id))
     return case_id, True

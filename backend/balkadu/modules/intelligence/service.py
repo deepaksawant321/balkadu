@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +21,7 @@ from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.intelligence import mastery as m
 from balkadu.modules.intelligence.models import Evidence, Mastery, MasteryTransition
 from balkadu.modules.intelligence.schemas import Recommendation, SkillMastery
+from balkadu.modules.rewards import service as rewards
 from balkadu.modules.studio.models import JourneySession
 from balkadu.platform.timeutil import IST, ist_today, utcnow
 
@@ -99,8 +100,10 @@ async def recompute(session: AsyncSession, profile_id: UUID, skill_id: UUID, now
     row.model_version = m.MODEL_VERSION
     row.params = _params(st)
     if st.state != previous:
+        transition_id = uuid4()
         session.add(
             MasteryTransition(
+                id=transition_id,
                 profile_id=profile_id,
                 skill_id=skill_id,
                 from_state=previous,
@@ -109,6 +112,12 @@ async def recompute(session: AsyncSession, profile_id: UUID, skill_id: UUID, now
                 occurred_at=now,
             )
         )
+        await session.flush()
+        if st.state == "mastered":  # FR-M5-01: +50 for a skill, +15 when a fading skill is brought back
+            if previous == "fading":
+                await rewards.award(session, profile_id, "review_completed", "review", transition_id, ist_today(now))
+            else:
+                await rewards.award(session, profile_id, "skill_mastered", "mastery", skill_id, ist_today(now))
     await session.flush()
     return st
 

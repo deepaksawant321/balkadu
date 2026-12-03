@@ -98,6 +98,14 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 |---|---|---|---|---|
 | GET | `/api/health` | — | 200 JSON | public |
 
+### rewards
+
+| Method | Path | Request | Success | Access |
+|---|---|---|---|---|
+| GET | `/api/v1/profiles/{profile_id}/rewards` | — | 200 `RewardsOut` | public |
+| POST | `/api/v1/profiles/{profile_id}/rewards/badges/{code}/seen` | — | 204 — | public |
+| PUT | `/api/v1/profiles/{profile_id}/rewards/goal` | `GoalUpdate` | 204 — | public |
+
 ### studio
 
 | Method | Path | Request | Success | Access |
@@ -118,6 +126,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **ActiveProfileSet**: `profileId`, `childMode`?
 - **AttemptResult**: `attemptId`, `itemId`, `attemptNo`, `correct`, `finished`, `triesLeft`, `reveal`, `correctAnswer`, `explanation`, `practiceOnly`, `grading`, `xpAwarded`?, `mastery`?, `badges`?
 - **AttemptSubmit**: `sessionId`, `itemId`, `attemptNo`, `response`, `hintsUsed`?, `timeMs`?, `answeredAt`
+- **BadgeOut**: `code`, `title`, `description`, `artKey`, `earned`, `awardedAt`, `seen`
 - **Bar**: `label`, `parts`, `filled`
 - **BarModel**: `template`, `bars`, `caption`
 - **BoardOut**: `code`, `name`
@@ -130,6 +139,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **ControlsOut**: `dailyTimeLimitMin`, `aiFollowupsPerDay`, `generationsEnabled`, `generationsPerDay`, `blockedCategories`, `conversationReview`, `weeklyEmail`
 - **ControlsUpdate**: `dailyTimeLimitMin`?, `aiFollowupsPerDay`?, `generationsEnabled`?, `generationsPerDay`?, `blockedCategories`?, `conversationReview`?, `weeklyEmail`?
 - **ControlsView**: `controls`, `caps`, `updatedAt`
+- **DailyXp**: `earned`, `cap`
 - **DeletionScheduled**: `subjectId`, `graceUntil`
 - **DeviceOut**: `id`, `createdAt`, `lastUsedAt`, `thisDevice`
 - **EdgeCreate**: `fromNode`, `toNode`, `relation`, `weight`?
@@ -139,6 +149,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **FlashcardItem**: `type`, `front`, `back`, `difficulty`
 - **Flowchart**: `template`, `steps`, `caption`
 - **GenerationQueued**: `resolution`, `jobId`, `status`, `allowanceRemaining`
+- **GoalUpdate**: `target`
 - **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`
 - **I18nText**: `en`, `hi`?, `mr`?
 - **ItemView**: `id`, `position`, `type`, `difficulty`, `prompt`, `hints`, `scored`
@@ -159,6 +170,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **LearnerCredentialSet**: `secret`, `username`?
 - **LearnerLogin**: `username`, `secret`
 - **LearnerLoginResult**: `profileId`, `mustChangePassword`
+- **LevelOut**: `level`, `xpIntoLevel`, `xpForNext`
 - **LoginResult**: `account`, `isNew`
 - **MatchingItem**: `type`, `instruction`, `pairs`, `hints`?, `explanation`, `difficulty`
 - **MatchingPair**: `left`, `right`
@@ -182,17 +194,20 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **ReportCreate**: `sessionId`
 - **ReportOut**: `caseId`
 - **Resolution**: `resolution`, `journey`, `alternatives`, `guidedMode`?
+- **RewardsOut**: `xpTotal`, `level`, `dailyXp`, `weeklyGoal`, `badges`, `streak`
 - **SelfProfileCreate**: `displayName`, `preferredLanguage`?, `interests`?
-- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `itemsScored`, `itemsCorrect`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`
+- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `itemsScored`, `itemsCorrect`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`, `xpAwarded`?, `badges`?
 - **SessionStart**: `journeyId`, `origin`?
 - **SessionUpdate**: `currentStep`?, `currentItem`?, `status`?
 - **SignupDetails**: `birthYear`, `birthMonth`, `locale`?, `acceptTerms`, `termsVersion`
 - **SkillMastery**: `skillId`, `title`, `subjectCode`, `classMin`, `classMax`, `score`, `state`, `evidenceCount`, `distinctDays`, `masteredAt`, `lastEvidenceAt`, `nextReviewOn`, `targetDifficulty`
 - **SkillsOut**: `skills`, `counts`
 - **StepView**: `kind`, `hook`?, `cards`?, `visuals`?, `itemPositions`?, `recap`?
+- **StreakOut**: `currentDays`, `longestDays`
 - **SubjectOut**: `code`, `name`, `sortOrder`, `isCuriosity`
 - **TimeLimitRange**: `min`, `max`, `required`
 - **Timeline**: `template`, `events`, `caption`
 - **TimelineEvent**: `when`, `what`
 - **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `score`
 - **Visual**: `spec`, `notice`
+- **WeeklyGoalOut**: `weekStart`, `target`, `achieved`, `met`

@@ -1,7 +1,7 @@
 # BALKADU · Implementation Status
 
-**Last updated:** 2026-12-03 · **Phase:** 8 (MVP implementation), increments 1–2 + review fixes; increments 3 (activities and scoring) and 4 (mastery and next-up) built. Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
-**Test result:** `uv run pytest` → **412 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
+**Last updated:** 2026-12-03 · **Phase:** 8 (MVP implementation), increments 1–2 + review fixes; increments 3 (activities and scoring), 4 (mastery and next-up) and 5 (rewards) built. Plan: [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)
+**Test result:** `uv run pytest` → **442 passed, 4 skipped** locally (the 4 skips need real PostgreSQL, see "Test environment"). CI on PostgreSQL 16 + pgvector passed on 2026-11-29 for the review fixes. `ruff check` and `ruff format --check` are clean.
 
 ---
 
@@ -238,11 +238,29 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - library lookup by `nodeId` uses the mastery target difficulty (§8.5) once the skill has evidence, and stays at 2 before that (US-M2-02 AC2).
 - **Tests:** 20 unit tests (`test_mastery_unit.py`, including a 300-sequence check that every state satisfies the database CHECKs) and 10 integration tests (`test_mastery.py`: creation, wrong answers, invalidation, replay safety, nightly fade, each recommendation type, authentication).
 - **Outstanding:**
-  - XP, mastery and badge fields in the attempt result are still fixed (increment 5 for XP and badges; mastery is now available from the new endpoints rather than the attempt result);
+  - XP, mastery and badge fields in the attempt result are filled since increment 5;
   - `curiosity` and `assignment` recommendations, the dismissal penalty, parent-blocked categories and the time-limit constraint (increment 6) are not applied; `continue`, `review`, `practise` and `next` are rules over the graph, not yet personalised by interests;
   - explain-back evidence uses y = 1 or 0 from `correct` (score ≥ 2); a graded 1 of 3 counts as wrong, where §6.2 would give 0.33. Add the rubric score to evidence if the eval suite shows it matters;
   - `prerequisite_gap`, `chapter_progress`, pre/post diagnostics (FR-M4-09) and per-item difficulty calibration (§8.6) are not built;
   - `current_band` still follows the band at creation (no nightly band refresh yet).
+
+### 13. Rewards (increment 5)
+- **Plan:** PRD FR-M5-01…08, US-M5-01/02, BR-RWD-1…5; database design §6.5 (ledger, trigger, badge catalogue).
+- **Built** (`modules/rewards/`):
+  - `rules.py` (pure): XP amounts (journey +20, item first try +5, second try +2, explain-back ≥ 2 +10, skill mastered +50, fading skill reviewed +15), the level curve (the same as `rewards.level_for_xp`: 100 more XP per level than the one before), the under-13 level floor, Monday-start weeks, band goal defaults, and the streak step with one automatic freeze a week;
+  - `service.award()`: once per (profile, reason, source); the daily cap (`rewards.daily_xp_cap`, 300) is checked in code and clips the last award, with the database trigger as backstop; the profile's `profile_rewards` row is locked first, which serialises awards; an item answered in under 1 s earns nothing (BR-RWD-3). Offline syncs are dated by `answeredAt`;
+  - hooks: counted correct answers and counted explain-back in `submit_attempt`; skill mastered and fading-skill review in `intelligence.recompute`; journey completion (only with ≥ 1 scored item) in `update_session`. An item reported wrong has its XP reversed by correction rows (the ledger is never updated), and under-13s keep their level floor;
+  - badges: all 15 catalogue badges are evaluated from their `criteria` after each learning event (journeys, skills mastered by subject, subjects, reviews, explain-back 3s, languages, weekly goals, perfect journey, parent journey), filtered by band and granted once; unknown criteria never award;
+  - weekly goal: created on first use with the band default (5–8: 2, others: 3) or last week's target; counts completed journeys; editable by the learner or a guardian;
+  - streaks only for 13+ and adults; none are stored or shown under 13;
+  - `GET /api/v1/profiles/{id}/rewards` (XP, level progress, daily cap, weekly goal, every band badge with earned/seen, streak), `PUT …/rewards/goal`, `POST …/rewards/badges/{code}/seen`; the attempt result now carries `xpAwarded`, `mastery` and `badges`, and the completion response carries `xpAwarded` and `badges`. No leaderboards or comparisons anywhere (BR-RWD-4).
+- **Tests:** 9 unit tests (`test_rewards_unit.py`) and 14 integration tests (`test_rewards.py`: each XP rule, rapid answers, replay safety, daily cap, journey completion and first badge, no XP for unscored journeys, reversal and level floor, streaks by band, goal edit and met, badges per band, mastery XP once, access).
+- **Outstanding:**
+  - "adults may hide gamification" (FR-M5-08) and the optional streak switch need a stored preference; not built;
+  - the weekly-goal "family challenge" and certificates are P2; parent weekly report mentions of badges come with the reports (increment 7);
+  - badge titles exist in English only (Hindi and Marathi need native review); the `family_learner` criterion is a simple proxy (an adult who is also a guardian completed a journey);
+  - band-adjusted XP for 5-8 stickers and the celebration copy are frontend work; no loss-aversion text is returned by the API (BR-RWD-5);
+  - `explain_back` XP is paid on the counted grading only; capped awards are not retried later the same day.
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
@@ -272,4 +290,4 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend scaffold (F1) is built; screens start with F2 (onboarding).
-5. Increment 2 done (not yet run against live Vertex AI); increments 3 (activities and scoring) and 4 (mastery and recommendations) done → motivation (increment 5: XP, levels, badges) next, per [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+5. Increment 2 done (not yet run against live Vertex AI); increments 3 (activities and scoring), 4 (mastery and recommendations) and 5 (rewards) done → control and safety enforcement (increment 6) next, per [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).

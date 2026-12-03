@@ -1,5 +1,9 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-03 (Increment 5: rewards)
+- Code: `modules/rewards` with the XP ledger service (awards once per reason and source, daily cap checked before insert with the trigger as backstop, rapid answers earn nothing, corrections reverse XP when an item is reported), the level curve and under-13 level floor, all 15 catalogue badges evaluated from their stored criteria, the weekly goal (band default, editable), and 13+ streaks with a weekly freeze. XP hooks: correct first/second try, counted explain-back, skill mastered, fading skill reviewed, journey completed. `GET /api/v1/profiles/{id}/rewards`, `PUT …/rewards/goal`, `POST …/rewards/badges/{code}/seen`; `xpAwarded`, `mastery` and `badges` are now filled in the attempt result, and the session-completion response carries `xpAwarded` and `badges`. No migration (tables existed). Tests: 442 passed, 4 skipped (was 412).
+- Docs: IMPLEMENTATION_STATUS (module 13), DEVELOPMENT_PLAN, regenerated API specification and frontend types.
+
 ## 2026-12-03 (Increment 4: mastery and next-up)
 - Code: `modules/intelligence` with the pure mastery model `elo-v1` and memory model `mem-v1` (`mastery.py`), persistence by full replay of non-invalidated evidence (`recompute`, called after every counted answer, on session completion and when a wrong-answer report invalidates evidence), `GET /api/v1/profiles/{id}/skills` and `GET /api/v1/profiles/{id}/recommendations` (continue, review, practise, next, each with a reason code), the nightly fade refresh in the maintenance job, and library lookup by `nodeId` now using the mastery target difficulty once a skill has evidence. No migration (tables existed). Tests: 412 passed, 4 skipped (was 383).
 - Docs: IMPLEMENTATION_STATUS (module 12), regenerated API specification, frontend API types.

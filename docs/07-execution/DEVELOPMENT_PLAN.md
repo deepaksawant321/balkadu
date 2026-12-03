@@ -19,7 +19,7 @@ This plan picks up from increment 2 (journey generation done, commit `f37950f`) 
 | M2 Studio | 🟢 Core done | Follow-ups / "explain another way", generation for catalogue misses |
 | M3 Activity engine | 🟢 Built (increment 3) | XP/mastery in results, SymPy, input moderation |
 | **M4 Learning intelligence** | 🟢 Built (increment 4) | Diagnostics (pre/post), `prerequisite_gap`, calibration |
-| M5 Rewards | 🔴 Not started | XP, levels, badges, weekly goal |
+| M5 Rewards | 🟢 Built (increment 5) | Hide-gamification setting, HI/MR badge text |
 | M6 Dashboards | 🔴 Not started | Learner + parent views, weekly email |
 | P6 Localisation | 🟡 Backend strings only | next-intl catalogues EN/HI/MR, legal notice texts |
 | P7 Analytics | 🔴 Not started | First-party events, no PII |
@@ -46,7 +46,7 @@ Each increment is a vertical slice: migration (if any) → service → API → t
 3. Rule-based recommendations: "practise shaky skills", "next skill in tree" respecting prerequisites; feeds library lookup difficulty (replaces fixed difficulty 2, US-M2-02 AC2).
 4. Pre/post check support for the pilot mastery-gain metric.
 
-### Increment 5 · Motivation (M5)
+### Increment 5 · Motivation (M5) — ✅ built 2026-12-03
 1. XP ledger (append-only) for completed journeys and mastered skills — **never for time spent**.
 2. Levels, ~15 badges (rules in code, catalogue in reference data), weekly goal (no loss-aversion streaks under 13).
 3. Rewards API for learner home and S-RWD screens.

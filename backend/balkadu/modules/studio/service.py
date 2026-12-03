@@ -34,6 +34,7 @@ from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.schemas import AuthContext
 from balkadu.modules.intelligence import service as intelligence
+from balkadu.modules.rewards import service as rewards
 from balkadu.modules.studio import generation
 from balkadu.modules.studio.models import GenerationJob, JourneySession
 from balkadu.modules.studio.schemas import (
@@ -451,6 +452,23 @@ async def update_session(session: AsyncSession, ctx: AuthContext, session_id: UU
         if row.status == "completed":
             row.completed_at = now
             await activities.close_unfinished(session, row)
+            await _reward_completion(session, row, now)
     row.last_activity_at = now
     await session.flush()
-    return await _session_out(session, row)
+    out = await _session_out(session, row)
+    if row.status == "completed":
+        out = out.model_copy(update={"xp_awarded": rewards.take_xp(session), "badges": rewards.take_badges(session)})
+    return out
+
+
+async def _reward_completion(session: AsyncSession, row: JourneySession, now: datetime) -> None:
+    """FR-M5-01: +20 XP when a journey with at least one scored item is completed; every completed
+    journey counts toward the weekly goal (FR-M5-05)."""
+    await session.flush()  # the badge queries count completed sessions in SQL
+    profile = await session.get(LearnerProfile, row.profile_id)
+    assert profile is not None
+    today = ist_today(now)
+    if row.items_scored >= 1:
+        await rewards.award(session, row.profile_id, "journey_completed", "journey_session", row.id, today)
+    await rewards.journey_completed(session, row.profile_id, profile.current_band, today)
+    await rewards.settle(session, row.profile_id, profile.current_band, today)

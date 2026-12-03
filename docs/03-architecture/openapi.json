@@ -244,6 +244,58 @@
         "title": "AttemptSubmit",
         "type": "object"
       },
+      "BadgeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "artKey": {
+            "title": "Artkey",
+            "type": "string"
+          },
+          "awardedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awardedat"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "boolean"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "description",
+          "artKey",
+          "earned",
+          "awardedAt",
+          "seen"
+        ],
+        "title": "BadgeOut",
+        "type": "object"
+      },
       "Bar": {
         "additionalProperties": false,
         "properties": {
@@ -813,6 +865,25 @@
         "title": "ControlsView",
         "type": "object"
       },
+      "DailyXp": {
+        "additionalProperties": false,
+        "properties": {
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "earned",
+          "cap"
+        ],
+        "title": "DailyXp",
+        "type": "object"
+      },
       "DeletionScheduled": {
         "additionalProperties": false,
         "properties": {
@@ -1200,6 +1271,22 @@
           "allowanceRemaining"
         ],
         "title": "GenerationQueued",
+        "type": "object"
+      },
+      "GoalUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "maximum": 14.0,
+            "minimum": 1.0,
+            "title": "Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "GoalUpdate",
         "type": "object"
       },
       "GradingOut": {
@@ -2190,6 +2277,30 @@
           "mustChangePassword"
         ],
         "title": "LearnerLoginResult",
+        "type": "object"
+      },
+      "LevelOut": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "xpForNext": {
+            "title": "Xpfornext",
+            "type": "integer"
+          },
+          "xpIntoLevel": {
+            "title": "Xpintolevel",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "xpIntoLevel",
+          "xpForNext"
+        ],
+        "title": "LevelOut",
         "type": "object"
       },
       "LoginResult": {
@@ -3442,6 +3553,51 @@
         "title": "Resolution",
         "type": "object"
       },
+      "RewardsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeOut"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
+          "dailyXp": {
+            "$ref": "#/components/schemas/DailyXp"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LevelOut"
+          },
+          "streak": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StreakOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weeklyGoal": {
+            "$ref": "#/components/schemas/WeeklyGoalOut"
+          },
+          "xpTotal": {
+            "title": "Xptotal",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "xpTotal",
+          "level",
+          "dailyXp",
+          "weeklyGoal",
+          "badges",
+          "streak"
+        ],
+        "title": "RewardsOut",
+        "type": "object"
+      },
       "SelfProfileCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3479,6 +3635,13 @@
       "SessionOut": {
         "additionalProperties": false,
         "properties": {
+          "badges": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
           "completedAt": {
             "anyOf": [
               {
@@ -3566,6 +3729,11 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "xpAwarded": {
+            "default": 0,
+            "title": "Xpawarded",
+            "type": "integer"
           }
         },
         "required": [
@@ -3951,6 +4119,25 @@
         "title": "StepView",
         "type": "object"
       },
+      "StreakOut": {
+        "additionalProperties": false,
+        "properties": {
+          "currentDays": {
+            "title": "Currentdays",
+            "type": "integer"
+          },
+          "longestDays": {
+            "title": "Longestdays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currentDays",
+          "longestDays"
+        ],
+        "title": "StreakOut",
+        "type": "object"
+      },
       "SubjectOut": {
         "additionalProperties": false,
         "properties": {
@@ -4251,6 +4438,36 @@
           "notice"
         ],
         "title": "Visual",
+        "type": "object"
+      },
+      "WeeklyGoalOut": {
+        "additionalProperties": false,
+        "properties": {
+          "achieved": {
+            "title": "Achieved",
+            "type": "integer"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "weekStart": {
+            "format": "date",
+            "title": "Weekstart",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStart",
+          "target",
+          "achieved",
+          "met"
+        ],
+        "title": "WeeklyGoalOut",
         "type": "object"
       }
     }
@@ -6077,6 +6294,140 @@
         "summary": "Recommendations",
         "tags": [
           "intelligence"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/rewards": {
+      "get": {
+        "operationId": "rewards_api_v1_profiles__profile_id__rewards_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rewards",
+        "tags": [
+          "rewards"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/rewards/badges/{code}/seen": {
+      "post": {
+        "operationId": "badge_seen_api_v1_profiles__profile_id__rewards_badges__code__seen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Badge Seen",
+        "tags": [
+          "rewards"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/rewards/goal": {
+      "put": {
+        "operationId": "set_goal_api_v1_profiles__profile_id__rewards_goal_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Goal",
+        "tags": [
+          "rewards"
         ]
       }
     },

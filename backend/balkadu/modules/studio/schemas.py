@@ -89,3 +89,6 @@ class SessionOut(ApiModel):
     # False when the journey was unpublished after this session started: the app shows
     # "This lesson is being improved", keeps progress and offers an alternative.
     journey_available: bool
+    # Set on the response that completes a session (FR-M5-01); 0 and [] on every other read.
+    xp_awarded: int = 0
+    badges: list[str] = Field(default_factory=list)

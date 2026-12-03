@@ -675,6 +675,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rewards */
+        get: operations["rewards_api_v1_profiles__profile_id__rewards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/rewards/badges/{code}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Badge Seen */
+        post: operations["badge_seen_api_v1_profiles__profile_id__rewards_badges__code__seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/rewards/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Goal */
+        put: operations["set_goal_api_v1_profiles__profile_id__rewards_goal_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/skills": {
         parameters: {
             query?: never;
@@ -967,6 +1018,23 @@ export interface components {
             /** Timems */
             timeMs?: number | null;
         };
+        /** BadgeOut */
+        BadgeOut: {
+            /** Artkey */
+            artKey: string;
+            /** Awardedat */
+            awardedAt: string | null;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Earned */
+            earned: boolean;
+            /** Seen */
+            seen: boolean;
+            /** Title */
+            title: string;
+        };
         /** Bar */
         Bar: {
             /** Filled */
@@ -1156,6 +1224,13 @@ export interface components {
              */
             updatedAt: string;
         };
+        /** DailyXp */
+        DailyXp: {
+            /** Cap */
+            cap: number;
+            /** Earned */
+            earned: number;
+        };
         /** DeletionScheduled */
         DeletionScheduled: {
             /**
@@ -1312,6 +1387,11 @@ export interface components {
             resolution: "generating";
             /** Status */
             status: string;
+        };
+        /** GoalUpdate */
+        GoalUpdate: {
+            /** Target */
+            target: number;
         };
         /**
          * GradingOut
@@ -1666,6 +1746,15 @@ export interface components {
              * Format: uuid
              */
             profileId: string;
+        };
+        /** LevelOut */
+        LevelOut: {
+            /** Level */
+            level: number;
+            /** Xpfornext */
+            xpForNext: number;
+            /** Xpintolevel */
+            xpIntoLevel: number;
         };
         /** LoginResult */
         LoginResult: {
@@ -2038,6 +2127,17 @@ export interface components {
              */
             resolution: "library";
         };
+        /** RewardsOut */
+        RewardsOut: {
+            /** Badges */
+            badges: components["schemas"]["BadgeOut"][];
+            dailyXp: components["schemas"]["DailyXp"];
+            level: components["schemas"]["LevelOut"];
+            streak: components["schemas"]["StreakOut"] | null;
+            weeklyGoal: components["schemas"]["WeeklyGoalOut"];
+            /** Xptotal */
+            xpTotal: number;
+        };
         /** SelfProfileCreate */
         SelfProfileCreate: {
             /** Displayname */
@@ -2053,6 +2153,8 @@ export interface components {
         };
         /** SessionOut */
         SessionOut: {
+            /** Badges */
+            badges?: string[];
             /** Completedat */
             completedAt: string | null;
             /** Currentitem */
@@ -2099,6 +2201,11 @@ export interface components {
              * @enum {string}
              */
             status: "in_progress" | "completed" | "abandoned";
+            /**
+             * Xpawarded
+             * @default 0
+             */
+            xpAwarded: number;
         };
         /** SessionStart */
         SessionStart: {
@@ -2208,6 +2315,13 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
         };
+        /** StreakOut */
+        StreakOut: {
+            /** Currentdays */
+            currentDays: number;
+            /** Longestdays */
+            longestDays: number;
+        };
         /** SubjectOut */
         SubjectOut: {
             /** Code */
@@ -2295,6 +2409,20 @@ export interface components {
             notice: string[];
             /** Spec */
             spec: components["schemas"]["NumberLine"] | components["schemas"]["BarModel"] | components["schemas"]["LabelledDiagram"] | components["schemas"]["Flowchart"] | components["schemas"]["Timeline"] | components["schemas"]["ComparisonTable"];
+        };
+        /** WeeklyGoalOut */
+        WeeklyGoalOut: {
+            /** Achieved */
+            achieved: number;
+            /** Met */
+            met: boolean;
+            /** Target */
+            target: number;
+            /**
+             * Weekstart
+             * Format: date
+             */
+            weekStart: string;
         };
     };
     responses: never;
@@ -3589,6 +3717,100 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RecommendationsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rewards_api_v1_profiles__profile_id__rewards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    badge_seen_api_v1_profiles__profile_id__rewards_badges__code__seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_goal_api_v1_profiles__profile_id__rewards_goal_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
