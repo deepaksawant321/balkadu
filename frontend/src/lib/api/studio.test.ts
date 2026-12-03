@@ -148,3 +148,40 @@ describe("practice results feed the outcome", () => {
     expect(out.xp).toBe(25);
   });
 });
+
+import { askFollowup, canAskFollowups, exchangeOf, exchangesOf, type FollowupList, type FollowupResult } from "./studio";
+
+const fu = (over: object = {}) => ({ id: "f1", step: 2, question: "Why?", answer: "Because.", status: "answered", allowanceConsumed: true, createdAt: "2026-12-03T10:00:00Z", ...over });
+const result = (followup: object, extra: object = {}) => ({ followup: fu(followup), message: null, helplines: null, usedToday: 1, limit: 5, ...extra }) as unknown as FollowupResult;
+
+describe("follow-ups", () => {
+  it("sends the one-based step and a trimmed question", async () => {
+    const { client, calls } = clientWith(() => json(201, result({})));
+    await askFollowup("s1", 1, "  Why is it bigger?  ", "ask", client);
+    expect(await calls[0]!.json()).toEqual({ step: 2, mode: "ask", question: "Why is it bigger?" });
+  });
+
+  it("only offers the AI to 13 and over", () => {
+    expect(["5-8", "9-12"].some(canAskFollowups)).toBe(false);
+    expect(canAskFollowups("13-17") && canAskFollowups("18+")).toBe(true);
+  });
+
+  it("shows the AI's answer as an answer", () => {
+    expect(exchangeOf(result({}))).toMatchObject({ kind: "answer", body: "Because.", question: "Why?" });
+  });
+
+  it("shows the server's fixed text when it would not answer", () => {
+    const e = exchangeOf(result({ status: "redirected", answer: null }, { message: "That's a different topic." }));
+    expect(e).toMatchObject({ kind: "notice", body: "That's a different topic." });
+  });
+
+  it("shows helplines and no question for a safety case", () => {
+    const e = exchangeOf(result({ status: "safety_protocol", answer: null, question: "—" }, { message: "You matter.", helplines: [{ name: "Tele-MANAS", number: "14416" }] }));
+    expect(e).toMatchObject({ kind: "safety", question: "", body: "You matter.", helplines: [{ name: "Tele-MANAS", number: "14416" }] });
+  });
+
+  it("restores only answered questions, oldest first", () => {
+    const list = { followups: [fu({ id: "b", createdAt: "2026-12-03T11:00:00Z" }), fu({ id: "x", status: "blocked", answer: null }), fu({ id: "a" })], usedToday: 2, limit: 5 } as unknown as FollowupList;
+    expect(exchangesOf(list).map((e) => e.id)).toEqual(["a", "b"]);
+  });
+});

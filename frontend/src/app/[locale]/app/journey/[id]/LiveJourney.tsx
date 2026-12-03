@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { LinearStepProgress, stepLabel } from "@/components/brand/JourneyRing";
 import { SkinRoot } from "@/components/shell/AppShell";
 import { Icon } from "@/components/ui/Icon";
+import { LiveAsk } from "@/components/learning/LiveAsk";
 import { LiveExplain } from "@/components/learning/LiveExplain";
 import { LivePractice, type LiveResult } from "@/components/learning/LivePractice";
 import { MasteryRing, masteryState, MASTERY_LABEL } from "@/components/brand/MasteryRing";
 import { Sheet } from "@/components/ui/Overlay";
 import { Link } from "@/i18n/navigation";
 import { problemMessage } from "@/lib/api/auth";
-import { badgeName, cardsOf, completeSession, earnedFromPractice, explainItem, getJourney, openSession, outcomeOf, practiceItems, saveStep, type AttemptResult, type Outcome, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
+import { badgeName, cardsOf, canAskFollowups, completeSession, earnedFromPractice, explainItem, getJourney, openSession, outcomeOf, practiceItems, saveStep, type AttemptResult, type Outcome, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
 
 // A real journey, all graded by the server: Discover, Understand, Visualise, Practise, Create (explain it back, when
@@ -67,6 +68,8 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
   const [explained, setExplained] = useState<AttemptResult | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const canAsk = canAskFollowups(journey.band) && step < RESULTS;
   const questions = practiceItems(journey);
   const explain = explainItem(journey);
   const [term, setTerm] = useState<KeyTerm | null>(null);
@@ -106,6 +109,11 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
             <Icon name="x" />
           </Link>
           <p className="min-w-0 flex-1 truncate font-display font-bold text-ink md:text-h4">{journey.title}</p>
+          {canAsk && (
+            <button type="button" onClick={() => setAskOpen(true)} className={btn("secondary", "sm")}>
+              <Icon name="message" size={16} /> Ask
+            </button>
+          )}
         </div>
         <div className="mx-auto max-w-[720px] px-4 pb-2">
           <LinearStepProgress current={Math.min(step, 6)} label={`Step ${Math.min(step, 6) + 1} of 7 · ${stepLabel(Math.min(step, 6))}`} />
@@ -245,6 +253,12 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
             </button>
           </div>
         </footer>
+      )}
+
+      {canAsk && (
+        <Sheet open={askOpen} onClose={() => setAskOpen(false)} title="Ask about this step" variant="drawer">
+          <LiveAsk sessionId={session.id} step={step} hint={cardNow ? `Ask about “${cardNow.heading}”` : undefined} />
+        </Sheet>
       )}
 
       <Sheet open={!!term} onClose={() => setTerm(null)} title={term?.term ?? ""} maxWidth={420}>

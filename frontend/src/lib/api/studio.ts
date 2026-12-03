@@ -217,3 +217,51 @@ export const badgeName = (code: string) => {
   const t = code.replace(/_/g, " ");
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
+
+// ---------------------------------------------------------------- follow-up questions
+export type FollowupResult = components["schemas"]["FollowupResult"];
+export type FollowupList = components["schemas"]["FollowupList"];
+export type FollowupOut = components["schemas"]["FollowupOut"];
+
+export const listFollowups = (sessionId: string, client: Client = api) =>
+  call(() => client.GET("/api/v1/studio/sessions/{session_id}/followups", { params: { path: { session_id: sessionId } } }));
+
+/** `step` is the screen's step counted from 0; the server counts from 1. */
+export const askFollowup = (sessionId: string, step: number, question: string, mode: "ask" | "explain_another_way" = "ask", client: Client = api) =>
+  call(() =>
+    client.POST("/api/v1/studio/sessions/{session_id}/followups", {
+      params: { path: { session_id: sessionId } },
+      body: { step: Math.min(7, Math.max(1, step + 1)), mode, question: question.trim() },
+    }),
+  );
+
+/** Only learners 13 and over can ask the AI (under-13s have no follow-ups). */
+export const canAskFollowups = (band: string) => band === "13-17" || band === "18+";
+
+/** What the learner is shown for one exchange. Fixed texts for refusals come from the server; answers are AI-made. */
+export interface Exchange {
+  id: string;
+  question: string;
+  body: string;
+  kind: "answer" | "notice" | "safety";
+  helplines: { name: string; number: string }[];
+}
+
+export function exchangeOf(r: FollowupResult): Exchange {
+  const f = r.followup;
+  const answered = f.status === "answered" && !!f.answer;
+  return {
+    id: f.id,
+    // A safety case stores no question, so there is nothing of it to show back.
+    question: f.status === "safety_protocol" ? "" : f.question,
+    body: answered ? (f.answer as string) : (r.message ?? "We couldn't answer that one. Try asking it another way."),
+    kind: f.status === "safety_protocol" ? "safety" : answered ? "answer" : "notice",
+    helplines: r.helplines ?? [],
+  };
+}
+
+export const exchangesOf = (list: FollowupList): Exchange[] =>
+  [...list.followups]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .filter((f) => f.status === "answered" && !!f.answer)
+    .map((f) => ({ id: f.id, question: f.question, body: f.answer as string, kind: "answer" as const, helplines: [] }));
