@@ -74,3 +74,93 @@ export function splitTerms(text: string, terms: KeyTerm[]): Piece[] {
   }
   return pieces;
 }
+
+// ---------------------------------------------------------------- practice
+export type ItemView = components["schemas"]["ItemView"];
+export type AttemptResult = components["schemas"]["AttemptResult"];
+export type Rating = "again" | "hard" | "good" | "easy";
+
+/** What the learner has entered, per question type. */
+export type Draft =
+  | { type: "mcq"; selected: number | null }
+  | { type: "matching"; pairs: Record<number, number> }
+  | { type: "fill_blank"; text: string }
+  | { type: "flashcard"; rating: Rating | null }
+  | { type: "explain_back"; text: string };
+
+export const emptyDraft = (item: Pick<ItemView, "type">): Draft => {
+  switch (item.type) {
+    case "mcq": return { type: "mcq", selected: null };
+    case "matching": return { type: "matching", pairs: {} };
+    case "fill_blank": return { type: "fill_blank", text: "" };
+    case "flashcard": return { type: "flashcard", rating: null };
+    case "explain_back": return { type: "explain_back", text: "" };
+  }
+};
+
+/** The answer, in the display order the server expects; null until there is something to send. */
+export function responseOf(draft: Draft, leftCount = 0): Record<string, unknown> | null {
+  switch (draft.type) {
+    case "mcq":
+      return draft.selected === null ? null : { selectedIndex: draft.selected };
+    case "matching": {
+      const pairs = Object.entries(draft.pairs).map(([left, right]) => ({ left: Number(left), right }));
+      return pairs.length === leftCount && leftCount > 0 ? { pairs } : null;
+    }
+    case "fill_blank":
+      return draft.text.trim() ? { text: draft.text.trim() } : null;
+    case "flashcard":
+      return draft.rating ? { rating: draft.rating } : null;
+    case "explain_back":
+      return draft.text.trim().length >= 3 ? { text: draft.text.trim() } : null;
+  }
+}
+
+export interface AttemptInput {
+  sessionId: string;
+  itemId: string;
+  attemptNo: 1 | 2;
+  response: Record<string, unknown>;
+  hintsUsed: number;
+  timeMs?: number;
+}
+
+/** One answer. The key makes a retry of the same answer safe (the server returns the first result). */
+export const submitAttempt = (a: AttemptInput, key: string, client: Client = api) =>
+  call(() =>
+    client.POST("/api/v1/activities/attempts", {
+      params: { header: { "Idempotency-Key": key } },
+      body: {
+        sessionId: a.sessionId,
+        itemId: a.itemId,
+        attemptNo: a.attemptNo,
+        response: a.response,
+        hintsUsed: Math.min(2, Math.max(0, a.hintsUsed)),
+        timeMs: a.timeMs ?? null,
+        answeredAt: new Date().toISOString(),
+      },
+    }),
+  );
+
+/** The practice questions: everything but the explain-back (that is the Create step). */
+export const practiceItems = (journey: JourneyView): ItemView[] =>
+  [...journey.items].filter((i) => i.type !== "explain_back").sort((a, b) => a.position - b.position);
+
+export const explainItem = (journey: JourneyView): ItemView | undefined => journey.items.find((i) => i.type === "explain_back");
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/** Prompt fields, read defensively: the API types a prompt as a free-form object. */
+export const promptOf = (item: ItemView) => ({
+  stem: str(item.prompt.stem),
+  options: strs(item.prompt.options),
+  instruction: str(item.prompt.instruction),
+  left: strs(item.prompt.left),
+  right: strs(item.prompt.right),
+  sentence: str(item.prompt.sentence),
+  unit: str(item.prompt.unit),
+  front: str(item.prompt.front),
+  back: str(item.prompt.back),
+  question: str(item.prompt.question),
+});

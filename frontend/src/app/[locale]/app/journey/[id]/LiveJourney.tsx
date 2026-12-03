@@ -5,15 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { LinearStepProgress, stepLabel } from "@/components/brand/JourneyRing";
 import { SkinRoot } from "@/components/shell/AppShell";
 import { Icon } from "@/components/ui/Icon";
+import { LivePractice, type LiveResult } from "@/components/learning/LivePractice";
 import { Sheet } from "@/components/ui/Overlay";
 import { Link } from "@/i18n/navigation";
 import { problemMessage } from "@/lib/api/auth";
-import { cardsOf, getJourney, openSession, saveStep, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
+import { cardsOf, getJourney, openSession, practiceItems, saveStep, splitTerms, type JourneyView, type KeyTerm, type SessionOut } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
 
-// The reading path of a real journey: Discover (hook), Understand (cards), Visualise (what to notice).
-// Practice, answers, results and follow-ups are wired in the next slice, so the path ends after step 3.
-const LAST_READING_STEP = 2;
+// A real journey: Discover (hook), Understand (cards), Visualise (what to notice) and Practise (graded by the server).
+// Create, results, recommendations and follow-ups come in the next slices, so the path ends after practice.
+const LAST_STEP = 3;
 
 export function LiveJourney({ id }: { id: string }) {
   const [state, setState] = useState<{ journey: JourneyView; session: SessionOut } | { error: string } | null>(null);
@@ -56,8 +57,10 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
   const hook = journey.steps.find((s) => s.kind === "discover")?.hook ?? journey.learningObjective;
 
   // The server counts steps from 1; resume where the learner left off, within the part that is wired.
-  const [step, setStep] = useState(Math.min(Math.max(session.currentStep - 1, 0), LAST_READING_STEP + 1));
+  const [step, setStep] = useState(Math.min(Math.max(session.currentStep - 1, 0), LAST_STEP + 1));
   const [cardIx, setCardIx] = useState(0);
+  const [done, setDone] = useState<LiveResult[] | null>(null);
+  const questions = practiceItems(journey);
   const [term, setTerm] = useState<KeyTerm | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -72,7 +75,8 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
   const back = () => (step === 1 && cardIx > 0 ? setCardIx(cardIx - 1) : step > 0 && go(step - 1));
 
   const cardNow = cards[cardIx];
-  const reachedEnd = step > LAST_READING_STEP;
+  const reachedEnd = step > LAST_STEP || (step === LAST_STEP && !!done);
+  const practising = step === LAST_STEP && !done;
 
   return (
     <>
@@ -139,10 +143,22 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
           </section>
         )}
 
+        {practising && (
+          <section>
+            <h1 ref={headingRef} tabIndex={-1} className="sr-only">Practise</h1>
+            {questions.length ? (
+              <div className="mt-2"><LivePractice sessionId={session.id} items={questions} onDone={(r) => { setDone(r); void saveStep(session.id, LAST_STEP + 1); }} /></div>
+            ) : (
+              <p className="text-text-muted">This lesson has no practice questions yet.</p>
+            )}
+          </section>
+        )}
+
         {reachedEnd && (
           <section className="bk-rise">
-            <h1 ref={headingRef} tabIndex={-1} className="text-h2 font-bold text-ink outline-none">Practice is coming</h1>
-            <p className="mt-3 text-text-muted">Practice questions, results and follow-ups aren&apos;t in the live studio yet. Your place is saved, so you can come back to this lesson.</p>
+            <h1 ref={headingRef} tabIndex={-1} className="text-h2 font-bold text-ink outline-none">Practice done</h1>
+            {done && <p className="mt-3 text-body-lg text-text">{done.filter((r) => r.correct && r.scored).length} of {done.filter((r) => r.scored).length} checked questions right.</p>}
+            <p className="mt-3 text-text-muted">Explain-it-back, your results and what to learn next aren&apos;t in the live studio yet. Your place is saved.</p>
             <Link href="/app/learn" className={btn("primary", "md", "mt-6")}>Back to Learn</Link>
           </section>
         )}
@@ -150,7 +166,7 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
         {saveError && <p role="alert" className="mt-6 text-small font-semibold text-retry">{saveError}</p>}
       </main>
 
-      {!reachedEnd && (
+      {!reachedEnd && !practising && (
         <footer className="fixed inset-x-0 bottom-0 z-[var(--bk-z-sticky)] border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           <div className="mx-auto flex max-w-[720px] items-center gap-3 px-4 py-3">
             <button type="button" onClick={back} disabled={step === 0 && cardIx === 0} className={btn("secondary", "md")}>

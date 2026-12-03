@@ -63,3 +63,48 @@ describe("splitTerms", () => {
     expect(splitTerms("Nothing here", terms)).toEqual([{ text: "Nothing here" }]);
   });
 });
+
+import { emptyDraft, explainItem, practiceItems, promptOf, responseOf, submitAttempt, type ItemView } from "./studio";
+
+describe("responseOf", () => {
+  it("sends nothing until the learner has answered", () => {
+    expect(responseOf({ type: "mcq", selected: null })).toBeNull();
+    expect(responseOf({ type: "fill_blank", text: "  " })).toBeNull();
+    expect(responseOf({ type: "flashcard", rating: null })).toBeNull();
+    expect(responseOf({ type: "matching", pairs: { 0: 1 } }, 2)).toBeNull();
+  });
+  it("builds the shapes the API documents", () => {
+    expect(responseOf({ type: "mcq", selected: 2 })).toEqual({ selectedIndex: 2 });
+    expect(responseOf({ type: "fill_blank", text: " 3/4 " })).toEqual({ text: "3/4" });
+    expect(responseOf({ type: "flashcard", rating: "good" })).toEqual({ rating: "good" });
+    expect(responseOf({ type: "matching", pairs: { 0: 1, 1: 0 } }, 2)).toEqual({ pairs: [{ left: 0, right: 1 }, { left: 1, right: 0 }] });
+  });
+  it("starts every type with an empty draft", () => {
+    expect(emptyDraft({ type: "mcq" })).toEqual({ type: "mcq", selected: null });
+    expect(emptyDraft({ type: "matching" })).toEqual({ type: "matching", pairs: {} });
+  });
+});
+
+describe("submitAttempt", () => {
+  it("sends the idempotency key and the answer", async () => {
+    const { client, calls } = clientWith(() => json(201, { attemptId: "a", itemId: "i", correct: true, finished: true }));
+    const out = await submitAttempt({ sessionId: "s", itemId: "i", attemptNo: 1, response: { selectedIndex: 1 }, hintsUsed: 5 }, "key-12345678", client);
+    expect(out.ok).toBe(true);
+    expect(calls[0]!.headers.get("Idempotency-Key")).toBe("key-12345678");
+    const body = await calls[0]!.json();
+    expect(body).toMatchObject({ sessionId: "s", itemId: "i", attemptNo: 1, response: { selectedIndex: 1 }, hintsUsed: 2 });
+    expect(typeof body.answeredAt).toBe("string");
+  });
+});
+
+describe("items", () => {
+  const item = (type: ItemView["type"], position: number, prompt: ItemView["prompt"] = {}) => ({ id: `i${position}`, type, position, difficulty: 2, prompt, hints: [], scored: true }) as ItemView;
+  const journey = { items: [item("explain_back", 5), item("mcq", 2), item("fill_blank", 1)] } as unknown as JourneyView;
+  it("puts practice in order and keeps explain-back for the Create step", () => {
+    expect(practiceItems(journey).map((i) => i.position)).toEqual([1, 2]);
+    expect(explainItem(journey)?.position).toBe(5);
+  });
+  it("reads prompts without trusting their shape", () => {
+    expect(promptOf(item("mcq", 1, { stem: "Which?", options: ["a", 3, "b"] }))).toMatchObject({ stem: "Which?", options: ["a", "b"], left: [] });
+  });
+});

@@ -1,0 +1,56 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { LivePractice } from "./LivePractice";
+import type { ItemView } from "@/lib/api/studio";
+
+const submit = vi.fn();
+vi.mock("@/lib/api/studio", async (orig) => ({ ...(await orig<typeof import("@/lib/api/studio")>()), submitAttempt: (...a: unknown[]) => submit(...a) }));
+
+afterEach(() => {
+  cleanup();
+  submit.mockReset();
+});
+
+const mcq: ItemView = { id: "i1", position: 1, type: "mcq", difficulty: 2, scored: true, hints: ["Think about the bigger piece."], prompt: { stem: "Which is bigger?", options: ["1/3", "1/4"] } };
+const result = (over: object) => ({ ok: true, data: { attemptId: "a", itemId: "i1", attemptNo: 1, correct: false, finished: false, triesLeft: 1, reveal: false, correctAnswer: null, explanation: null, practiceOnly: false, grading: null, xpAwarded: 0, ...over } });
+
+describe("LivePractice", () => {
+  it("keeps Check off until an answer is chosen, then sends it", async () => {
+    submit.mockResolvedValue(result({ correct: true, finished: true, explanation: "Fewer pieces means bigger ones.", xpAwarded: 5 }));
+    const done = vi.fn();
+    render(<LivePractice sessionId="s1" items={[mcq]} onDone={done} />);
+    const check = screen.getByRole("button", { name: "Check" }) as HTMLButtonElement;
+    expect(check.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /1\/3/ }));
+    fireEvent.click(check);
+    await screen.findByText("Correct!");
+    expect(submit.mock.calls[0]![0]).toMatchObject({ sessionId: "s1", itemId: "i1", attemptNo: 1, response: { selectedIndex: 0 } });
+    fireEvent.click(screen.getByRole("button", { name: "Finish practice" }));
+    expect(done).toHaveBeenCalledWith([{ itemId: "i1", correct: true, scored: true, xp: 5 }]);
+  });
+
+  it("offers a second try after a wrong answer, as attempt 2", async () => {
+    submit.mockResolvedValueOnce(result({})).mockResolvedValueOnce(result({ attemptNo: 2, correct: true, finished: true }));
+    render(<LivePractice sessionId="s1" items={[mcq]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("radio", { name: /1\/4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("radio", { name: /1\/3/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+    expect(submit.mock.calls[1]![0]).toMatchObject({ attemptNo: 2 });
+  });
+
+  it("counts a hint and shows the server's error without losing the answer", async () => {
+    submit.mockResolvedValue({ ok: false, problem: { type: "x", title: "t", status: 429, code: "login_rate_limited" } });
+    render(<LivePractice sessionId="s1" items={[mcq]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Hint/ }));
+    screen.getByText("Think about the bigger piece.");
+    fireEvent.click(screen.getByRole("radio", { name: /1\/3/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    await screen.findByRole("alert");
+    expect(submit.mock.calls[0]![0]).toMatchObject({ hintsUsed: 1 });
+    expect((screen.getByRole("button", { name: "Check" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
