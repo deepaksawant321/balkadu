@@ -13,10 +13,10 @@ One root module, applied once per environment (staging, production), each in **i
 | `network.tf` | Private network and subnet, Cloud NAT (outbound only), private services access |
 | `data.tf` | Cloud SQL PostgreSQL 16 (private address only, TLS only, daily backups kept 30 days, point-in-time recovery 7 days), Redis 7 with AUTH |
 | `secrets.tf` | Random keys, database URL and Redis URL in Secret Manager; read access only for the API's identity |
-| `run.tf` | Cloud Run services `api` and `web` (reachable only through the load balancer), jobs `migrate` and `maintenance` (same API image, different command) |
+| `run.tf` | Cloud Run services `api` and `web` (reachable only through the load balancer), jobs `migrate`, `maintenance` and `dispatch` (same API image, different command) |
 | `lb.tf` | HTTPS load balancer with a managed certificate, `/api/*` to the API and the rest to the web app, HTTP redirects to HTTPS, Cloud Armor (SQL injection and XSS rules, per-address rate limit) |
-| `scheduler.tf` | Cloud Scheduler starts the nightly job at 02:30 India time |
-| `monitoring.tf` | Uptime check on `/api/health`; alerts: site down, API 5xx above 2%, database CPU above 80%, nightly job failed, scheduler error |
+| `scheduler.tf` | Cloud Scheduler starts the nightly job at 02:30 India time and the alert dispatch job every 10 minutes (`dispatch_schedule`) |
+| `monitoring.tf` | Uptime check on `/api/health`; alerts: site down, API 5xx above 2%, database CPU above 80%, nightly job failed, scheduler error, alert dispatch gave up on a message, dispatch scheduler error |
 
 ## First time
 1. Create a project per environment and link billing. Create a **versioned** GCS bucket for state; only the people who run Terraform may read it (the state holds the generated keys and the database password).

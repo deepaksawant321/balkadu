@@ -270,3 +270,54 @@ resource "google_cloud_run_v2_job" "maintenance" {
 
   depends_on = [google_secret_manager_secret_iam_member.api_reads, google_secret_manager_secret_version.app]
 }
+
+# Sends queued parent alerts between the nightly runs. Exit 0 ok, 1 a message used its last attempt, 2 crash.
+resource "google_cloud_run_v2_job" "dispatch" {
+  name                = "${local.prefix}-dispatch"
+  location            = var.region
+  deletion_protection = var.deletion_protection
+
+  template {
+    template {
+      service_account = google_service_account.api.email
+      max_retries     = 0
+      timeout         = "600s"
+
+      vpc_access {
+        egress = "ALL_TRAFFIC"
+        network_interfaces {
+          network    = google_compute_network.main.id
+          subnetwork = google_compute_subnetwork.run.id
+        }
+      }
+
+      containers {
+        image   = var.api_image
+        command = ["python", "-m", "balkadu.modules.notifications.dispatch_job"]
+
+        dynamic "env" {
+          for_each = local.plain_env
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
+
+        dynamic "env" {
+          for_each = local.secret_env
+          content {
+            name = env.key
+            value_source {
+              secret_key_ref {
+                secret  = google_secret_manager_secret.app[env.value].secret_id
+                version = "latest"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [google_secret_manager_secret_iam_member.api_reads, google_secret_manager_secret_version.app]
+}

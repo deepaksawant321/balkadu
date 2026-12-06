@@ -1,5 +1,10 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-07 (Frequent alert dispatch job, C8)
+- Code: `python -m balkadu.modules.notifications.dispatch_job` sends queued parent alerts on its own, so a safety alert no longer waits for the 02:30 run (the nightly job still dispatches too; two runs overlapping is safe because each message is claimed with `SKIP LOCKED`). Exit 0 done, 1 a message used its last attempt and will never be sent, 2 crash; a send that failed but will be retried is not an alarm. `DispatchResult` gained `gave_up`. Terraform (not validated): Cloud Run job `dispatch`, a scheduler every 10 minutes (`dispatch_schedule`), and two alerts (a message gave up; the scheduler could not start it).
+- Tests: 3 new (`test_dispatch_job.py`: sent once, five attempts then give-up, provider recovery).
+- Not done: a real email provider (the console adapter is all that exists; production still refuses to start); phone-only parents still get nothing.
+
 ## 2026-12-07 (Blocked categories flow down the tree)
 - Code: migration 0021 adds `content.nodes.own_categories` (what staff set) and `content.refresh_categories(root)`; `categories` is now the effective set (own tags plus the parent's), so a tag on a subject or chapter covers every skill under it and every on-demand topic of that subject. The staff API still reads and writes the node's own tags in `categories` and now also returns `effectiveCategories`. The catalogue, library lookup, journey start, recommendations and generation filters needed no change because they already read the effective set. A new skill under a tagged chapter starts covered; retagging reaches everything below, and taking a tag back removes it.
 - Tests: 5 new (`test_category_inheritance.py`); backend 535 passed, 4 skipped plus 1 failure that is not from this change (below). Regenerated API specification and frontend types.

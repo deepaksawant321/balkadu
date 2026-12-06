@@ -37,7 +37,7 @@
 | C5 | Topic-request queue for 9–12 misses | Needs a table and a review screen |
 | C6 | Staff screens: support lookup, class reports, configuration | Backend has no endpoints for them |
 | C7 | Journey content editor as a form (today it is JSON text); version comparison | Known limit of F7 |
-| C8 | Parent notification for safety cases is built; a frequent scheduler to run the dispatcher between nightly runs is not | Alerts can wait up to a day |
+| C8 | ~~A frequent scheduler for the dispatcher~~ **done 2026-12-07** (job, Terraform and alerts; Terraform unvalidated). Still needs B2 (a real email provider) to send anything real | Alerts no longer wait for the night |
 | C9 | "Adults may hide gamification" setting; frontend child page Progress, Activity and Conversations tabs in live mode | Hidden in live mode today |
 | C10 | SymPy checks for `expression` answers and `math_check` claims; input moderation for explain-back text | Fallbacks exist (text compare, grader flags) |
 | C11 | Offline: lesson download for offline use (the answer queue is built) | Offline today means "pages already open" |
