@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pendingCount } from "@/lib/offline/answers";
 import { LivePractice } from "./LivePractice";
 import type { ItemView } from "@/lib/api/studio";
 
@@ -9,6 +10,7 @@ const report = vi.fn();
 vi.mock("@/lib/api/studio", async (orig) => ({ ...(await orig<typeof import("@/lib/api/studio")>()), submitAttempt: (...a: unknown[]) => submit(...a), reportItem: (...a: unknown[]) => report(...a) }));
 
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   submit.mockReset();
   report.mockReset();
@@ -67,5 +69,28 @@ describe("LivePractice", () => {
     await screen.findByText(/We'll check this question/);
     expect(report).toHaveBeenCalledWith("i1", "s1");
     expect(screen.queryByText(/I think this answer is wrong/)).toBeNull();
+  });
+
+  it("keeps an answer given offline, lets the learner carry on, and does not count it as scored", async () => {
+    submit.mockResolvedValue({ ok: false, problem: { type: "about:blank", title: "Network error", status: 0, code: "network_error", detail: "x" } });
+    const done = vi.fn();
+    render(<LivePractice sessionId="s1" items={[mcq]} onDone={done} />);
+    fireEvent.click(screen.getByRole("radio", { name: /1\/4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    await screen.findByText("Saved on this device.");
+    expect(pendingCount()).toBe(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((screen.getByRole("radio", { name: /1\/4/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Finish practice" }));
+    expect(done).toHaveBeenCalledWith([{ itemId: "i1", correct: false, scored: false, xp: 0, badges: [], mastery: null }]);
+  });
+
+  it("does not keep an answer the server refused, and shows why", async () => {
+    submit.mockResolvedValue({ ok: false, problem: { type: "x", title: "t", status: 422, code: "unexpected_error", detail: "No." } });
+    render(<LivePractice sessionId="s1" items={[mcq]} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole("radio", { name: /1\/4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    await screen.findByRole("alert");
+    expect(pendingCount()).toBe(0);
   });
 });
