@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "./client";
 
-import { cleanName, deleteAccount, getWeeklyReport, graceText, setWeeklyReport, updateProfile } from "./account";
+import { cleanName, deleteAccount, exportData, exportFileName, getWeeklyReport, graceText, setWeeklyReport, updateProfile } from "./account";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -48,5 +48,23 @@ describe("account helpers", () => {
     expect(cleanName("   ")).toBeNull();
     expect(cleanName("x".repeat(41))).toBeNull();
     expect(graceText("2026-12-13T10:00:00Z", "en-IN")).toMatch(/13 December 2026/);
+  });
+
+  it("asks for the export of one profile and returns the file", async () => {
+    const { client, calls } = clientWith(() => json(200, { export: { format: "balkadu.export.v1" } }));
+    const r = await exportData("3f2a9c1d-0000-0000-0000-000000000000", client);
+    expect(r.ok).toBe(true);
+    expect(calls[0]!.method).toBe("GET");
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/profiles/3f2a9c1d-0000-0000-0000-000000000000/export");
+    if (r.ok) expect(await (r.data as Blob).text()).toContain("balkadu.export.v1");
+  });
+
+  it("shows the server's reason when the export is refused", async () => {
+    const { client } = clientWith(() => json(403, { type: "x", title: "No", status: 403, code: "child_mode" }));
+    expect((await exportData("a", client)).ok).toBe(false);
+  });
+
+  it("names the file after the profile and the day", () => {
+    expect(exportFileName("3f2a9c1d-aaaa", new Date("2026-12-06T10:00:00Z"))).toBe("balkadu-data-3f2a9c1d-2026-12-06.json");
   });
 });

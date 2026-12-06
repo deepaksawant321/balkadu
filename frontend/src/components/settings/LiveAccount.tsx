@@ -6,6 +6,9 @@ import { Sheet, Switch, useToast } from "@/components/ui/Overlay";
 import {
   cleanName,
   deleteAccount,
+  exportData,
+  exportFileName,
+  saveBlob,
   getWeeklyReport,
   graceText,
   setWeeklyReport,
@@ -82,6 +85,16 @@ export function LiveAccount() {
       setWeekly(before);
       toast.show(problemMessage(r.problem));
     }
+  };
+
+  const downloadMine = async () => {
+    if (!profile || busy) return;
+    setBusy(true);
+    const r = await exportData(profile.id);
+    setBusy(false);
+    if (!r.ok) return toast.show(problemMessage(r.problem));
+    saveBlob(r.data as Blob, exportFileName(profile.id));
+    toast.show("Your data is downloading.");
   };
 
   const confirmDelete = async () => {
@@ -171,6 +184,25 @@ export function LiveAccount() {
             label="Weekly report"
             description="A short email each week. The dashboard stays available either way."
           />
+        </section>
+      )}
+
+      {isAccount && profile && (
+        <section className={cn(card, "mt-4 p-5")}>
+          <h2 className="text-h4 font-bold text-ink">Download my data</h2>
+          <p className="mt-2 text-small text-text-muted">
+            A file with everything BALKADU holds about this profile: your
+            details, lessons, answers, progress and rewards. Passwords and
+            internal notes are not included.
+          </p>
+          <button
+            type="button"
+            className={cn(btn("secondary", "md"), "mt-3")}
+            disabled={busy}
+            onClick={() => void downloadMine()}
+          >
+            Download my data
+          </button>
         </section>
       )}
 

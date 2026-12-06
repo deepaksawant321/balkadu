@@ -89,7 +89,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 - **Tests:** 24 integration tests, covering creation, consent, age rules, limits, privacy isolation, updates, child mode, PIN lockout, PIN/teen logins, deletion, withdrawal, account deletion, consent append-only (real Postgres only), and erasure keeping the consent evidence.
 - **Outstanding:**
   - ~~editing a parent-controls endpoint (FR-M7-01)~~ built in increment 2 (see module 5 below); the controls UI comes with `frontend/`;
-  - birth-date correction (BR-ACC-3) isn't built;
+  - ~~birth-date correction (BR-ACC-3)~~ built: `PUT /profiles/{id}/birth-date`, max 2 corrections, audited, band change applied up or down (migration 0020); the parent screen for it is not built;
   - the 18th-birthday conversion workflow (BR-ACC-5) isn't built;
   - the nightly band refresh job isn't built: `current_band` is set at creation, so a scheduled job must update it when children cross band boundaries;
   - Hindi and Marathi consent notices need legal text;
@@ -297,7 +297,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - **`components/settings/LiveAccount.tsx`**, shown in live mode on Settings: change your name and lesson language (saved to the profile); the weekly-report switch (account holders only; put back if saving fails); delete my account with a confirmation, then the last day of the grace period. A learner session sees only the profile part. The server's reason is shown when children's profiles still exist.
   - In live mode the demo-only "Reset demo data", "Download my data" and the demo delete dialog are hidden. Demo mode is unchanged.
   Tests: 4 helper tests and 4 screen tests.
-- **Outstanding:** "Download my data" has no endpoint yet, so it is hidden in live mode; the interface language and the lesson language are two separate settings; read-aloud, data saver and theme are still stored on the device only; the teen "what my parent sees" panel is static text; not yet run against a live backend.
+- **Outstanding:** ~~"Download my data" has no endpoint yet~~ now built (section 11w): the live Settings page downloads the active profile's data; the interface language and the lesson language are two separate settings; read-aloud, data saver and theme are still stored on the device only; the teen "what my parent sees" panel is static text; not yet run against a live backend.
 
 ### 11n. Frontend F7, first slice: staff review queue and safety cases
 - **Built:**
@@ -476,6 +476,13 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - **Explain-it-back, Ask and new journeys still need the internet** (they need the AI).
   - **Another child on the same device:** each kept answer records who gave it (the active profile, learnt while online). Before sending, the app asks who is signed in now and sends only that learner's answers; the others wait, and the banner says they wait for the learner who gave them to sign in. If the profile was not known when the answer was kept (the app had not yet learnt it), the answer is sent for whoever is signed in. If who is signed in can't be found out, nothing is sent. Answers of a learner who never comes back stay on the device until they are 30 days old.
   - **No count of dropped answers is kept** beyond the message after a pass.
+
+### 11w. Download my data (backend and frontend)
+- **Built:** `GET /api/v1/profiles/{id}/export` (`family/export.py`): an owner or guardian, never in child mode, gets one JSON file with everything held about the profile (see the changelog for the list); an adult's own export also has their account details and notification preferences. Left out on purpose, each with a reason in `EXCLUDED`: credential hashes, session and device tokens, the pseudonymous references and hashed IP and device in consent and safety records, staff notes, and technical idempotency records. The download is audited and sent `no-store`. Live Settings has a "Download my data" button.
+- **Guard against forgetting a table:** `test_every_table_that_names_a_profile_is_exported_or_excused` reads the database's own columns and fails if a table with a profile column is neither exported nor excused.
+- **Tests:** 5 backend, 5 frontend.
+- **Not checked:** not run on real PostgreSQL (PGlite only) or against a live backend; the file was not opened in a real browser download.
+- **Known limits:** a parent cannot yet download a child's data from the child page (the endpoint allows it, the screen is not built); no limit on how often it is requested; built in memory in one response (fine at pilot size, stream it later); no legal review of what the file must contain (Q-6, Q-8).
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:

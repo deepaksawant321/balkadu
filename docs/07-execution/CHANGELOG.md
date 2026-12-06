@@ -1,5 +1,15 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-06 ("Download my data")
+- Code: `GET /api/v1/profiles/{id}/export` (owner or guardian, not in child mode; audited as `profile.data_exported`; `Content-Disposition: attachment`, `no-store`): one JSON document, `balkadu.export.v1`, with the profile (and sign-in username), controls, consent (without hashes or pseudonymous references), lessons, generation requests, follow-ups, answers, gradings, evidence, mastery and its changes, explored topics, checks, XP, badges, goals, streak, class memberships, time and usage, reports, activity events and AI request metadata; an adult's own export also carries the account details and notification preferences. Secrets, session and device tokens, staff notes and technical idempotency records are left out (`export.EXCLUDED`, each with a reason). A test lists every table with a profile column and fails if one is neither exported nor excused, so a new table cannot be forgotten. Frontend: "Download my data" in live Settings (`exportData`, `saveBlob`).
+- Tests: 5 backend (`test_export.py`) and 5 frontend; backend 531 passed, 4 skipped; frontend 202 passed. Regenerated API specification and frontend types.
+- Not done: a download for a child's profile from the parent's child page; a limit on how often it can be requested; very large exports are built in memory in one response.
+
+## 2026-12-06 (Birth-date correction, BR-ACC-3)
+- Code: `PUT /api/v1/profiles/{id}/birth-date` (guardian only, not in child mode): at most 2 corrections per child (migration 0020 `birth_corrections`, CHECK 0..2), refused when the new date is under 5 or 18+, unchanged, or the limit is reached; the band is derived again and, if it changes, `family/bands.change_band` (now shared with the nightly job) applies the new band both up and down: the sign-in option falls back to child mode and the credential and sessions are removed when it does not exist in the new band, AI follow-up and generation settings take the new band's defaults, conversation review is switched off below 13, the daily limit is clamped. Audited as `profile.birth_date_corrected` and `profile.band_changed`.
+- Tests: 8 new integration tests (`test_birth_date.py`); full suite 526 passed, 4 skipped. Regenerated API specification and frontend types.
+- Not done: the parent-facing screen for the correction.
+
 ## 2026-12-03 (Increment 7: visibility and ops)
 - Code: `modules/reports` (learner dashboard, parent child summary with "needs help", weekly parent email queued by the nightly job, opt-out preference), `modules/review` (review queue with claim and approve/reject, safety case inbox with acknowledge and close), review-task producers for low-confidence generated journeys and reported content, `modules/analytics` (journey started/completed events, staff summary). No migration.
 - Docs: IMPLEMENTATION_STATUS (module 16), regenerated API specification and frontend types.

@@ -18,6 +18,31 @@ export const updateProfile = (profileId: string, body: ProfileUpdate, client: Cl
 /** Deactivates the account now; it is deleted for good after the grace period. */
 export const deleteAccount = (client: Client = api) => call(() => client.DELETE("/api/v1/account"));
 
+/** Everything held about a profile, as a JSON file (the server sets the file name). */
+export const exportData = (profileId: string, client: Client = api) =>
+  call(() =>
+    client.GET("/api/v1/profiles/{profile_id}/export", {
+      params: { path: { profile_id: profileId } },
+      parseAs: "blob",
+    }),
+  );
+
+/** File name for the download, e.g. "balkadu-data-3f2a9c1d-2026-12-06.json". */
+export const exportFileName = (profileId: string, now = new Date()) =>
+  `balkadu-data-${profileId.slice(0, 8)}-${now.toISOString().slice(0, 10)}.json`;
+
+/** Hands a blob to the browser as a download. */
+export function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /** "Your name" rules: trimmed, 1 to 40 characters. Returns null when it can't be saved. */
 export function cleanName(raw: string): string | null {
   const n = raw.trim().replace(/\s+/g, " ");

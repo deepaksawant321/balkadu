@@ -81,11 +81,13 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 | DELETE | `/api/v1/profiles/{profile_id}` | — | 202 `DeletionScheduled` | account |
 | GET | `/api/v1/profiles/{profile_id}` | — | 200 `ProfileOut` | any session |
 | PATCH | `/api/v1/profiles/{profile_id}` | `ProfileUpdate` | 200 `ProfileOut` | account |
+| PUT | `/api/v1/profiles/{profile_id}/birth-date` | `BirthDateCorrection` | 200 `BirthDateCorrected` | account |
 | POST | `/api/v1/profiles/{profile_id}/consent/withdraw` | — | 202 `DeletionScheduled` | account |
 | GET | `/api/v1/profiles/{profile_id}/controls` | — | 200 `ControlsView` | account |
 | PATCH | `/api/v1/profiles/{profile_id}/controls` | `ControlsUpdate` | 200 `ControlsView` | account |
 | PUT | `/api/v1/profiles/{profile_id}/credential` | `LearnerCredentialSet` | 200 `LearnerCredentialOut` | account |
 | POST | `/api/v1/profiles/{profile_id}/deletion/cancel` | — | 200 `ProfileOut` | account |
+| GET | `/api/v1/profiles/{profile_id}/export` | — | 200 JSON | account |
 | POST | `/api/v1/session/active-profile` | `ActiveProfileSet` | 204 — | any session |
 
 ### followups
@@ -181,6 +183,8 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **BadgeOut**: `code`, `title`, `description`, `artKey`, `earned`, `awardedAt`, `seen`
 - **Bar**: `label`, `parts`, `filled`
 - **BarModel**: `template`, `bars`, `caption`
+- **BirthDateCorrected**: `profile`, `correctionsLeft`, `bandChanged`
+- **BirthDateCorrection**: `birthYear`, `birthMonth`
 - **BoardOut**: `code`, `name`
 - **BoardTag**: `boardCode`, `classLevel`, `chapterRef`?
 - **CaseClose**: `resolution`

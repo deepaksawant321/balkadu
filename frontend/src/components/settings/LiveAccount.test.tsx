@@ -9,6 +9,8 @@ const weekly = vi.fn();
 const setWeekly = vi.fn();
 const update = vi.fn();
 const del = vi.fn();
+const exportMine = vi.fn();
+const save = vi.fn();
 vi.mock("@/lib/api/learner", () => ({ getMe: () => me(), getProfile: (...a: unknown[]) => profile(...a) }));
 vi.mock("@/lib/api/account", async (orig) => ({
   ...(await orig<typeof import("@/lib/api/account")>()),
@@ -16,11 +18,13 @@ vi.mock("@/lib/api/account", async (orig) => ({
   setWeeklyReport: (...a: unknown[]) => setWeekly(...a),
   updateProfile: (...a: unknown[]) => update(...a),
   deleteAccount: () => del(),
+  exportData: (...a: unknown[]) => exportMine(...a),
+  saveBlob: (...a: unknown[]) => save(...a),
 }));
 
 afterEach(() => {
   cleanup();
-  [me, profile, weekly, setWeekly, update, del].forEach((m) => m.mockReset());
+  [me, profile, weekly, setWeekly, update, del, exportMine, save].forEach((m) => m.mockReset());
 });
 
 const P = { id: "p1", displayName: "Asha", preferredLanguage: "en" };
@@ -63,6 +67,25 @@ describe("LiveAccount", () => {
     expect(del).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "Yes, delete my account" }));
     await screen.findByText(/13 December 2026/);
+  });
+
+  it("downloads the profile's data as a file", async () => {
+    setup();
+    exportMine.mockResolvedValue({ ok: true, data: new Blob(["{}"]) });
+    render(<LiveAccount />);
+    fireEvent.click(await screen.findByRole("button", { name: "Download my data" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(exportMine).toHaveBeenCalledWith("p1");
+    expect(save.mock.calls[0]![1]).toMatch(/^balkadu-data-p1-\d{4}-\d{2}-\d{2}\.json$/);
+  });
+
+  it("shows the server's reason and saves nothing when the download is refused", async () => {
+    setup();
+    exportMine.mockResolvedValue({ ok: false, problem: { type: "x", title: "t", status: 403, code: "child_mode" } });
+    render(<LiveAccount />);
+    fireEvent.click(await screen.findByRole("button", { name: "Download my data" }));
+    await waitFor(() => expect(exportMine).toHaveBeenCalled());
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("offers no account actions to a learner session", async () => {

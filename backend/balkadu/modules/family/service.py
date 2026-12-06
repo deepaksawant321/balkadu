@@ -12,7 +12,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from balkadu.modules.family import policy
+from balkadu.modules.family import bands, policy
 from balkadu.modules.family.consent import OPTIONAL_PURPOSES, REQUIRED_PURPOSES, ConsentVerifier
 from balkadu.modules.family.models import ChildControls, ConsentNotice, ConsentRecord, Guardianship, LearnerProfile
 from balkadu.modules.family.schemas import (
@@ -369,6 +369,71 @@ async def update_profile(
         metadata={"fields": sorted(changes)},
     )
     return profile
+
+
+MAX_BIRTH_CORRECTIONS = 2
+
+
+async def correct_birth_date(
+    session: AsyncSession, ctx: AuthContext, profile_id: UUID, year: int, month: int, meta: RequestMeta
+) -> tuple[LearnerProfile, bool]:
+    """A guardian corrects a child's birth year and month (BR-ACC-3): at most 2 times, each audited.
+    The band is derived again; if it changes, the controls and sign-in option follow the new band.
+    Returns the profile and whether the band changed."""
+    profile = await load_accessible(session, ctx, profile_id, manage=True)
+    if profile.kind != "child":
+        raise Conflict("Only a child's birth date can be corrected here.", code="not_child_profile")
+    if profile.status == "pending_deletion":
+        raise Conflict("This profile is scheduled for deletion.", code="profile_pending_deletion")
+    if (year, month) == (profile.birth_year, profile.birth_month):
+        raise Unprocessable("That is already the birth date on the profile.", code="birth_date_unchanged")
+    if profile.birth_corrections >= MAX_BIRTH_CORRECTIONS:
+        raise Conflict(
+            "The birth date has already been corrected twice. Please contact support.",
+            code="birth_correction_limit",
+        )
+    new_band = age_band_for(year, month, ist_today())
+    if new_band == "under-5":
+        raise Unprocessable("BALKADU is for learners aged 5 and up.", code="too_young")
+    if new_band == "18+":
+        raise Unprocessable("This person can create their own account.", code="is_adult")
+
+    old_band = profile.current_band
+    old_year, old_month = profile.birth_year, profile.birth_month
+    profile.birth_year, profile.birth_month = year, month
+    profile.birth_corrections = profile.birth_corrections + 1
+    await session.flush()
+    changed = new_band != old_band
+    if changed:
+        await bands.change_band(
+            session,
+            profile.id,
+            old_band,
+            new_band,
+            profile.access_mode,
+            actor_type="account",
+            actor_ref=ctx.account_id,
+            request_id=meta.request_id,
+            reason="birth_date_correction",
+        )
+        await session.refresh(profile)
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="profile.birth_date_corrected",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=meta.request_id,
+        metadata={
+            "from": f"{old_year}-{old_month:02d}",
+            "to": f"{year}-{month:02d}",
+            "band_from": old_band,
+            "band_to": new_band,
+            "correction_number": profile.birth_corrections,
+        },
+    )
+    return profile, changed
 
 
 # =============================================================================
