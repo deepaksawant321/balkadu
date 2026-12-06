@@ -18,8 +18,8 @@ This plan picks up from increment 2 (journey generation done, commit `f37950f`) 
 | P4 Library & skill map | 🟡 Partial | Pilot syllabus authoring (Classes 4–9 Maths + Science), embeddings, topic-request queue |
 | M2 Studio | 🟢 Core done | Follow-ups / "explain another way", generation for catalogue misses |
 | M3 Activity engine | 🟢 Built (increment 3) | XP/mastery in results, SymPy, input moderation |
-| **M4 Learning intelligence** | 🟡 Evidence log built | **Next:** mastery, recommendations |
-| M5 Rewards | 🔴 Not started | XP, levels, badges, weekly goal |
+| **M4 Learning intelligence** | 🟢 Built (increment 4) | Diagnostics (pre/post), `prerequisite_gap`, calibration |
+| M5 Rewards | 🟢 Built (increment 5) | Hide-gamification setting, HI/MR badge text |
 | M6 Dashboards | 🔴 Not started | Learner + parent views, weekly email |
 | P6 Localisation | 🟡 Backend strings only | next-intl catalogues EN/HI/MR, legal notice texts |
 | P7 Analytics | 🔴 Not started | First-party events, no PII |
@@ -40,30 +40,30 @@ Each increment is a vertical slice: migration (if any) → service → API → t
 5. **Session completion** — summary (score, correct/total, skills touched) on `PATCH … complete`.
 - **Done when:** all 5 types scored end to end in integration tests; tampered option order rejected; replayed idempotency key returns the original result.
 
-### Increment 4 · Mastery and next-up (M4 v0)
+### Increment 4 · Mastery and next-up (M4 v0) — ✅ built 2026-12-03
 1. Mastery model per skill (Elo/BKT-style, parameters in config, deterministic and unit-tested).
 2. Mastery read API (`GET /profiles/{id}/skills`) with parent-visible framing (Q-8: "educational evidence").
 3. Rule-based recommendations: "practise shaky skills", "next skill in tree" respecting prerequisites; feeds library lookup difficulty (replaces fixed difficulty 2, US-M2-02 AC2).
 4. Pre/post check support for the pilot mastery-gain metric.
 
-### Increment 5 · Motivation (M5)
+### Increment 5 · Motivation (M5) — ✅ built 2026-12-03
 1. XP ledger (append-only) for completed journeys and mastered skills — **never for time spent**.
 2. Levels, ~15 badges (rules in code, catalogue in reference data), weekly goal (no loss-aversion streaks under 13).
 3. Rewards API for learner home and S-RWD screens.
 
 ### Increment 6 · Control and safety enforcement (M7 completion + P9 email)
 1. **Time accounting** per child per IST day; wind-down at the limit; PIN-protected "extend today" (US-M7-01 AC1).
-2. Follow-up quota + **M2 follow-ups / "explain another way"** (13+ only, D-012) inside a journey.
-3. Blocked-category tagging on content and filtering in lookup/catalogue (Q-19).
+2. ~~Follow-up quota + **M2 follow-ups / "explain another way"** (13+ only, D-012) inside a journey.~~ Built.
+3. ~~Blocked-category tagging on content and filtering in lookup/catalogue (Q-19).~~ Built.
 4. Report-a-problem → `safety.cases`.
 5. **P9 notifications (email first):** provider adapter + outbox table; parent alerts for safety cases, PIN lockouts, teen conversation-review notice.
 6. Nightly band refresh job (added to the maintenance job).
 
 ### Increment 7 · Visibility (M6) and ops (P8, P7)
-1. Learner dashboard API (skills, journeys, XP) and parent per-child view (mastered skills, time, topics, flagged events).
-2. Weekly parent email (from P9 outbox, scheduled by the maintenance job).
-3. Admin review queue: low-confidence generated journeys, 5% samples, topic requests from 9–12, safety cases.
-4. Minimal first-party analytics events (journey started/completed, return visits) — no third-party SDKs.
+1. ~~Learner dashboard API (skills, journeys, XP) and parent per-child view (mastered skills, time, topics, flagged events).~~ Built.
+2. ~~Weekly parent email (from P9 outbox, scheduled by the maintenance job).~~ Built.
+3. ~~Admin review queue: low-confidence generated journeys, 5% samples, topic requests from 9–12, safety cases.~~ Built, except the 9–12 topic requests.
+4. ~~Minimal first-party analytics events (journey started/completed, return visits) — no third-party SDKs.~~ Built.
 
 ### Frontend track (starts in parallel with Increment 3)
 The backend API for auth, profiles, controls and Studio already exists, so the frontend need not wait.

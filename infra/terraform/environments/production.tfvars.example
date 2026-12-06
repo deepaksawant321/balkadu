@@ -1,0 +1,22 @@
+# Production. The API will not start in this mode until a real SMS provider, a real email provider and an
+# approved consent method exist (backend/balkadu/platform/config.py). Until then, do not apply this file.
+env_name    = "production"
+app_env     = "production"
+ai_provider = "vertex_gemini"
+# ai_models must be set to the model IDs the evals chose.
+ai_models = { flash = "REPLACE-WITH-EVAL-CHOSEN-ID", flash_lite = "REPLACE-WITH-EVAL-CHOSEN-ID" }
+
+db_tier              = "db-custom-1-3840"
+db_disk_gb           = 50
+db_high_availability = false # true when paying schools start
+redis_memory_gb      = 1
+api_min_instances    = 1 # pilot hours
+web_min_instances    = 1
+deletion_protection  = true
+admin_api_enabled    = false # until staff sign-in has a second factor or sits behind IAP
+
+# project_id  = "balkadu-prod"
+# domain      = "app.example.in"
+# alert_email = "you@example.com"
+# api_image   = "asia-south1-docker.pkg.dev/balkadu-prod/balkadu-production/api:<tag>"
+# web_image   = "asia-south1-docker.pkg.dev/balkadu-prod/balkadu-production/web:<tag>"

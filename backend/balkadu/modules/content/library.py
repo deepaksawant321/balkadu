@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from balkadu.modules.content.journey_schema import (
@@ -266,6 +266,22 @@ class Provenance:
     model: str
 
 
+LOW_CONFIDENCE = 0.8  # [A] generated journeys the verifier was less sure about go to a reviewer
+
+
+async def queue_review(session: AsyncSession, journey_id: UUID, version: int, reason: str, priority: int) -> None:
+    """Put a journey version in front of a reviewer. One open task per version; a second reason
+    for the same version leaves the first task as it is."""
+    await session.execute(
+        text(
+            "INSERT INTO content.review_tasks (journey_id, journey_version, reason, priority) "
+            "VALUES (:j, :v, :r, :p) ON CONFLICT (journey_id, journey_version) "
+            "WHERE status IN ('open','in_progress') DO NOTHING"
+        ),
+        {"j": journey_id, "v": version, "r": reason, "p": priority},
+    )
+
+
 async def store_generated(
     session: AsyncSession,
     *,
@@ -311,6 +327,8 @@ async def store_generated(
     journey.status = "published"
     journey.published_at = now
     await session.flush()
+    if confidence is not None and confidence < LOW_CONFIDENCE:
+        await queue_review(session, journey.id, 1, "low_confidence", 2)
     return journey
 
 
@@ -457,12 +475,19 @@ class LearnerFilter:
     profile_id: UUID
     band: str
     language: str
+    blocked: tuple[str, ...] = ()  # parent-blocked categories (Q-19)
+
+
+def _blocked_nodes(f: LearnerFilter):  # type: ignore[no-untyped-def]
+    return select(Node.id).where(Node.categories.overlap(list(f.blocked)))
 
 
 def _visible(f: LearnerFilter):  # type: ignore[no-untyped-def]
     conds = [Journey.status == "published", Journey.age_band == f.band, Journey.language.in_((f.language, "en"))]
     if f.band in UNDER_13:  # also enforced by a database CHECK (D-012); belt and braces
         conds.append(Journey.source == "library_reviewed")
+    if f.blocked:
+        conds.append(Journey.node_id.not_in(_blocked_nodes(f)))
     return conds
 
 
@@ -581,6 +606,7 @@ async def learner_view(
         and journey.age_band == f.band
         and journey.language in (f.language, "en")
         and (f.band not in UNDER_13 or journey.source == "library_reviewed")
+        and not (f.blocked and journey.node_id in set((await session.execute(_blocked_nodes(f))).scalars()))
     )
     if wanted is None or not ((visible and wanted == journey.current_version) or wanted in pinned):
         raise NotFound("Journey not found.", code="journey_not_found")

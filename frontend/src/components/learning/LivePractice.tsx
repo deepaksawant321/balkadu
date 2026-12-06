@@ -1,0 +1,205 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import { Icon } from "@/components/ui/Icon";
+import { problemMessage } from "@/lib/api/auth";
+import { emptyDraft, promptOf, reportItem, responseOf, submitAttempt, type AttemptResult, type Draft, type ItemView, type Rating } from "@/lib/api/studio";
+import { btn, card, cn } from "@/lib/cn";
+
+export interface LiveResult {
+  itemId: string;
+  correct: boolean;
+  scored: boolean;
+  xp: number;
+  badges: string[];
+  mastery: AttemptResult["mastery"];
+}
+
+// Kept outside the components: the answer time and the retry key are not part of what a screen renders.
+const nowMs = () => Date.now();
+const newKey = () => crypto.randomUUID();
+
+const RATINGS: [Rating, string][] = [["again", "Again"], ["hard", "Hard"], ["good", "Good"], ["easy", "Easy"]];
+
+/** Practice questions graded by the server: two tries, hints, and the server's own feedback. */
+export function LivePractice({ sessionId, items, onDone }: { sessionId: string; items: ItemView[]; onDone: (r: LiveResult[]) => void }) {
+  const [index, setIndex] = useState(0);
+  const [results, setResults] = useState<LiveResult[]>([]);
+  const item = items[index];
+  if (!item) return null;
+
+  const finish = (r: LiveResult) => {
+    const all = [...results, r];
+    setResults(all);
+    if (index + 1 < items.length) setIndex(index + 1);
+    else onDone(all);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <ol className="flex gap-1.5" aria-label={`Question ${index + 1} of ${items.length}`}>
+          {items.map((it, i) => (
+            <li key={it.id} className={cn("h-2.5 rounded-pill transition-all", i === index ? "w-7 bg-ink" : i < index ? (results[i]?.correct ? "w-2.5 bg-success" : "w-2.5 bg-retry") : "w-2.5 bg-line-strong")} />
+          ))}
+        </ol>
+        <span className="text-small font-semibold text-text-muted">{index + 1} of {items.length}</span>
+      </div>
+      <Question key={item.id} sessionId={sessionId} item={item} onFinish={finish} last={index + 1 === items.length} />
+    </div>
+  );
+}
+
+const field = "mt-1.5 min-h-12 w-full rounded-card border-2 border-line bg-surface-2 px-3 outline-none focus:border-ink";
+
+function Question({ sessionId, item, onFinish, last }: { sessionId: string; item: ItemView; onFinish: (r: LiveResult) => void; last: boolean }) {
+  const p = promptOf(item);
+  const [draft, setDraft] = useState<Draft>(emptyDraft(item));
+  const [attemptNo, setAttemptNo] = useState<1 | 2>(1);
+  const [hints, setHints] = useState(0);
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [reported, setReported] = useState(false);
+  const shownAt = useRef(nowMs());
+
+  const response = responseOf(draft, p.left.length);
+  const locked = !!result && (result.correct === true || result.finished);
+
+  async function check(over?: Draft) {
+    const body = responseOf(over ?? draft, p.left.length);
+    if (!body || busy) return;
+    setBusy(true);
+    setError(null);
+    const r = await submitAttempt(
+      { sessionId, itemId: item.id, attemptNo, response: body, hintsUsed: hints, timeMs: nowMs() - shownAt.current },
+      newKey(),
+    );
+    setBusy(false);
+    if (!r.ok) return setError(problemMessage(r.problem));
+    setResult(r.data);
+  }
+
+  async function report() {
+    const r = await reportItem(item.id, sessionId);
+    if (r.ok) setReported(true);
+    else setError(problemMessage(r.problem));
+  }
+
+  const retry = () => {
+    setAttemptNo(2);
+    setResult(null);
+    shownAt.current = nowMs();
+  };
+
+  const next = () =>
+    result && onFinish({ itemId: item.id, correct: result.correct === true, scored: item.scored && !result.practiceOnly && result.correct !== null, xp: result.xpAwarded ?? 0, badges: result.badges ?? [], mastery: result.mastery ?? null });
+
+  return (
+    <div className="bk-rise mt-5">
+      {!item.scored && <p className="mb-2 inline-block rounded-pill bg-surface-2 px-3 py-1 text-caption font-semibold text-text-muted">Practice (unscored)</p>}
+
+      {item.type === "mcq" && (
+        <>
+          <h2 className="text-h3 font-bold text-ink">{p.stem}</h2>
+          <div className="mt-4 flex flex-col gap-2" role="radiogroup" aria-label="Answers">
+            {p.options.map((o, i) => (
+              <button key={i} type="button" role="radio" aria-checked={draft.type === "mcq" && draft.selected === i} disabled={locked || busy} onClick={() => setDraft({ type: "mcq", selected: i })} className={cn("min-h-14 rounded-card border-2 px-4 text-left font-semibold", draft.type === "mcq" && draft.selected === i ? "border-ink bg-ink-soft" : "border-line")}>
+                <span className="mr-3 inline-grid size-7 place-items-center rounded-pill bg-surface-2 text-small">{"ABCD"[i]}</span>
+                {o}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {item.type === "fill_blank" && (
+        <>
+          <h2 className="text-h3 font-bold text-ink">
+            {p.sentence.split("___")[0]}
+            <span className="mx-1 inline-block min-w-16 border-b-4 border-ink text-center">{draft.type === "fill_blank" && draft.text}</span>
+            {p.sentence.split("___")[1]}
+          </h2>
+          <label htmlFor="blank" className="mt-4 block text-small font-semibold">Your answer{p.unit && ` (${p.unit})`}</label>
+          <input id="blank" value={draft.type === "fill_blank" ? draft.text : ""} disabled={locked || busy} onChange={(e) => setDraft({ type: "fill_blank", text: e.target.value })} maxLength={60} autoComplete="off" className={field} />
+        </>
+      )}
+
+      {item.type === "matching" && draft.type === "matching" && (
+        <>
+          <h2 className="text-h3 font-bold text-ink">{p.instruction || "Match each one"}</h2>
+          <ul className="mt-4 space-y-3">
+            {p.left.map((l, i) => (
+              <li key={i} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 rounded-card bg-surface-2 p-3 font-semibold">{l}</span>
+                <label className="sr-only" htmlFor={`m${i}`}>Match for {l}</label>
+                <select id={`m${i}`} disabled={locked || busy} value={draft.pairs[i] ?? ""} onChange={(e) => setDraft({ type: "matching", pairs: { ...draft.pairs, [i]: Number(e.target.value) } })} className="min-h-12 flex-1 rounded-card border-2 border-line bg-surface-2 px-3">
+                  <option value="" disabled>Choose…</option>
+                  {p.right.map((r, j) => <option key={j} value={j}>{r}</option>)}
+                </select>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {item.type === "flashcard" && (
+        <>
+          <button type="button" onClick={() => setFlipped(true)} className={cn(card, "mt-2 min-h-40 w-full p-6 text-center")}>
+            <span className="block text-h3 font-bold text-ink">{flipped ? p.back : p.front}</span>
+            {!flipped && <span className="mt-3 block text-small text-text-muted">Tap to see the answer</span>}
+          </button>
+          {flipped && !result && (
+            <div className="mt-4 grid grid-cols-4 gap-2" role="group" aria-label="How well did you know it?">
+              {RATINGS.map(([k, label]) => (
+                <button key={k} type="button" disabled={busy} onClick={() => { const d: Draft = { type: "flashcard", rating: k }; setDraft(d); void check(d); }} className={btn("secondary", "md")}>{label}</button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {item.type !== "flashcard" && !locked && item.hints.length > 0 && (
+        <div className="mt-4">
+          {item.hints.slice(0, hints).map((h, i) => (
+            <p key={i} className="mb-2 flex gap-2 rounded-card bg-marigold-soft p-3 text-small text-text"><Icon name="bulb" size={18} className="mt-0.5 shrink-0 text-marigold-text" /> {h}</p>
+          ))}
+          {hints < Math.min(2, item.hints.length) && (
+            <button type="button" onClick={() => setHints(hints + 1)} className={btn("ghost", "sm", "-ml-3")}><Icon name="bulb" size={16} /> Hint</button>
+          )}
+        </div>
+      )}
+
+      {result && item.type !== "flashcard" && (
+        <div role="status" className={cn("mt-4 rounded-card p-4", result.correct ? "bg-success-soft" : "bg-retry-soft")}>
+          <p className="font-bold text-ink">{result.correct ? "Correct!" : result.finished ? "Not quite." : "Not quite. Have another go."}</p>
+          {result.reveal && result.explanation && <p className="mt-1 text-text">{result.explanation}</p>}
+          {result.correct && result.explanation && !result.reveal && <p className="mt-1 text-text">{result.explanation}</p>}
+          {result.practiceOnly && <p className="mt-1 text-small text-text-muted">This one is for practice and doesn&apos;t count towards your score.</p>}
+        </div>
+      )}
+
+      {result && item.type !== "flashcard" && (
+        reported ? (
+          <p role="status" className="mt-4 text-small font-semibold text-success">Thanks. We&apos;ll check this question, and it won&apos;t count against you.</p>
+        ) : (
+          <button type="button" onClick={() => void report()} className="mt-4 inline-flex items-center gap-1.5 text-small font-semibold text-text-muted underline underline-offset-4">
+            <Icon name="flag" size={16} /> I think this answer is wrong
+          </button>
+        )
+      )}
+
+      {error && <p role="alert" className="mt-4 text-small font-semibold text-retry">{error}</p>}
+
+      <div className="mt-6 flex gap-2">
+        {!result && item.type !== "flashcard" && (
+          <button type="button" disabled={!response || busy} onClick={() => void check()} className={btn("primary", "md", "flex-1")}>{busy ? "Checking…" : "Check"}</button>
+        )}
+        {result && !locked && <button type="button" onClick={retry} className={btn("primary", "md", "flex-1")}>Try again</button>}
+        {result && locked && <button type="button" onClick={next} className={btn("primary", "md", "flex-1")}>{last ? "Finish practice" : "Next question"}</button>}
+      </div>
+    </div>
+  );
+}

@@ -11,6 +11,9 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { btn, card, cn } from "@/lib/cn";
 import { BADGES, CATALOGUE, JOURNEYS, SKILLS, SUGGESTIONS, type Rec } from "@/lib/demo/data";
 import { levelOf, useDemo, XP_PER_LEVEL } from "@/lib/demo/store";
+import { LIVE } from "@/lib/api/auth";
+import { useCatalogue } from "@/lib/learner/useCatalogue";
+import { useLearnerHome } from "@/lib/learner/useLearnerHome";
 
 function greeting() {
   const h = new Date().getHours();
@@ -21,21 +24,33 @@ export function LearnerHome() {
   const demo = useDemo();
   const router = useRouter();
   const params = useSearchParams();
-  const { profile } = demo;
+  const live = useLearnerHome();
+  const liveCatalogue = useCatalogue(null);
+  const profile = LIVE ? { ...demo.profile, name: live.name, band: live.band as typeof demo.profile.band } : demo.profile;
   const [hello, setHello] = useState("Hello");
   // eslint-disable-next-line react-hooks/set-state-in-effect -- time of day is client-only (avoids hydration mismatch)
   useEffect(() => setHello(greeting()), []);
 
-  const firstRun = params.get("first") === "1" || (Object.keys(demo.progress).length === 0 && demo.completed.length === 0);
+  const firstRun = LIVE ? live.firstRun : params.get("first") === "1" || (Object.keys(demo.progress).length === 0 && demo.completed.length === 0);
   const inProgress = Object.entries(demo.progress).find(([id, step]) => JOURNEYS[id] && step < 6 && !demo.completed.includes(id));
-  const continueJ = inProgress ? JOURNEYS[inProgress[0]] : null;
-  const continueStep = inProgress ? inProgress[1] : 0;
-  const { level, into } = levelOf(demo.xp);
-  const catalogue = CATALOGUE.filter((c) => c.bands.includes(profile.band));
+  const demoJ = inProgress ? JOURNEYS[inProgress[0]] : null;
+  const continueJ = LIVE
+    ? live.resume && { id: live.resume.journeyId, title: live.resume.title, sub: "Pick up where you left off" }
+    : demoJ && { id: demoJ.id, title: demoJ.title, sub: `${demoJ.subject} · ${demoJ.classTag} · about ${Math.round(demoJ.minutes * (1 - (inProgress?.[1] ?? 0) / 7))} minutes left` };
+  const continueStep = LIVE ? (live.resume?.step ?? 0) : (inProgress ? inProgress[1] : 0);
+  const demoLevel = levelOf(demo.xp);
+  const level = LIVE ? live.level.level : demoLevel.level;
+  const into = LIVE ? live.level.into : demoLevel.into;
+  const levelOf_ = LIVE ? live.level.of : XP_PER_LEVEL;
+  const goalDone = LIVE ? live.goal.done : demo.goalDone;
+  const goalTarget = LIVE ? live.goal.target : 3;
+  const catalogue = (LIVE ? liveCatalogue.items : CATALOGUE).filter((c) => LIVE || c.bands.includes(profile.band));
+  const skills = LIVE ? live.skills.map((s) => ({ id: s.id, name: s.name, score: s.score, fading: s.fading })) : SKILLS.slice(0, 6).map((s) => ({ id: s.id, name: s.name, score: s.score, fading: !!s.fading }));
   const [query, setQuery] = useState("");
 
-  const recs: Rec[] =
-    profile.band === "18+"
+  const recs: Rec[] = LIVE
+    ? live.recs.map((r) => ({ ...r, minutes: 0 }))
+    : profile.band === "18+"
       ? [
           { type: "next", title: "How do vaccines work?", reason: "Because you picked Health as an interest.", journeyId: "how-vaccines-work", minutes: 14 },
           { type: "curiosity", title: "Compound interest, simply", reason: "Because you're curious about Money.", minutes: 12 },
@@ -48,6 +63,7 @@ export function LearnerHome() {
         ];
 
   const learn = (topic: string) => {
+    if (LIVE) return router.push(`/app/learn?q=${encodeURIComponent(topic)}`);
     const match = CATALOGUE.find((c) => c.title.toLowerCase().includes(topic.toLowerCase().replace("?", "").slice(0, 12)));
     router.push(match ? journeyHref(match.id, match.title) : `/app/learn?q=${encodeURIComponent(topic)}`);
   };
@@ -64,15 +80,18 @@ export function LearnerHome() {
             <p className="mt-1 text-text-muted">
               {firstRun
                 ? "Let's start with something you're curious about."
-                : `${demo.goalDone} of 3 journeys done this week.${demo.goalDone < 3 ? " One more reaches your goal." : " Goal reached!"}`}
+                : `${goalDone} of ${goalTarget} journeys done this week.${goalDone < goalTarget ? " One more reaches your goal." : " Goal reached!"}`}
             </p>
           </div>
           {!demo.hideGame && (
             <div className="lg:hidden">
-              <GoalRing done={demo.goalDone} goal={3} size={60} />
+              <GoalRing done={goalDone} goal={goalTarget} size={60} />
             </div>
           )}
         </section>
+
+        {LIVE && live.loading && <p role="status" className="text-text-muted">Loading your home…</p>}
+        {LIVE && live.error && <p role="alert" className="font-semibold text-retry">{live.error}</p>}
 
         {firstRun ? (
           <section className={cn(card, "border-marigold bg-marigold-soft p-5 md:p-6")}>
@@ -97,9 +116,7 @@ export function LearnerHome() {
                   Continue · Step {continueStep + 1} of 7 · {stepLabel(continueStep)}
                 </p>
                 <h2 className="mt-1 text-h3 font-bold text-ink">{continueJ.title}</h2>
-                <p className="text-small text-text-muted">
-                  {continueJ.subject} · {continueJ.classTag} · about {Math.round(continueJ.minutes * (1 - continueStep / 7))} minutes left
-                </p>
+                <p className="text-small text-text-muted">{continueJ.sub}</p>
               </div>
               <span className={btn("primary", "md", "w-full sm:w-auto")}>
                 Continue <Icon name="arrowRight" size={18} />
@@ -116,10 +133,10 @@ export function LearnerHome() {
             </JourneyRing>
             <div className="flex-1">
               <p className="text-small font-bold text-ink">
-                Level {level} <span className="font-normal text-text-muted tabular-nums">· {into} / {XP_PER_LEVEL} XP</span>
+                Level {level} <span className="font-normal text-text-muted tabular-nums">· {into} / {levelOf_} XP</span>
               </p>
               <div className="mt-1.5">
-                <XpBar into={into} of={XP_PER_LEVEL} />
+                <XpBar into={into} of={levelOf_} />
               </div>
             </div>
             <Icon name="chevronRight" className="text-text-muted" />
@@ -178,9 +195,11 @@ export function LearnerHome() {
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-caption text-text-muted">
-              New journeys today: {demo.newJourneysLeft} left · ready lessons are always free
-            </p>
+            {!LIVE && (
+              <p className="mt-3 text-caption text-text-muted">
+                New journeys today: {demo.newJourneysLeft} left · ready lessons are always free
+              </p>
+            )}
           </section>
         )}
       </div>
@@ -189,10 +208,10 @@ export function LearnerHome() {
       <aside className="flex flex-col gap-4 lg:col-span-4">
         {!demo.hideGame && (
           <div className={cn(card, "hidden items-center gap-4 p-5 lg:flex")}>
-            <GoalRing done={demo.goalDone} goal={3} />
+            <GoalRing done={goalDone} goal={goalTarget} />
             <div>
               <p className="font-bold text-ink">Weekly goal</p>
-              <p className="text-small text-text-muted">3 journeys · resets Monday</p>
+              <p className="text-small text-text-muted">{goalTarget} journeys · resets Monday</p>
             </div>
           </div>
         )}
@@ -205,19 +224,19 @@ export function LearnerHome() {
               <div className="flex-1">
                 <p className="font-bold text-ink">Level {level}</p>
                 <p className="text-small text-text-muted tabular-nums">
-                  {into} / {XP_PER_LEVEL} XP
+                  {into} / {levelOf_} XP
                 </p>
               </div>
             </div>
             <div className="mt-3">
-              <XpBar into={into} of={XP_PER_LEVEL} />
+              <XpBar into={into} of={levelOf_} />
             </div>
-            <div className="mt-4 flex items-center gap-2 rounded-card bg-marigold-soft p-3 text-small">
+            {!LIVE && <div className="mt-4 flex items-center gap-2 rounded-card bg-marigold-soft p-3 text-small">
               <Icon name="compass" size={20} className="text-marigold-text" />
               <span>
                 New badge: <strong>{BADGES.find((b) => b.id === demo.badges[demo.badges.length - 1])?.name}</strong>
               </span>
-            </div>
+            </div>}
           </Link>
         )}
         <section className={cn(card, "p-5")} aria-labelledby="skills-snap">
@@ -230,7 +249,7 @@ export function LearnerHome() {
             </Link>
           </div>
           <ul className="mt-3 divide-y divide-line">
-            {SKILLS.slice(0, 6).map((s) => (
+            {skills.map((s) => (
               <li key={s.id} className="flex items-center gap-3 py-2.5">
                 <MasteryRing score={s.score} state={masteryState(s.score, s.fading)} size={32} />
                 <span className="flex-1 text-small font-semibold text-text">{s.name}</span>

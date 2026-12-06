@@ -1,4 +1,6 @@
 import { JourneyRing } from "@/components/brand/JourneyRing";
+import { LIVE } from "@/lib/api/auth";
+import { isUuid } from "@/lib/api/learner";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
 import { card, cn } from "@/lib/cn";
@@ -6,6 +8,7 @@ import type { CatalogueItem, Rec } from "@/lib/demo/data";
 import { JOURNEYS } from "@/lib/demo/data";
 
 export function journeyHref(id: string, title?: string) {
+  if (LIVE && isUuid(id)) return `/app/journey/${id}`;
   return JOURNEYS[id] ? `/app/journey/${id}` : `/app/journey/new?topic=${encodeURIComponent(title ?? id)}`;
 }
 
@@ -50,16 +53,19 @@ const REC: Record<Rec["type"], { label: string; icon: IconName; tone: string }> 
 };
 
 /** RecommendationCard: every recommendation carries a "Because…" reason (FR-M4-08). */
+/** Live: a recommendation without a ready journey id opens the catalogue on that topic. */
+const recHref = (rec: Rec) => (LIVE ? (rec.journeyId && isUuid(rec.journeyId) ? journeyHref(rec.journeyId) : `/app/learn?q=${encodeURIComponent(rec.title)}`) : journeyHref(rec.journeyId ?? "", rec.title));
+
 export function RecommendationCard({ rec }: { rec: Rec }) {
   const meta = REC[rec.type];
   return (
-    <Link href={journeyHref(rec.journeyId ?? "", rec.title)} className={cn(card, "group flex h-full flex-col gap-2 p-4 transition hover:-translate-y-0.5 hover:shadow-2")}>
+    <Link href={recHref(rec)} className={cn(card, "group flex h-full flex-col gap-2 p-4 transition hover:-translate-y-0.5 hover:shadow-2")}>
       <span className={cn("inline-flex w-fit items-center gap-1 rounded-pill px-2 py-0.5 text-caption font-bold tracking-wide uppercase", meta.tone)}>
         <Icon name={meta.icon} size={14} /> {meta.label}
       </span>
       <h3 className="text-h4 font-bold text-ink group-hover:underline">{rec.title}</h3>
       <p className="text-small text-text-muted">{rec.reason}</p>
-      <span className="mt-auto pt-2 text-caption text-text-faint">{rec.minutes} min</span>
+      {rec.minutes > 0 && <span className="mt-auto pt-2 text-caption text-text-faint">{rec.minutes} min</span>}
     </Link>
   );
 }

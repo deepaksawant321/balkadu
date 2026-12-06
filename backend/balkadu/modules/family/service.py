@@ -786,6 +786,14 @@ async def current_learner(session: AsyncSession, ctx: AuthContext) -> LearnerPro
     return profile
 
 
+async def blocked_categories(session: AsyncSession, profile: LearnerProfile) -> tuple[str, ...]:
+    """Content categories this learner's parent has blocked (US-M4-03); adults block none."""
+    if profile.kind == "self":
+        return ()
+    controls = await session.get(ChildControls, profile.id)
+    return tuple(controls.blocked_categories or ()) if controls is not None else ()
+
+
 async def generation_allowance(session: AsyncSession, profile: LearnerProfile) -> tuple[bool, int]:
     """(enabled, journeys per IST day) for AI journey generation: the parent's controls for a
     child (FR-M7-01, within band caps), the adult quota for a self-profile."""

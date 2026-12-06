@@ -46,11 +46,12 @@ export function isProblem(value: unknown): value is Problem {
  * the session cookie travels with it. Server components pass the API origin and forward the
  * learner's cookie themselves (F2).
  */
-export function apiClient(options: { baseUrl?: string; headers?: HeadersInit } = {}) {
+export function apiClient(options: { baseUrl?: string; headers?: HeadersInit; fetch?: typeof fetch } = {}) {
   const client = createClient<paths>({
     baseUrl: options.baseUrl ?? "",
     credentials: "include",
     headers: options.headers,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
   });
   client.use(csrfMiddleware);
   return client;

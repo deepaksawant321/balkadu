@@ -92,7 +92,7 @@ export default function Landing({ params }: PageProps<"/[locale]">) {
           <div className="mx-auto max-w-[var(--bk-container-max)]">
             <h2 className="text-h2 font-bold text-ink lg:text-h1">{t("agesTitle")}</h2>
             <p className="mt-3 max-w-2xl text-body-lg text-text-muted">{t("agesSub")}</p>
-            <ul className="bk-scroll-x -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-4">
+            <ul tabIndex={0} className="bk-scroll-x -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-4">
               {ages.map((a) => (
                 <li
                   key={a.n}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { useState } from "react";
 
 import { MasteryRing, masteryState, MASTERY_LABEL, type MasteryState } from "@/components/brand/MasteryRing";
@@ -10,16 +11,36 @@ import { Link } from "@/i18n/navigation";
 import { btn, card, cn } from "@/lib/cn";
 import { SKILLS, type Skill } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
+import { LIVE } from "@/lib/api/auth";
+import { skillName } from "@/lib/api/learner";
+import { pick } from "@/lib/api/parent";
+import { useSkills } from "@/lib/learner/useLearnerData";
+
+const DEMO_TABS = [{ key: "Maths", label: "Maths" }, { key: "Science", label: "Science" }];
+
+/** Where a skill's practice starts. Live: Learn on that skill (its lesson is found there). */
+const practiseHref = (s: Skill) => (LIVE ? `/app/learn?q=${encodeURIComponent(s.name)}` : journeyHref("comparing-fractions"));
 
 // S-RWD-02 · My skills: subject tabs → chapters → skill rows; map view for Explorers.
 export default function SkillsPage() {
   const demo = useDemo();
-  const [subject, setSubject] = useState<"Maths" | "Science">("Maths");
+  const live = useSkills();
+  const locale = useLocale();
+  const [picked, setPicked] = useState<string | null>(null);
   const [filter, setFilter] = useState<MasteryState | null>(null);
   const [view, setView] = useState<"list" | "map">(demo.profile.band === "9-12" ? "map" : "list");
   const [selected, setSelected] = useState<Skill | null>(null);
 
-  const skills = SKILLS.filter((s) => s.subject === subject).filter((s) => !filter || masteryState(s.score, s.fading) === filter);
+  const all: Skill[] = LIVE
+    ? (live.data?.skills ?? []).map((s) => ({ id: s.skillId, name: skillName(s, locale), subject: s.subjectCode ?? "", chapter: "Skills", score: s.state === "not_started" ? null : s.score, fading: s.state === "fading" }))
+    : SKILLS;
+  const tabs = LIVE
+    ? [...new Set(all.map((s) => s.subject))]
+        .sort((a, b) => (live.data?.subjects.findIndex((x) => x.code === a) ?? 0) - (live.data?.subjects.findIndex((x) => x.code === b) ?? 0))
+        .map((key) => ({ key, label: pick(live.data?.subjects.find((x) => x.code === key)?.name ?? { en: "Other" }, locale) }))
+    : DEMO_TABS;
+  const subject = picked ?? tabs[0]?.key ?? "";
+  const skills = all.filter((s) => s.subject === subject).filter((s) => !filter || masteryState(s.score, s.fading) === filter);
   const chapters = [...new Set(skills.map((s) => s.chapter))];
 
   return (
@@ -36,9 +57,9 @@ export default function SkillsPage() {
       </div>
 
       <div role="tablist" aria-label="Subjects" className="mt-5 flex gap-1 border-b border-line">
-        {(["Maths", "Science"] as const).map((s) => (
-          <button key={s} type="button" role="tab" aria-selected={subject === s} onClick={() => setSubject(s)} className={cn("-mb-px min-h-11 border-b-3 px-4 font-semibold", subject === s ? "border-ink text-ink" : "border-transparent text-text-muted")}>
-            {s}
+        {tabs.map(({ key, label }) => (
+          <button key={key} type="button" role="tab" aria-selected={subject === key} onClick={() => setPicked(key)} className={cn("-mb-px min-h-11 border-b-3 px-4 font-semibold", subject === key ? "border-ink text-ink" : "border-transparent text-text-muted")}>
+            {label}
           </button>
         ))}
       </div>
@@ -50,6 +71,10 @@ export default function SkillsPage() {
           </Chip>
         ))}
       </div>
+
+      {LIVE && live.loading && <p role="status" className="mt-6 text-text-muted">Loading your skills…</p>}
+      {LIVE && live.error && <p role="alert" className="mt-6 font-semibold text-retry">{live.error}</p>}
+      {LIVE && !live.loading && !live.error && all.length === 0 && <p className={cn(card, "mt-6 p-6 text-text-muted")}>Skills appear here once you answer a few questions.</p>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8">
@@ -96,11 +121,11 @@ export default function SkillsPage() {
                     ? "You haven't started this skill yet. It builds on the ones before it."
                     : "A few more correct answers across two sessions will move this forward."}
               </p>
-              <Link href={journeyHref("comparing-fractions")} className={btn("primary", "md", "mt-4 w-full")}>
+              <Link href={practiseHref(selected)} className={btn("primary", "md", "mt-4 w-full")}>
                 {selected.fading ? "Review" : selected.score === null ? "Start" : "Practise"}
               </Link>
             </div>
-          ) : (
+          ) : LIVE ? null : (
             <div className={cn(card, "p-5")}>
               <h2 className="font-bold text-ink">Explored topics</h2>
               <p className="mt-1 text-small text-text-muted">Open topics you&apos;ve learned about (no mastery score).</p>
@@ -131,7 +156,7 @@ function SkillRow({ skill, onSelect }: { skill: Skill; onSelect: () => void }) {
         </span>
       </button>
       {state !== "mastered" && (
-        <Link href={journeyHref("comparing-fractions")} className={btn("secondary", "sm")}>
+        <Link href={practiseHref(skill)} className={btn("secondary", "sm")}>
           {state === "fading" ? "Review" : "Practise"}
         </Link>
       )}

@@ -1,5 +1,25 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-03 (Increment 7: visibility and ops)
+- Code: `modules/reports` (learner dashboard, parent child summary with "needs help", weekly parent email queued by the nightly job, opt-out preference), `modules/review` (review queue with claim and approve/reject, safety case inbox with acknowledge and close), review-task producers for low-confidence generated journeys and reported content, `modules/analytics` (journey started/completed events, staff summary). No migration.
+- Docs: IMPLEMENTATION_STATUS (module 16), regenerated API specification and frontend types.
+
+## 2026-12-03 (Increment 6, part 2: follow-ups and blocked categories)
+- Code: `modules/followups` (`POST`/`GET /api/v1/studio/sessions/{id}/followups`, `GET /api/v1/profiles/{id}/followups` for conversation review; AI task `tutor.followup` v1 with prompt `tutor/followup.v1`; daily allowance taken before the call and returned unless answered; fixed responses for off-topic, unsafe and low-confidence; self-harm signal opens a P1 case); migration 0019 `content.nodes.categories` with tagging through the node API, and filtering in the catalogue, library lookup, journey start, recommendations and on-demand generation.
+- Docs: IMPLEMENTATION_STATUS (module 15), regenerated API specification and frontend types.
+
+## 2026-12-03 (Increment 6, part 1: time limits, notifications, band refresh, reports)
+- Code: `modules/timeguard` (time heartbeat and status, daily limit enforcement before a new lesson starts, PIN-protected "extend today", migration 0017 `extra_seconds`); `modules/notifications` (outbox on `notifications.messages` with migration 0018, `EmailSender` with console/capture adapters, templates `safety_case.v1` and `pin_lockout.v1`, dispatcher with retries, hooked into the safety-case and PIN-lockout writes and the nightly job; `BALKADU_EMAIL_PROVIDER`, refused in production until a real adapter exists); `family/bands.py` (nightly age-band refresh: access mode, control clamps, 13-17 AI defaults, audit); `modules/safety` (`POST /api/v1/reports`, report a problem → `safety.cases` with priorities and response times). Tests: 463 passed, 4 skipped (was 442).
+- Docs: IMPLEMENTATION_STATUS (module 14), regenerated API specification and frontend types.
+
+## 2026-12-03 (Increment 5: rewards)
+- Code: `modules/rewards` with the XP ledger service (awards once per reason and source, daily cap checked before insert with the trigger as backstop, rapid answers earn nothing, corrections reverse XP when an item is reported), the level curve and under-13 level floor, all 15 catalogue badges evaluated from their stored criteria, the weekly goal (band default, editable), and 13+ streaks with a weekly freeze. XP hooks: correct first/second try, counted explain-back, skill mastered, fading skill reviewed, journey completed. `GET /api/v1/profiles/{id}/rewards`, `PUT …/rewards/goal`, `POST …/rewards/badges/{code}/seen`; `xpAwarded`, `mastery` and `badges` are now filled in the attempt result, and the session-completion response carries `xpAwarded` and `badges`. No migration (tables existed). Tests: 442 passed, 4 skipped (was 412).
+- Docs: IMPLEMENTATION_STATUS (module 13), DEVELOPMENT_PLAN, regenerated API specification and frontend types.
+
+## 2026-12-03 (Increment 4: mastery and next-up)
+- Code: `modules/intelligence` with the pure mastery model `elo-v1` and memory model `mem-v1` (`mastery.py`), persistence by full replay of non-invalidated evidence (`recompute`, called after every counted answer, on session completion and when a wrong-answer report invalidates evidence), `GET /api/v1/profiles/{id}/skills` and `GET /api/v1/profiles/{id}/recommendations` (continue, review, practise, next, each with a reason code), the nightly fade refresh in the maintenance job, and library lookup by `nodeId` now using the mastery target difficulty once a skill has evidence. No migration (tables existed). Tests: 412 passed, 4 skipped (was 383).
+- Docs: IMPLEMENTATION_STATUS (module 12), regenerated API specification, frontend API types.
+
 ## 2026-12-01 (Frontend F1: scaffold)
 - Code: `frontend/` Next.js 16 app with strict TypeScript, Tailwind v4 theme generated from `design-tokens.json` (skins, dark mode, Devanagari line height), self-hosted fonts, next-intl EN/HI/MR routing, typed OpenAPI client with CSRF middleware, Vitest (18 tests), bundle budget script, CI job `frontend`; `.claude/launch.json` runs it on port 3000 (the old prototype moved to 3001).
 - Docs: frontend README, IMPLEMENTATION_STATUS (module 11), DEVELOPMENT_PLAN.

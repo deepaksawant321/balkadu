@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from balkadu.modules.activities import service as activities
 from balkadu.modules.ai_gateway.schemas import TopicClassification
 from balkadu.modules.ai_gateway.service import AIGateway, CallMetadata
+from balkadu.modules.analytics import service as analytics
 from balkadu.modules.content import library
 from balkadu.modules.content import models as content_models
 from balkadu.modules.content import service as content
@@ -33,6 +34,9 @@ from balkadu.modules.content.models import Journey, JourneyVersion
 from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.schemas import AuthContext
+from balkadu.modules.intelligence import service as intelligence
+from balkadu.modules.notifications import service as notifications
+from balkadu.modules.rewards import service as rewards
 from balkadu.modules.studio import generation
 from balkadu.modules.studio.models import GenerationJob, JourneySession
 from balkadu.modules.studio.schemas import (
@@ -43,6 +47,7 @@ from balkadu.modules.studio.schemas import (
     SessionOut,
     SessionUpdate,
 )
+from balkadu.modules.timeguard import service as timeguard
 from balkadu.platform.config import Settings
 from balkadu.platform.db import write_after_request
 from balkadu.platform.errors import AppError, Conflict, Forbidden, NotFound, TooManyRequests, Unprocessable
@@ -111,7 +116,12 @@ def policy_action(band: str, category: str) -> Action:
 # =============================================================================
 async def _filter(session: AsyncSession, ctx: AuthContext) -> library.LearnerFilter:
     profile = await family.current_learner(session, ctx)
-    return library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
+    return library.LearnerFilter(
+        profile_id=profile.id,
+        band=profile.current_band,
+        language=profile.preferred_language,
+        blocked=await family.blocked_categories(session, profile),
+    )
 
 
 # Library-first by fuzzy topic match (until embeddings, F18). The classified path needs a close
@@ -146,10 +156,18 @@ async def resolve(
     request_id: str | None,
 ) -> Resolution | GenerationQueued:
     profile = await family.current_learner(session, ctx)
-    f = library.LearnerFilter(profile_id=profile.id, band=profile.current_band, language=profile.preferred_language)
+    await timeguard.require_time_left(session, profile)
+    f = library.LearnerFilter(
+        profile_id=profile.id,
+        band=profile.current_band,
+        language=profile.preferred_language,
+        blocked=await family.blocked_categories(session, profile),
+    )
 
     if req.node_id is not None:
-        matches = await library.find_for_nodes(session, f, [req.node_id])
+        # Difficulty follows mastery once there is evidence on the skill (§8.5), else stays at 2.
+        target = await intelligence.skill_difficulty(session, profile.id, req.node_id) or 2
+        matches = await library.find_for_nodes(session, f, [req.node_id], target_difficulty=target)
         if matches:
             return await _hit(session, matches)
         raise NotInLibrary("There's no lesson on this topic for you yet.", extra={"suggestions": []})
@@ -241,6 +259,8 @@ async def _start_generation(
             extra={"limit": limit, "resetsAt": _next_ist_midnight(), "suggestions": suggestions},
         )
     node = await content.find_or_create_topic_node(session, c.normalized_topic, c.subject_code)
+    if f.blocked and set(node.categories or ()) & set(f.blocked):  # a parent blocked this category (US-M4-03)
+        raise TopicBlocked("This topic is turned off for you. Try something else to learn.", extra={"suggestions": []})
     job = await generation.queue_generation(
         session,
         runner,
@@ -301,11 +321,19 @@ async def job_out(session: AsyncSession, kv: KeyValueStore, job: GenerationJob, 
     )
 
 
+def support_message(language: str, band: str) -> tuple[str, list[dict[str, str]]]:
+    """The fixed support text and helplines shown when a safety protocol is triggered."""
+    return (
+        _SUPPORT_TEXT.get(language, _SUPPORT_TEXT["en"]),
+        _HELPLINES_MINOR if band != "18+" else _HELPLINES_ADULT,
+    )
+
+
 async def _open_safety_case(session: AsyncSession, settings: Settings, f: library.LearnerFilter) -> None:
     """P1 case for the safety team (FR-M7-05). The response to the learner is an error status,
     which rolls the request back, so the case is written after the request in its own
     transaction (write_after_request); it must never be lost. The learner's words are not
-    stored. The parent notification for minors waits on the notifications module [L]."""
+    stored. The parent is notified by email through the outbox."""
     version, key = settings.ref_key()
     params = {
         "p": f.profile_id,
@@ -323,9 +351,19 @@ async def _open_safety_case(session: AsyncSession, settings: Settings, f: librar
             ),
             params,
         )
+        # The parent hears about it too (J9); the child's words are not stored or sent.
+        await notifications.enqueue_for_guardians(s, f.profile_id, "safety_case.v1")
 
     write_after_request(session, write)
     log.warning("safety_case_opened", priority="P1", category="self_harm")
+
+
+async def open_safety_case(
+    session: AsyncSession, settings: Settings, profile_id: UUID, band: str, language: str
+) -> None:
+    await _open_safety_case(
+        session, settings, library.LearnerFilter(profile_id=profile_id, band=band, language=language)
+    )
 
 
 async def catalogue(
@@ -390,6 +428,7 @@ async def start_session(
     if existing is not None:
         return await _session_out(session, existing), False
     view = await library.learner_view(session, f, journey_id)  # 404 unless visible to this learner
+    await timeguard.require_time_left(session, await family.current_learner(session, ctx))
     row = JourneySession(
         profile_id=f.profile_id,
         journey_id=journey_id,
@@ -400,6 +439,9 @@ async def start_session(
     session.add(row)
     await session.flush()
     await session.refresh(row)
+    await analytics.track(
+        session, "journey_started", await family.current_learner(session, ctx), origin=origin, journey_id=journey_id
+    )
     return await _session_out(session, row), True
 
 
@@ -448,6 +490,31 @@ async def update_session(session: AsyncSession, ctx: AuthContext, session_id: UU
         if row.status == "completed":
             row.completed_at = now
             await activities.close_unfinished(session, row)
+            await _reward_completion(session, row, now)
+            await analytics.track(
+                session,
+                "journey_completed",
+                await family.current_learner(session, ctx),
+                journey_id=row.journey_id,
+                items_scored=row.items_scored,
+                items_correct=row.items_correct,
+            )
     row.last_activity_at = now
     await session.flush()
-    return await _session_out(session, row)
+    out = await _session_out(session, row)
+    if row.status == "completed":
+        out = out.model_copy(update={"xp_awarded": rewards.take_xp(session), "badges": rewards.take_badges(session)})
+    return out
+
+
+async def _reward_completion(session: AsyncSession, row: JourneySession, now: datetime) -> None:
+    """FR-M5-01: +20 XP when a journey with at least one scored item is completed; every completed
+    journey counts toward the weekly goal (FR-M5-05)."""
+    await session.flush()  # the badge queries count completed sessions in SQL
+    profile = await session.get(LearnerProfile, row.profile_id)
+    assert profile is not None
+    today = ist_today(now)
+    if row.items_scored >= 1:
+        await rewards.award(session, row.profile_id, "journey_completed", "journey_session", row.id, today)
+    await rewards.journey_completed(session, row.profile_id, profile.current_band, today)
+    await rewards.settle(session, row.profile_id, profile.current_band, today)

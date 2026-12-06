@@ -14,7 +14,7 @@
   --bk-color-neutral-text: #1A1D2E;
   --bk-color-neutral-text-muted: #565B70;
   --bk-color-neutral-text-faint: #64687C;
-  --bk-color-feedback-success: #1C7C54;
+  --bk-color-feedback-success: #1A7650;
   --bk-color-feedback-success-soft: #E2F3EA;
   --bk-color-feedback-danger: #B4323A;
   --bk-color-feedback-danger-soft: #FBE7E8;
@@ -25,7 +25,7 @@
   --bk-color-mastery-not-started: #C9C2B4;
   --bk-color-mastery-learning: #F4A623;
   --bk-color-mastery-practising: #2366B0;
-  --bk-color-mastery-mastered: #1C7C54;
+  --bk-color-mastery-mastered: #1A7650;
   --bk-color-mastery-fading: #8A8FA3;
   --bk-font-display: var(--font-anek-latin), var(--font-anek-devanagari), system-ui, sans-serif;
   --bk-font-body: var(--font-mukta), 'Noto Sans Devanagari', system-ui, sans-serif;

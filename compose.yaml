@@ -1,0 +1,76 @@
+# Local stack: Postgres (with pgvector), Redis, the API, and the web app in live mode.
+#   docker compose up --build
+# then open http://localhost:3000. Nothing here is for production: the keys are throwaway,
+# texts go to the console (no SMS is sent) and the AI provider is the offline fake.
+name: balkadu
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: balkadu_dev
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d balkadu_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies database/migrations once, then exits. Safe to run again: applied files are recorded and checked.
+  migrate:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["python", "-m", "balkadu.platform.migrate", "--dsn", "postgresql://postgres:postgres@db:5432/balkadu_dev"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment: &api-env
+      BALKADU_ENV: development
+      BALKADU_DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/balkadu_dev
+      BALKADU_REDIS_URL: redis://redis:6379/0
+      BALKADU_PUBLIC_APP_URL: http://localhost:3000
+      BALKADU_ALLOWED_ORIGINS: '["http://localhost:3000"]'
+      BALKADU_OTP_PEPPER: local-only-otp-pepper-0123456789abcdef
+      BALKADU_HASH_KEY: local-only-hash-key-0123456789abcdefg
+      BALKADU_REF_KEYS: '{"1": "local-only-ref-key-v1-0123456789abcd"}'
+      BALKADU_REF_KEY_VERSION: "1"
+      BALKADU_SMS_PROVIDER: console
+      BALKADU_AI_PROVIDER: fake
+      BALKADU_ADMIN_API_ENABLED: "false"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    ports: ["127.0.0.1:8000:8000"]
+
+  # The nightly job (deletions, retention, reminders). Run on demand: docker compose run --rm maintenance
+  maintenance:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["python", "-m", "balkadu.platform.maintenance"]
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    profiles: ["tools"]
+
+  web:
+    build:
+      context: frontend
+      args:
+        NEXT_PUBLIC_API_MODE: live
+        BALKADU_API_ORIGIN: http://api:8000
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  pgdata:

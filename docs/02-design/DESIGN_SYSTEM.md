@@ -60,7 +60,7 @@ Rules: never shame or use guilt ("You'll lose your streak!"); never mention cost
 | `neutral.surface-2` | #F3F0EA | Inputs, sunken areas |
 | `neutral.line` | #E4DFD5 | Borders, dividers |
 | `neutral.text` / `text-muted` / `text-faint` | #1A1D2E / #565B70 / #64687C | Text hierarchy (all ≥ 4.5:1 on paper) |
-| `feedback.success` | #1C7C54 | Correct, mastered |
+| `feedback.success` | #1A7650 | Correct, mastered |
 | `feedback.retry` | #9A5B00 | "Try again" for learners (a wrong answer is not an error) |
 | `feedback.danger` | #B4323A | System errors, destructive actions (adult/parent UI only) |
 | `feedback.info` | #2366B0 | Info, practising |
@@ -71,7 +71,7 @@ Rules: never shame or use guilt ("You'll lose your streak!"); never mention cost
 | Not started | outline #C9C2B4 | dashed ring, "Not started" |
 | Learning | #F4A623 | ¼ ring, "Learning" |
 | Practising | #2366B0 | ¾ ring, "Practising" |
-| Mastered | #1C7C54 | full ring + check, "Mastered" |
+| Mastered | #1A7650 | full ring + check, "Mastered" |
 | Fading | #8A8FA3 | clock icon, "Review" |
 
 The states also differ in lightness, so they stay distinguishable for colour-blind users and in greyscale.

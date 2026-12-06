@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui/Overlay";
 import { useRouter } from "@/i18n/navigation";
 import { btn, cn } from "@/lib/cn";
+import { LIVE, chooseProfile, createSelfProfile, problemMessage, requestOtp, toPhone, verifyOtp } from "@/lib/api/auth";
 import { useDemo } from "@/lib/demo/store";
 
 type Step = "lang" | "year" | "contact" | "otp" | "terms" | "who" | "interests" | "parent";
@@ -33,6 +34,10 @@ export function StartFlow() {
 
   const [step, setStep] = useState<Step>((params.get("step") as Step) || "lang");
   const [year, setYear] = useState<number | null>(null);
+  const [month, setMonth] = useState(6);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [contact, setContact] = useState("");
   const [method, setMethod] = useState<"phone" | "email">("phone");
   const [otp, setOtp] = useState("");
@@ -65,8 +70,41 @@ export function StartFlow() {
     setStep(THIS_YEAR - year >= 18 ? "contact" : "parent");
   };
 
+  const sendCode = async () => {
+    setBusy(true);
+    setApiError(null);
+    const out = await requestOtp(toPhone(contact));
+    setBusy(false);
+    if (!out.ok) return setApiError(problemMessage(out.problem));
+    setCountdown(out.data.resendAfterSeconds);
+    setOtp("");
+    setOtpError(null);
+    setStep("otp");
+  };
+
+  // Live: the code is checked together with the sign-up details, once the terms are accepted.
+  const confirmAccount = async () => {
+    if (!year) return;
+    setBusy(true);
+    setApiError(null);
+    const out = await verifyOtp(toPhone(contact), otp, { birthYear: year, birthMonth: month, locale: locale as "en" | "hi" | "mr" });
+    setBusy(false);
+    if (out.ok) return setStep("who");
+    if (out.problem.code === "under_18") return setStep("parent");
+    if (out.problem.code.startsWith("otp_")) {
+      setOtpError(problemMessage(out.problem));
+      return setStep("otp");
+    }
+    setApiError(problemMessage(out.problem));
+  };
+
   const verify = () => {
     if (otp.length < 6) return;
+    if (LIVE) {
+      setOtpError(null);
+      setStep("terms");
+      return;
+    }
     if (otp === "000000") {
       const left = tries - 1;
       setTries(left);
@@ -77,7 +115,19 @@ export function StartFlow() {
     setStep("terms");
   };
 
-  const finish = () => {
+  const finish = async () => {
+    if (LIVE && who !== "family") {
+      setBusy(true);
+      setApiError(null);
+      const made = await createSelfProfile(name.trim(), locale as "en" | "hi" | "mr", interests);
+      if (!made.ok) {
+        setBusy(false);
+        return setApiError(problemMessage(made.problem));
+      }
+      const chosen = await chooseProfile(made.data.id, false);
+      setBusy(false);
+      if (!chosen.ok) return setApiError(problemMessage(chosen.problem));
+    }
     demo.signIn("priya");
     demo.set({ completed: [], progress: {}, goalDone: 0 });
     router.push(who === "family" ? "/parent/add-child" : "/app?first=1");
@@ -144,10 +194,31 @@ export function StartFlow() {
               </button>
             ))}
           </div>
+          {LIVE && (
+            <>
+              <label htmlFor="month" className="mt-4 block text-small font-semibold text-text">
+                And the month?
+              </label>
+              <select
+                id="month"
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+                className="mt-1.5 min-h-12 w-full rounded-card border-2 border-line bg-surface-2 px-3 text-body-lg"
+              >
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {new Date(2000, i, 1).toLocaleString(locale, { month: "long" })}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <button type="button" disabled={!year} onClick={submitYear} className={btn("primary", "md", "mt-6 w-full")}>
             Continue
           </button>
-          <p className="mt-3 text-center text-caption text-text-faint">Demo: pick 2008 or earlier for the adult path, later for the under-18 path.</p>
+          {!LIVE && (
+            <p className="mt-3 text-center text-caption text-text-faint">Demo: pick 2008 or earlier for the adult path, later for the under-18 path.</p>
+          )}
         </>
       )}
 
@@ -192,10 +263,10 @@ export function StartFlow() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (contact.trim().length >= 6) {
-              setCountdown(30);
-              setStep("otp");
-            }
+            if (contact.trim().length < 6) return;
+            if (LIVE) return void sendCode();
+            setCountdown(30);
+            setStep("otp");
           }}
         >
           <h1 className="text-h2 font-bold text-ink">{method === "phone" ? "Your mobile number" : "Your email"}</h1>
@@ -216,12 +287,19 @@ export function StartFlow() {
               placeholder={method === "phone" ? "98765 43210" : "you@example.com"}
             />
           </div>
-          <button type="submit" disabled={contact.trim().length < 6} className={btn("primary", "md", "mt-6 w-full")}>
-            Send code
+          {apiError && (
+            <p role="alert" className="mt-3 flex items-center gap-2 text-small font-semibold text-retry">
+              <Icon name="info" size={18} /> {apiError}
+            </p>
+          )}
+          <button type="submit" disabled={contact.trim().length < 6 || busy} className={btn("primary", "md", "mt-6 w-full")}>
+            {busy ? "Sending…" : "Send code"}
           </button>
-          <button type="button" onClick={() => setMethod((m) => (m === "phone" ? "email" : "phone"))} className="mt-3 w-full text-center text-small font-semibold text-ink underline underline-offset-4">
-            {method === "phone" ? "Use email instead" : "Use mobile number instead"}
-          </button>
+          {!LIVE && (
+            <button type="button" onClick={() => setMethod((m) => (m === "phone" ? "email" : "phone"))} className="mt-3 w-full text-center text-small font-semibold text-ink underline underline-offset-4">
+              {method === "phone" ? "Use email instead" : "Use mobile number instead"}
+            </button>
+          )}
         </form>
       )}
 
@@ -251,16 +329,20 @@ export function StartFlow() {
             {countdown > 0 ? (
               <>Resend code in 0:{String(countdown).padStart(2, "0")}</>
             ) : (
-              <button type="button" onClick={() => setCountdown(30)} className="font-semibold text-ink underline underline-offset-4">
+              <button type="button" onClick={() => (LIVE ? void sendCode() : setCountdown(30))} className="font-semibold text-ink underline underline-offset-4">
                 Resend code
               </button>
             )}
-            {" · "}
-            <button type="button" onClick={() => { setMethod("email"); setStep("contact"); }} className="font-semibold text-ink underline underline-offset-4">
-              Send by email instead
-            </button>
+            {!LIVE && (
+              <>
+                {" · "}
+                <button type="button" onClick={() => { setMethod("email"); setStep("contact"); }} className="font-semibold text-ink underline underline-offset-4">
+                  Send by email instead
+                </button>
+              </>
+            )}
           </p>
-          <p className="mt-3 text-center text-caption text-text-faint">Demo: any 6 digits work; 000000 shows the error state.</p>
+          {!LIVE && <p className="mt-3 text-center text-caption text-text-faint">Demo: any 6 digits work; 000000 shows the error state.</p>}
         </form>
       )}
 
@@ -287,8 +369,18 @@ export function StartFlow() {
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-5 accent-[var(--bk-color-brand-ink)]" />
             <span className="text-small">I agree to the Terms and Privacy Notice.</span>
           </label>
-          <button type="button" disabled={!agreed} onClick={() => setStep("who")} className={btn("primary", "md", "mt-6 w-full")}>
-            Agree and continue
+          {apiError && (
+            <p role="alert" className="mt-3 flex items-center gap-2 text-small font-semibold text-retry">
+              <Icon name="info" size={18} /> {apiError}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={!agreed || busy}
+            onClick={() => (LIVE ? void confirmAccount() : setStep("who"))}
+            className={btn("primary", "md", "mt-6 w-full")}
+          >
+            {busy ? "Checking…" : "Agree and continue"}
           </button>
         </>
       )}
@@ -339,6 +431,21 @@ export function StartFlow() {
               </Chip>
             ))}
           </div>
+          {LIVE && who !== "family" && (
+            <>
+              <label htmlFor="name" className="mt-6 block text-h4 font-bold text-ink">
+                What should we call you?
+              </label>
+              <input
+                id="name"
+                value={name}
+                maxLength={20}
+                autoComplete="given-name"
+                onChange={(e) => setName(e.target.value)}
+                className="mt-2 min-h-12 w-full rounded-card border-2 border-line bg-surface-2 px-3 text-body-lg outline-none focus:border-ink"
+              />
+            </>
+          )}
           <h2 className="mt-6 text-h4 font-bold text-ink">Your goal</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {GOALS.map((g) => (
@@ -347,12 +454,24 @@ export function StartFlow() {
               </Chip>
             ))}
           </div>
-          <button type="button" onClick={finish} className={btn("primary", "md", "mt-8 w-full")}>
-            {who === "family" ? "Next: add your child" : "Start learning"}
+          {apiError && (
+            <p role="alert" className="mt-4 flex items-center gap-2 text-small font-semibold text-retry">
+              <Icon name="info" size={18} /> {apiError}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={busy || (LIVE && who !== "family" && name.trim().length < 2)}
+            onClick={() => void finish()}
+            className={btn("primary", "md", "mt-8 w-full")}
+          >
+            {busy ? "Setting up…" : who === "family" ? "Next: add your child" : "Start learning"}
           </button>
-          <button type="button" onClick={finish} className="mt-3 w-full text-center text-small font-semibold text-text-muted underline underline-offset-4">
-            Skip for now
-          </button>
+          {!LIVE && (
+            <button type="button" onClick={() => void finish()} className="mt-3 w-full text-center text-small font-semibold text-text-muted underline underline-offset-4">
+              Skip for now
+            </button>
+          )}
         </>
       )}
     </StepCard>

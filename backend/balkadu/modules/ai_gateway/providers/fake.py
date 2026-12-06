@@ -127,6 +127,17 @@ def _default_grade(req: ProviderRequest) -> dict[str, Any]:
     }
 
 
+def _default_followup(req: ProviderRequest) -> dict[str, Any]:
+    return {
+        "relevance": "on_topic",
+        "answer": "Here is the idea in a different way: think of it step by step, using the example in the lesson.",
+        "self_harm_signal": False,
+        "contact_attempt": False,
+        "jailbreak_attempt": False,
+        "confidence": 0.8,
+    }
+
+
 DEFAULTS: dict[str, Callable[[ProviderRequest], dict[str, Any]]] = {
     "topic.classify": _default_topic_classification,
     "journey.outline_understand": _default_stage1,
@@ -134,6 +145,7 @@ DEFAULTS: dict[str, Callable[[ProviderRequest], dict[str, Any]]] = {
     "item.verify": _default_verify,
     "safety.moderate_output": _default_moderation,
     "explain.grade": _default_grade,
+    "tutor.followup": _default_followup,
 }
 
 

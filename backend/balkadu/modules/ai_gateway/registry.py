@@ -26,6 +26,7 @@ from pydantic import BaseModel
 
 from balkadu.modules.ai_gateway.contracts import AgeBand, Message
 from balkadu.modules.ai_gateway.schemas import (
+    FollowupAnswer,
     JourneyStage1,
     JourneyStage2,
     ModerationResult,
@@ -157,6 +158,18 @@ TASKS: tuple[TaskSpec, ...] = (
         allowed_bands=TEEN_AND_ADULT,
         post_validate=_rubric_aligned,
         learner_fields=frozenset({"answer"}),
+    ),
+    # Follow-up questions and "explain another way" (FR-M2-09…11), 13+ and adults only (D-012).
+    # Grounded in the lesson's own text; not cached: each question is different.
+    TaskSpec(
+        task="tutor.followup",
+        version="v1",
+        response_model=FollowupAnswer,
+        route=(RouteEntry("flash", temperature=0.3, max_output_tokens=700),),
+        input_tokens_max=3500,
+        timeout_s=12,
+        allowed_bands=TEEN_AND_ADULT,
+        learner_fields=frozenset({"question"}),
     ),
 )
 

@@ -17,9 +17,15 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { btn, card, cn } from "@/lib/cn";
 import { BADGES, CATALOGUE, JOURNEYS, type Journey } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
+import { LIVE } from "@/lib/api/auth";
+import { isUuid } from "@/lib/api/learner";
+import { LiveCreate } from "./LiveCreate";
+import { LiveJourney } from "./LiveJourney";
 
 export function JourneyStudio({ id }: { id: string }) {
   const demo = useDemo();
+  if (LIVE && isUuid(id)) return <LiveJourney id={id} />;
+  if (LIVE && id === "new") return <LiveCreate />;
   const journey = JOURNEYS[id];
   if (!journey) return <Generating />;
   return (

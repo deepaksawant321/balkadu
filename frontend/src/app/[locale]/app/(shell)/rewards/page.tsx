@@ -9,11 +9,33 @@ import { Sheet, Switch } from "@/components/ui/Overlay";
 import { card, cn } from "@/lib/cn";
 import { BADGES, DAYS, type Badge } from "@/lib/demo/data";
 import { levelOf, useDemo, XP_PER_LEVEL } from "@/lib/demo/store";
+import { LIVE } from "@/lib/api/auth";
+import { markBadgeSeen } from "@/lib/api/learner";
+import { useRewards } from "@/lib/learner/useLearnerData";
+
+const nice = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 // S-RWD-01 · Rewards & progress. No leaderboard anywhere.
 export default function RewardsPage() {
   const demo = useDemo();
-  const { level, into } = levelOf(demo.xp);
+  const live = useRewards();
+  const r = live.data;
+  const demoLevel = levelOf(demo.xp);
+  const level = LIVE ? (r?.level.level ?? 1) : demoLevel.level;
+  const into = LIVE ? (r?.level.xpIntoLevel ?? 0) : demoLevel.into;
+  // `xpForNext` is what the whole level needs, so progress is xpIntoLevel / xpForNext.
+  const levelXp = LIVE ? Math.max(r?.level.xpForNext ?? 1, 1) : XP_PER_LEVEL;
+  const goalDone = LIVE ? (r?.weeklyGoal.achieved ?? 0) : demo.goalDone;
+  const goalTarget = LIVE ? (r?.weeklyGoal.target ?? 3) : 3;
+  const badgeList: { badge: Badge; earned: boolean }[] = LIVE
+    ? (r?.badges ?? []).map((b) => ({ badge: { id: b.code, name: b.title, how: b.description, icon: "star" }, earned: b.earned }))
+    : BADGES.map((b) => ({ badge: b, earned: demo.badges.includes(b.id) }));
+  const earnedIds = new Set(badgeList.filter((x) => x.earned).map((x) => x.badge.id));
+  const openBadge = (b: Badge) => {
+    setBadge(b);
+    const live1 = r?.badges.find((x) => x.code === b.id);
+    if (LIVE && live.profileId && live1?.earned && !live1.seen) void markBadgeSeen(live.profileId, b.id);
+  };
   const [badge, setBadge] = useState<Badge | null>(null);
   const [howXp, setHowXp] = useState(false);
   const active = [true, true, false, true, true, false, false];
@@ -34,6 +56,9 @@ export default function RewardsPage() {
         </div>
       )}
 
+      {LIVE && live.loading && <p role="status" className="mt-6 text-text-muted">Loading your rewards…</p>}
+      {LIVE && live.error && <p role="alert" className="mt-6 font-semibold text-retry">{live.error}</p>}
+
       {demo.hideGame ? (
         <p className={cn(card, "mt-6 p-6 text-text-muted")}>Game elements are hidden. Your skills and milestones are still on the Skills page.</p>
       ) : (
@@ -48,11 +73,11 @@ export default function RewardsPage() {
               </JourneyRing>
               <div className="w-full flex-1">
                 <p className="text-h4 font-bold text-ink tabular-nums">
-                  {into} / {XP_PER_LEVEL} XP
+                  {into} / {levelXp} XP
                 </p>
-                <p className="text-small text-text-muted">{XP_PER_LEVEL - into} XP to level {level + 1}</p>
+                <p className="text-small text-text-muted">{levelXp - into} XP to level {level + 1}</p>
                 <div className="mt-3">
-                  <XpBar into={into} of={XP_PER_LEVEL} />
+                  <XpBar into={into} of={levelXp} />
                 </div>
                 <button type="button" onClick={() => setHowXp(true)} className="mt-3 text-small font-semibold text-ink underline underline-offset-4">
                   How XP works
@@ -61,12 +86,15 @@ export default function RewardsPage() {
             </section>
             <section className={cn(card, "p-6 lg:col-span-4")}>
               <div className="flex items-center gap-4">
-                <GoalRing done={demo.goalDone} goal={3} />
+                <GoalRing done={goalDone} goal={goalTarget} />
                 <div>
                   <h2 className="font-bold text-ink">Weekly goal</h2>
-                  <p className="text-small text-text-muted">3 journeys a week</p>
+                  <p className="text-small text-text-muted">{goalTarget} journeys a week</p>
                 </div>
               </div>
+              {LIVE ? (
+                r?.streak && <p className="mt-5 text-small text-text-muted">Streak: <strong className="text-ink">{r.streak.currentDays}</strong> day{r.streak.currentDays === 1 ? "" : "s"} (best {r.streak.longestDays})</p>
+              ) : (
               <ol className="mt-5 flex justify-between" aria-label="Active days this week">
                 {DAYS.map((d, i) => (
                   <li key={d} className="flex flex-col items-center gap-1">
@@ -78,6 +106,7 @@ export default function RewardsPage() {
                   </li>
                 ))}
               </ol>
+              )}
             </section>
           </div>
 
@@ -87,11 +116,10 @@ export default function RewardsPage() {
                 Badges
               </h2>
               <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {BADGES.map((b) => {
-                  const earned = demo.badges.includes(b.id);
+                {badgeList.map(({ badge: b, earned }) => {
                   return (
                     <li key={b.id}>
-                      <button type="button" onClick={() => setBadge(b)} className={cn(card, "flex h-full w-full flex-col items-center gap-2 p-4 text-center transition hover:shadow-2", !earned && "border-dashed bg-transparent")}>
+                      <button type="button" onClick={() => openBadge(b)} className={cn(card, "flex h-full w-full flex-col items-center gap-2 p-4 text-center transition hover:shadow-2", !earned && "border-dashed bg-transparent")}>
                         <span className={cn("grid size-14 place-items-center rounded-pill", earned ? "bg-marigold text-ink-strong" : "border-2 border-dashed border-line-strong text-text-faint")}>
                           <Icon name={b.icon} size={26} />
                         </span>
@@ -108,13 +136,15 @@ export default function RewardsPage() {
                 Milestones
               </h2>
               <ol className={cn(card, "mt-3 space-y-0 p-5")}>
-                {[
+                {(LIVE
+                  ? (r?.badges ?? []).filter((b) => b.earned && b.awardedAt).sort((a, b) => (b.awardedAt ?? "").localeCompare(a.awardedAt ?? "")).map((b) => ({ t: `Earned ${b.title}`, d: nice(b.awardedAt ?? "") }))
+                  : [
                   ...(demo.completed.length ? [{ t: `Completed ${demo.completed.length} journey${demo.completed.length > 1 ? "s" : ""}`, d: "Today" }] : []),
                   { t: "Mastered Food chains", d: "26 Nov" },
                   { t: "Earned Curious Explorer", d: "24 Nov" },
                   { t: "Mastered Place value to lakhs", d: "19 Nov" },
                   { t: "Joined BALKADU", d: "12 Nov" },
-                ].map((m, i, arr) => (
+                ]).map((m, i, arr) => (
                   <li key={m.t} className="relative flex gap-3 pb-5 last:pb-0">
                     {i < arr.length - 1 && <span className="absolute top-4 left-[7px] h-full w-0.5 bg-line" aria-hidden="true" />}
                     <span className="relative mt-1 size-4 shrink-0 rounded-pill border-3 border-ink bg-surface" />
@@ -133,10 +163,10 @@ export default function RewardsPage() {
       <Sheet open={!!badge} onClose={() => setBadge(null)} title={badge?.name ?? ""} maxWidth={400}>
         {badge && (
           <div className="text-center">
-            <span className={cn("mx-auto grid size-24 place-items-center rounded-pill", demo.badges.includes(badge.id) ? "bk-pop bg-marigold text-ink-strong" : "border-2 border-dashed border-line-strong text-text-faint")}>
+            <span className={cn("mx-auto grid size-24 place-items-center rounded-pill", earnedIds.has(badge.id) ? "bk-pop bg-marigold text-ink-strong" : "border-2 border-dashed border-line-strong text-text-faint")}>
               <Icon name={badge.icon} size={44} />
             </span>
-            <p className="mt-4 font-semibold text-text">{demo.badges.includes(badge.id) ? "You earned this badge." : "How to earn it"}</p>
+            <p className="mt-4 font-semibold text-text">{earnedIds.has(badge.id) ? "You earned this badge." : "How to earn it"}</p>
             <p className="mt-1 text-text-muted">{badge.how}</p>
           </div>
         )}

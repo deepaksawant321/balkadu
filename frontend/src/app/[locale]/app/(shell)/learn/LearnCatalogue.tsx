@@ -8,7 +8,9 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Chip, Sheet } from "@/components/ui/Overlay";
 import { Link, useRouter } from "@/i18n/navigation";
 import { btn, card, cn } from "@/lib/cn";
-import { CATALOGUE, SUBJECTS } from "@/lib/demo/data";
+import { LIVE } from "@/lib/api/auth";
+import { CATALOGUE } from "@/lib/demo/data";
+import { useCatalogue } from "@/lib/learner/useCatalogue";
 import { useDemo } from "@/lib/demo/store";
 
 const SUBJECT_ICON: Record<string, IconName> = {
@@ -40,25 +42,28 @@ export function LearnCatalogue() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [broad, setBroad] = useState<string | null>(null);
 
+  const catalogue = useCatalogue(subject);
   const results = useMemo(
     () =>
-      CATALOGUE.filter((c) => c.bands.includes(band))
-        .filter((c) => !subject || c.subject === subject)
+      catalogue.items
+        // Live: the server already limits by band and subject.
+        .filter((c) => LIVE || (c.bands.includes(band) && (!subject || c.subject === subject)))
         .filter((c) => !cls || c.classTag === cls)
         .filter((c) => !q.trim() || c.title.toLowerCase().includes(q.trim().toLowerCase())),
-    [band, subject, cls, q],
+    [catalogue.items, band, subject, cls, q],
   );
 
   const term = q.trim().toLowerCase();
   const isBlocked = term && BLOCKED.some((b) => term.includes(b));
-  const canCreate = band !== "5-8" && band !== "9-12";
+  // Live: the server decides who may type a topic and how many are left; it answers with a reason.
+  const canCreate = LIVE || (band !== "5-8" && band !== "9-12");
 
   const submit = () => {
     if (!term || isBlocked) return;
     if (BROAD[term]) setBroad(term);
     else if (results[0]) router.push(journeyHref(results[0].id, results[0].title));
-    else if (canCreate && demo.newJourneysLeft > 0) {
-      demo.set({ newJourneysLeft: demo.newJourneysLeft - 1 });
+    else if (canCreate && (LIVE || demo.newJourneysLeft > 0)) {
+      if (!LIVE) demo.set({ newJourneysLeft: demo.newJourneysLeft - 1 });
       router.push(`/app/journey/new?topic=${encodeURIComponent(q.trim())}`);
     }
   };
@@ -142,12 +147,12 @@ export function LearnCatalogue() {
               </button>
             )}
             {canCreate ? (
-              <button type="submit" disabled={demo.newJourneysLeft === 0} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left hover:bg-surface-2 disabled:opacity-50">
+              <button type="submit" disabled={!LIVE && demo.newJourneysLeft === 0} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left hover:bg-surface-2 disabled:opacity-50">
                 <span className="flex items-center gap-2 font-semibold text-ink">
                   <Icon name="sparkles" size={18} /> Create a new journey: “{q}”
                 </span>
                 <span className="shrink-0 rounded-pill bg-surface-2 px-2 py-0.5 text-caption font-semibold text-text-muted">
-                  Made with AI · {demo.newJourneysLeft} left today
+                  {LIVE ? "Made with AI" : `Made with AI · ${demo.newJourneysLeft} left today`}
                 </span>
               </button>
             ) : (
@@ -180,7 +185,7 @@ export function LearnCatalogue() {
           Browse by subject
         </h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {SUBJECTS.map((s) => (
+          {catalogue.subjects.map(({ key: s, label }) => (
             <button
               key={s}
               type="button"
@@ -195,7 +200,7 @@ export function LearnCatalogue() {
               <span className={cn("grid size-10 place-items-center rounded-card", subject === s ? "bg-ink text-surface" : "bg-surface-2 text-ink")}>
                 <Icon name={SUBJECT_ICON[s] ?? "book"} size={20} />
               </span>
-              {s}
+              {label}
             </button>
           ))}
         </div>
@@ -212,16 +217,18 @@ export function LearnCatalogue() {
         <section className="lg:col-span-9" aria-labelledby="results">
           <div className="flex items-center justify-between">
             <h2 id="results" className="text-h4 font-bold text-ink">
-              {subject ?? "All"} journeys <span className="font-normal text-text-muted">({results.length})</span>
+              {(subject && catalogue.subjects.find((x) => x.key === subject)?.label) || "All"} journeys <span className="font-normal text-text-muted">({results.length})</span>
             </h2>
             <button type="button" onClick={() => setFiltersOpen(true)} className={btn("secondary", "sm", "lg:hidden")}>
               <Icon name="sliders" size={16} /> Filters
             </button>
           </div>
+          {catalogue.loading && <p role="status" className="mt-3 text-text-muted">Loading journeys…</p>}
+          {catalogue.error && <p role="alert" className="mt-3 font-semibold text-retry">{catalogue.error}</p>}
           {results.length ? (
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {results.map((c) => (
-                <JourneyCard key={c.id} item={c} progress={demo.completed.includes(c.id) ? 7 : demo.progress[c.id]} />
+                <JourneyCard key={c.id} item={c} progress={LIVE ? undefined : demo.completed.includes(c.id) ? 7 : demo.progress[c.id]} />
               ))}
             </div>
           ) : (

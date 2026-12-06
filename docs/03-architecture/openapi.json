@@ -63,6 +63,56 @@
         "title": "ActiveProfileSet",
         "type": "object"
       },
+      "AnalyticsSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "activeLearners": {
+            "title": "Activelearners",
+            "type": "integer"
+          },
+          "events": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/DayCount"
+              },
+              "type": "array"
+            },
+            "title": "Events",
+            "type": "object"
+          },
+          "periodEnd": {
+            "format": "date",
+            "title": "Periodend",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "title": "Periodstart",
+            "type": "string"
+          },
+          "returningLearners": {
+            "title": "Returninglearners",
+            "type": "integer"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "periodStart",
+          "periodEnd",
+          "events",
+          "totals",
+          "activeLearners",
+          "returningLearners"
+        ],
+        "title": "AnalyticsSummary",
+        "type": "object"
+      },
       "AttemptResult": {
         "additionalProperties": false,
         "properties": {
@@ -244,6 +294,58 @@
         "title": "AttemptSubmit",
         "type": "object"
       },
+      "BadgeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "artKey": {
+            "title": "Artkey",
+            "type": "string"
+          },
+          "awardedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awardedat"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "boolean"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "description",
+          "artKey",
+          "earned",
+          "awardedAt",
+          "seen"
+        ],
+        "title": "BadgeOut",
+        "type": "object"
+      },
       "Bar": {
         "additionalProperties": false,
         "properties": {
@@ -361,6 +463,209 @@
         "title": "BoardTag",
         "type": "object"
       },
+      "CaseClose": {
+        "additionalProperties": false,
+        "properties": {
+          "resolution": {
+            "enum": [
+              "content_unpublished",
+              "policy_updated",
+              "parent_contacted",
+              "no_issue",
+              "escalated_external",
+              "other"
+            ],
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution"
+        ],
+        "title": "CaseClose",
+        "type": "object"
+      },
+      "CaseInbox": {
+        "additionalProperties": false,
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/CaseOut"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cases",
+          "counts",
+          "overdue"
+        ],
+        "title": "CaseInbox",
+        "type": "object"
+      },
+      "CaseOut": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledgedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledgedat"
+          },
+          "assignedTo": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignedto"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closedat"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "title": "Openedat",
+            "type": "string"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "slaDueAt": {
+            "format": "date-time",
+            "title": "Sladueat",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "actioned",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "targetId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetid"
+          },
+          "targetType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targettype"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "priority",
+          "category",
+          "status",
+          "targetType",
+          "targetId",
+          "description",
+          "openedAt",
+          "slaDueAt",
+          "overdue",
+          "acknowledgedAt",
+          "closedAt",
+          "resolution",
+          "assignedTo"
+        ],
+        "title": "CaseOut",
+        "type": "object"
+      },
       "ChildProfileCreate": {
         "additionalProperties": false,
         "properties": {
@@ -469,6 +774,106 @@
           "consent"
         ],
         "title": "ChildProfileCreate",
+        "type": "object"
+      },
+      "ChildSummary": {
+        "additionalProperties": false,
+        "description": "One child for one 7-day window ending on `period_end` (FR-M6-02). Educational evidence only:\nno conversation text, and no comparison with anyone else (FR-M6-06).",
+        "properties": {
+          "band": {
+            "title": "Band",
+            "type": "string"
+          },
+          "dailyMinutes": {
+            "items": {
+              "$ref": "#/components/schemas/DayMinutes"
+            },
+            "title": "Dailyminutes",
+            "type": "array"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "followupsUsedPeriod": {
+            "title": "Followupsusedperiod",
+            "type": "integer"
+          },
+          "inProgress": {
+            "title": "Inprogress",
+            "type": "integer"
+          },
+          "journeysCompletedPeriod": {
+            "title": "Journeyscompletedperiod",
+            "type": "integer"
+          },
+          "journeysCompletedTotal": {
+            "title": "Journeyscompletedtotal",
+            "type": "integer"
+          },
+          "masteredThisPeriod": {
+            "items": {
+              "$ref": "#/components/schemas/SkillRef"
+            },
+            "title": "Masteredthisperiod",
+            "type": "array"
+          },
+          "masteredTotal": {
+            "title": "Masteredtotal",
+            "type": "integer"
+          },
+          "needsHelp": {
+            "items": {
+              "$ref": "#/components/schemas/NeedsHelp"
+            },
+            "title": "Needshelp",
+            "type": "array"
+          },
+          "periodEnd": {
+            "format": "date",
+            "title": "Periodend",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "title": "Periodstart",
+            "type": "string"
+          },
+          "profileId": {
+            "format": "uuid",
+            "title": "Profileid",
+            "type": "string"
+          },
+          "safetyFlagsPeriod": {
+            "title": "Safetyflagsperiod",
+            "type": "integer"
+          },
+          "topicsExplored": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Topicsexplored",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profileId",
+          "displayName",
+          "band",
+          "periodStart",
+          "periodEnd",
+          "masteredThisPeriod",
+          "masteredTotal",
+          "inProgress",
+          "journeysCompletedPeriod",
+          "journeysCompletedTotal",
+          "dailyMinutes",
+          "topicsExplored",
+          "followupsUsedPeriod",
+          "safetyFlagsPeriod",
+          "needsHelp"
+        ],
+        "title": "ChildSummary",
         "type": "object"
       },
       "ComparisonTable": {
@@ -813,6 +1218,65 @@
         "title": "ControlsView",
         "type": "object"
       },
+      "DailyXp": {
+        "additionalProperties": false,
+        "properties": {
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "earned",
+          "cap"
+        ],
+        "title": "DailyXp",
+        "type": "object"
+      },
+      "DayCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "count"
+        ],
+        "title": "DayCount",
+        "type": "object"
+      },
+      "DayMinutes": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "minutes"
+        ],
+        "title": "DayMinutes",
+        "type": "object"
+      },
       "DeletionScheduled": {
         "additionalProperties": false,
         "properties": {
@@ -999,6 +1463,30 @@
         "title": "ExplanationCard",
         "type": "object"
       },
+      "ExtendRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "maximum": 60.0,
+            "minimum": 5.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "pin": {
+            "maxLength": 6,
+            "minLength": 4,
+            "pattern": "^\\d{4,6}$",
+            "title": "Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "minutes"
+        ],
+        "title": "ExtendRequest",
+        "type": "object"
+      },
       "FillBlankItem": {
         "additionalProperties": false,
         "properties": {
@@ -1170,6 +1658,173 @@
         "title": "Flowchart",
         "type": "object"
       },
+      "FollowupList": {
+        "additionalProperties": false,
+        "properties": {
+          "followups": {
+            "items": {
+              "$ref": "#/components/schemas/FollowupOut"
+            },
+            "title": "Followups",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "usedToday": {
+            "title": "Usedtoday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "followups",
+          "usedToday",
+          "limit"
+        ],
+        "title": "FollowupList",
+        "type": "object"
+      },
+      "FollowupOut": {
+        "additionalProperties": false,
+        "properties": {
+          "allowanceConsumed": {
+            "title": "Allowanceconsumed",
+            "type": "boolean"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "answered",
+              "blocked",
+              "redirected",
+              "failed",
+              "safety_protocol"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "step",
+          "question",
+          "answer",
+          "status",
+          "allowanceConsumed",
+          "createdAt"
+        ],
+        "title": "FollowupOut",
+        "type": "object"
+      },
+      "FollowupRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "default": "ask",
+            "enum": [
+              "ask",
+              "explain_another_way"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "question": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Question",
+            "type": "string"
+          },
+          "step": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "title": "FollowupRequest",
+        "type": "object"
+      },
+      "FollowupResult": {
+        "additionalProperties": false,
+        "properties": {
+          "followup": {
+            "$ref": "#/components/schemas/FollowupOut"
+          },
+          "helplines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Helpline"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helplines"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "usedToday": {
+            "title": "Usedtoday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "followup",
+          "message",
+          "usedToday",
+          "limit"
+        ],
+        "title": "FollowupResult",
+        "type": "object"
+      },
       "GenerationQueued": {
         "additionalProperties": false,
         "description": "No library journey: one is being made (US-M2-01 AC2). Follow it at\n`GET /api/v1/studio/jobs/{jobId}/events` (SSE) or poll `GET /api/v1/studio/jobs/{jobId}`.",
@@ -1200,6 +1855,22 @@
           "allowanceRemaining"
         ],
         "title": "GenerationQueued",
+        "type": "object"
+      },
+      "GoalUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "maximum": 14.0,
+            "minimum": 1.0,
+            "title": "Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "GoalUpdate",
         "type": "object"
       },
       "GradingOut": {
@@ -1273,6 +1944,41 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Heartbeat": {
+        "additionalProperties": false,
+        "properties": {
+          "seconds": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seconds"
+        ],
+        "title": "Heartbeat",
+        "type": "object"
+      },
+      "Helpline": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "number"
+        ],
+        "title": "Helpline",
         "type": "object"
       },
       "I18nText": {
@@ -2149,6 +2855,49 @@
         "title": "LearnerCredentialSet",
         "type": "object"
       },
+      "LearnerDashboard": {
+        "additionalProperties": false,
+        "description": "The learner's own home (FR-M6-01): XP and level, weekly goal, skills by state, recent journeys.",
+        "properties": {
+          "recentJourneys": {
+            "items": {
+              "$ref": "#/components/schemas/RecentJourney"
+            },
+            "title": "Recentjourneys",
+            "type": "array"
+          },
+          "rewards": {
+            "$ref": "#/components/schemas/RewardsOut"
+          },
+          "skillCounts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skillcounts",
+            "type": "object"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillMastery"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "topicsExplored": {
+            "title": "Topicsexplored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rewards",
+          "skills",
+          "skillCounts",
+          "recentJourneys",
+          "topicsExplored"
+        ],
+        "title": "LearnerDashboard",
+        "type": "object"
+      },
       "LearnerLogin": {
         "additionalProperties": false,
         "properties": {
@@ -2190,6 +2939,30 @@
           "mustChangePassword"
         ],
         "title": "LearnerLoginResult",
+        "type": "object"
+      },
+      "LevelOut": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "xpForNext": {
+            "title": "Xpfornext",
+            "type": "integer"
+          },
+          "xpIntoLevel": {
+            "title": "Xpintolevel",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "xpIntoLevel",
+          "xpForNext"
+        ],
+        "title": "LevelOut",
         "type": "object"
       },
       "LoginResult": {
@@ -2434,9 +3207,63 @@
         "title": "MeOut",
         "type": "object"
       },
+      "NeedsHelp": {
+        "additionalProperties": false,
+        "properties": {
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "skillId": {
+            "format": "uuid",
+            "title": "Skillid",
+            "type": "string"
+          },
+          "suggestedJourneyId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestedjourneyid"
+          },
+          "title": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Title",
+            "type": "object"
+          }
+        },
+        "required": [
+          "skillId",
+          "title",
+          "score",
+          "sessions",
+          "suggestedJourneyId"
+        ],
+        "title": "NeedsHelp",
+        "type": "object"
+      },
       "NodeCreate": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Categories",
+            "type": "array"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -2547,6 +3374,13 @@
               "$ref": "#/components/schemas/BoardTag"
             },
             "title": "Boardtags",
+            "type": "array"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
             "type": "array"
           },
           "children": {
@@ -2676,6 +3510,13 @@
       "NodeOut": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -2775,6 +3616,21 @@
       "NodeUpdate": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categories"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -3018,6 +3874,66 @@
           "pin"
         ],
         "title": "PinVerify",
+        "type": "object"
+      },
+      "ProblemReport": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "wrong_content",
+              "inappropriate_content",
+              "contact_attempt",
+              "personal_data",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "profileId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profileid"
+          },
+          "targetId": {
+            "format": "uuid",
+            "title": "Targetid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "journey",
+              "item"
+            ],
+            "title": "Targettype",
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetType",
+          "targetId",
+          "category"
+        ],
+        "title": "ProblemReport",
         "type": "object"
       },
       "ProfileOut": {
@@ -3279,6 +4195,186 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "RecentJourney": {
+        "additionalProperties": false,
+        "properties": {
+          "completedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          },
+          "itemsCorrect": {
+            "title": "Itemscorrect",
+            "type": "integer"
+          },
+          "itemsScored": {
+            "title": "Itemsscored",
+            "type": "integer"
+          },
+          "journeyId": {
+            "format": "uuid",
+            "title": "Journeyid",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "title": "Startedat",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "journeyId",
+          "title",
+          "status",
+          "startedAt",
+          "completedAt",
+          "itemsScored",
+          "itemsCorrect"
+        ],
+        "title": "RecentJourney",
+        "type": "object"
+      },
+      "Recommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "journeyId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journeyid"
+          },
+          "nodeId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nodeid"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "number"
+          },
+          "reasonCode": {
+            "title": "Reasoncode",
+            "type": "string"
+          },
+          "sessionId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionid"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "type": {
+            "enum": [
+              "continue",
+              "review",
+              "practise",
+              "next"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "priority",
+          "reasonCode",
+          "params"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "RecommendationsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recommendations"
+        ],
+        "title": "RecommendationsOut",
+        "type": "object"
+      },
+      "ReportAck": {
+        "additionalProperties": false,
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "title": "Caseid",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "caseId",
+          "created"
+        ],
+        "title": "ReportAck",
+        "type": "object"
+      },
       "ReportCreate": {
         "additionalProperties": false,
         "description": "\"I think this answer is wrong\" (FR-M3-08). No free text: little learners can't type\n(PRD §4.1); the case records the learner's own last answer to the item instead.",
@@ -3342,6 +4438,210 @@
         "title": "Resolution",
         "type": "object"
       },
+      "ReviewDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewDecision",
+        "type": "object"
+      },
+      "ReviewQueue": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewTaskOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks",
+          "counts"
+        ],
+        "title": "ReviewQueue",
+        "type": "object"
+      },
+      "ReviewTaskOut": {
+        "additionalProperties": false,
+        "properties": {
+          "assignedTo": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignedto"
+          },
+          "band": {
+            "title": "Band",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "decisionNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decisionnotes"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "journeyId": {
+            "format": "uuid",
+            "title": "Journeyid",
+            "type": "string"
+          },
+          "journeyVersion": {
+            "title": "Journeyversion",
+            "type": "integer"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "journeyId",
+          "journeyVersion",
+          "title",
+          "band",
+          "language",
+          "source",
+          "confidence",
+          "reason",
+          "priority",
+          "status",
+          "assignedTo",
+          "createdAt",
+          "decisionNotes"
+        ],
+        "title": "ReviewTaskOut",
+        "type": "object"
+      },
+      "RewardsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeOut"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
+          "dailyXp": {
+            "$ref": "#/components/schemas/DailyXp"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LevelOut"
+          },
+          "streak": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StreakOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weeklyGoal": {
+            "$ref": "#/components/schemas/WeeklyGoalOut"
+          },
+          "xpTotal": {
+            "title": "Xptotal",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "xpTotal",
+          "level",
+          "dailyXp",
+          "weeklyGoal",
+          "badges",
+          "streak"
+        ],
+        "title": "RewardsOut",
+        "type": "object"
+      },
       "SelfProfileCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3379,6 +4679,13 @@
       "SessionOut": {
         "additionalProperties": false,
         "properties": {
+          "badges": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
           "completedAt": {
             "anyOf": [
               {
@@ -3466,6 +4773,11 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "xpAwarded": {
+            "default": 0,
+            "title": "Xpawarded",
+            "type": "integer"
           }
         },
         "required": [
@@ -3607,6 +4919,184 @@
         "title": "SignupDetails",
         "type": "object"
       },
+      "SkillMastery": {
+        "additionalProperties": false,
+        "properties": {
+          "classMax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmax"
+          },
+          "classMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classmin"
+          },
+          "distinctDays": {
+            "title": "Distinctdays",
+            "type": "integer"
+          },
+          "evidenceCount": {
+            "title": "Evidencecount",
+            "type": "integer"
+          },
+          "lastEvidenceAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastevidenceat"
+          },
+          "masteredAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masteredat"
+          },
+          "nextReviewOn": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextreviewon"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "skillId": {
+            "format": "uuid",
+            "title": "Skillid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "not_started",
+              "learning",
+              "practising",
+              "mastered",
+              "fading"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "subjectCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectcode"
+          },
+          "targetDifficulty": {
+            "title": "Targetdifficulty",
+            "type": "integer"
+          },
+          "title": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Title",
+            "type": "object"
+          }
+        },
+        "required": [
+          "skillId",
+          "title",
+          "subjectCode",
+          "classMin",
+          "classMax",
+          "score",
+          "state",
+          "evidenceCount",
+          "distinctDays",
+          "masteredAt",
+          "lastEvidenceAt",
+          "nextReviewOn",
+          "targetDifficulty"
+        ],
+        "title": "SkillMastery",
+        "type": "object"
+      },
+      "SkillRef": {
+        "additionalProperties": false,
+        "properties": {
+          "skillId": {
+            "format": "uuid",
+            "title": "Skillid",
+            "type": "string"
+          },
+          "title": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Title",
+            "type": "object"
+          }
+        },
+        "required": [
+          "skillId",
+          "title"
+        ],
+        "title": "SkillRef",
+        "type": "object"
+      },
+      "SkillsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillMastery"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills",
+          "counts"
+        ],
+        "title": "SkillsOut",
+        "type": "object"
+      },
       "StepView": {
         "additionalProperties": false,
         "properties": {
@@ -3696,6 +5186,25 @@
         "title": "StepView",
         "type": "object"
       },
+      "StreakOut": {
+        "additionalProperties": false,
+        "properties": {
+          "currentDays": {
+            "title": "Currentdays",
+            "type": "integer"
+          },
+          "longestDays": {
+            "title": "Longestdays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currentDays",
+          "longestDays"
+        ],
+        "title": "StreakOut",
+        "type": "object"
+      },
       "SubjectOut": {
         "additionalProperties": false,
         "properties": {
@@ -3746,6 +5255,59 @@
           "required"
         ],
         "title": "TimeLimitRange",
+        "type": "object"
+      },
+      "TimeStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "extraSeconds": {
+            "title": "Extraseconds",
+            "type": "integer"
+          },
+          "limitMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitminutes"
+          },
+          "limitReached": {
+            "title": "Limitreached",
+            "type": "boolean"
+          },
+          "remainingSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remainingseconds"
+          },
+          "usedSeconds": {
+            "title": "Usedseconds",
+            "type": "integer"
+          },
+          "windDown": {
+            "title": "Winddown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "limitMinutes",
+          "usedSeconds",
+          "extraSeconds",
+          "remainingSeconds",
+          "windDown",
+          "limitReached"
+        ],
+        "title": "TimeStatus",
         "type": "object"
       },
       "Timeline": {
@@ -3803,6 +5365,13 @@
       "TopicHit": {
         "additionalProperties": false,
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "classMax": {
             "anyOf": [
               {
@@ -3996,6 +5565,50 @@
           "notice"
         ],
         "title": "Visual",
+        "type": "object"
+      },
+      "WeeklyGoalOut": {
+        "additionalProperties": false,
+        "properties": {
+          "achieved": {
+            "title": "Achieved",
+            "type": "integer"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "weekStart": {
+            "format": "date",
+            "title": "Weekstart",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStart",
+          "target",
+          "achieved",
+          "met"
+        ],
+        "title": "WeeklyGoalOut",
+        "type": "object"
+      },
+      "WeeklyPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "weeklyReport": {
+            "title": "Weeklyreport",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "weeklyReport"
+        ],
+        "title": "WeeklyPreference",
         "type": "object"
       }
     }
@@ -4211,6 +5824,202 @@
         "summary": "Report Item",
         "tags": [
           "activities"
+        ]
+      }
+    },
+    "/api/v1/admin/analytics/summary": {
+      "get": {
+        "operationId": "summary_api_v1_admin_analytics_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Summary",
+        "tags": [
+          "admin-analytics"
+        ]
+      }
+    },
+    "/api/v1/admin/cases": {
+      "get": {
+        "operationId": "case_inbox_api_v1_admin_cases_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "closed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Closed",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseInbox"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Case Inbox",
+        "tags": [
+          "admin-review"
+        ]
+      }
+    },
+    "/api/v1/admin/cases/{case_id}/acknowledge": {
+      "post": {
+        "operationId": "acknowledge_case_api_v1_admin_cases__case_id__acknowledge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Acknowledge Case",
+        "tags": [
+          "admin-review"
+        ]
+      }
+    },
+    "/api/v1/admin/cases/{case_id}/close": {
+      "post": {
+        "operationId": "close_case_api_v1_admin_cases__case_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseClose"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Case",
+        "tags": [
+          "admin-review"
         ]
       }
     },
@@ -4666,6 +6475,173 @@
         "summary": "Board Tags",
         "tags": [
           "admin:content"
+        ]
+      }
+    },
+    "/api/v1/admin/review/tasks": {
+      "get": {
+        "operationId": "review_queue_api_v1_admin_review_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Queue",
+        "tags": [
+          "admin-review"
+        ]
+      }
+    },
+    "/api/v1/admin/review/tasks/{task_id}/claim": {
+      "post": {
+        "operationId": "claim_task_api_v1_admin_review_tasks__task_id__claim_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewTaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim Task",
+        "tags": [
+          "admin-review"
+        ]
+      }
+    },
+    "/api/v1/admin/review/tasks/{task_id}/decision": {
+      "post": {
+        "operationId": "decide_task_api_v1_admin_review_tasks__task_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewTaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Task",
+        "tags": [
+          "admin-review"
         ]
       }
     },
@@ -5307,6 +7283,67 @@
         ]
       }
     },
+    "/api/v1/notifications/preferences": {
+      "get": {
+        "operationId": "get_preferences_api_v1_notifications_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyPreference"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Preferences",
+        "tags": [
+          "reports"
+        ]
+      },
+      "put": {
+        "description": "Turn the weekly report on or off; the dashboard stays available either way (US-M6-01 AC3).",
+        "operationId": "set_preferences_api_v1_notifications_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyPreference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyPreference"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Preferences",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/profiles": {
       "get": {
         "operationId": "list_profiles_api_v1_profiles_get",
@@ -5739,6 +7776,50 @@
         ]
       }
     },
+    "/api/v1/profiles/{profile_id}/dashboard": {
+      "get": {
+        "description": "The learner's own home; a guardian may read it too.",
+        "operationId": "dashboard_api_v1_profiles__profile_id__dashboard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerDashboard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/profiles/{profile_id}/deletion/cancel": {
       "post": {
         "operationId": "cancel_deletion_api_v1_profiles__profile_id__deletion_cancel_post",
@@ -5779,6 +7860,383 @@
         "summary": "Cancel Deletion",
         "tags": [
           "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/followups": {
+      "get": {
+        "operationId": "conversation_review_api_v1_profiles__profile_id__followups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conversation Review",
+        "tags": [
+          "followups"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/recommendations": {
+      "get": {
+        "operationId": "recommendations_api_v1_profiles__profile_id__recommendations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recommendations",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/rewards": {
+      "get": {
+        "operationId": "rewards_api_v1_profiles__profile_id__rewards_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rewards",
+        "tags": [
+          "rewards"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/rewards/badges/{code}/seen": {
+      "post": {
+        "operationId": "badge_seen_api_v1_profiles__profile_id__rewards_badges__code__seen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Badge Seen",
+        "tags": [
+          "rewards"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/rewards/goal": {
+      "put": {
+        "operationId": "set_goal_api_v1_profiles__profile_id__rewards_goal_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Goal",
+        "tags": [
+          "rewards"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/skills": {
+      "get": {
+        "operationId": "skills_api_v1_profiles__profile_id__skills_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Skills",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/summary": {
+      "get": {
+        "description": "The parent's view of one child over seven days: guardians and the owner only (not child mode).",
+        "operationId": "child_summary_api_v1_profiles__profile_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day of the seven-day window (IST); default today",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day of the seven-day window (IST); default today",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Child Summary",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "post": {
+        "operationId": "report_problem_api_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAck"
+                }
+              }
+            },
+            "description": "Already reported: the open case"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Problem",
+        "tags": [
+          "safety"
         ]
       }
     },
@@ -6308,6 +8766,203 @@
         "summary": "Update Session",
         "tags": [
           "studio"
+        ]
+      }
+    },
+    "/api/v1/studio/sessions/{session_id}/followups": {
+      "get": {
+        "operationId": "list_for_session_api_v1_studio_sessions__session_id__followups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List For Session",
+        "tags": [
+          "followups"
+        ]
+      },
+      "post": {
+        "operationId": "ask_api_v1_studio_sessions__session_id__followups_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "followups"
+        ]
+      }
+    },
+    "/api/v1/time/extend": {
+      "post": {
+        "operationId": "extend_api_v1_time_extend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extend",
+        "tags": [
+          "time"
+        ]
+      }
+    },
+    "/api/v1/time/heartbeat": {
+      "post": {
+        "operationId": "heartbeat_api_v1_time_heartbeat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Heartbeat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Heartbeat",
+        "tags": [
+          "time"
+        ]
+      }
+    },
+    "/api/v1/time/status": {
+      "get": {
+        "operationId": "time_status_api_v1_time_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Time Status",
+        "tags": [
+          "time"
         ]
       }
     }
