@@ -291,6 +291,14 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   Tests: 8 helper tests and 6 screen tests.
 - **Outstanding:** progress comes from polling, not the job's event stream; the generating screen doesn't show how many new journeys are left today (the queue response carries it); the home search still goes through Learn; Settings is still demo; not yet run against a live backend.
 
+### 11m. Frontend F4, tenth slice: live Settings
+- **Built:**
+  - **`lib/api/account.ts`:** `getWeeklyReport`, `setWeeklyReport`, `updateProfile` (only the fields given), `deleteAccount`, `cleanName` (trimmed, 1 to 40 characters) and `graceText`.
+  - **`components/settings/LiveAccount.tsx`**, shown in live mode on Settings: change your name and lesson language (saved to the profile); the weekly-report switch (account holders only; put back if saving fails); delete my account with a confirmation, then the last day of the grace period. A learner session sees only the profile part. The server's reason is shown when children's profiles still exist.
+  - In live mode the demo-only "Reset demo data", "Download my data" and the demo delete dialog are hidden. Demo mode is unchanged.
+  Tests: 4 helper tests and 4 screen tests.
+- **Outstanding:** "Download my data" has no endpoint yet, so it is hidden in live mode; the interface language and the lesson language are two separate settings; read-aloud, data saver and theme are still stored on the device only; the teen "what my parent sees" panel is static text; not yet run against a live backend.
+
 ### 12. Mastery and recommendations (increment 4)
 - **Plan:** PRD FR-M4-03…08, US-M2-02 AC2; LEARNING_INTELLIGENCE §8 (`elo-v1`), §9 (rule-based recommendations), §10.1 (`mem-v1`).
 - **Built** (`modules/intelligence/`):

@@ -94,6 +94,7 @@ const MESSAGES: Record<string, string> = {
   question_required: "Type a question first.",
   personal_data: "Please don't share personal details like phone numbers or addresses.",
   step_out_of_range: "That step isn't part of this journey.",
+  children_exist: "Delete your children's profiles first, then you can delete your account.",
   free_text_not_allowed: "Pick a lesson from the list for now.",
   generation_allowance_used: "You've used today's new journeys. Ready lessons are always free.",
   generation_off: "Making new journeys is turned off for this profile. Ready lessons are always free.",
