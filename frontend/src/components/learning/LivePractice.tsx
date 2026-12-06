@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { problemMessage } from "@/lib/api/auth";
+import { queueAnswer } from "@/lib/offline/answers";
 import { emptyDraft, promptOf, reportItem, responseOf, submitAttempt, type AttemptResult, type Draft, type ItemView, type Rating } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
 
@@ -63,21 +64,27 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
   const [error, setError] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [reported, setReported] = useState(false);
+  // Answered with no connection: kept on this device, to be checked later.
+  const [kept, setKept] = useState(false);
   const shownAt = useRef(nowMs());
 
   const response = responseOf(draft, p.left.length);
-  const locked = !!result && (result.correct === true || result.finished);
+  const locked = kept || (!!result && (result.correct === true || result.finished));
 
   async function check(over?: Draft) {
     const body = responseOf(over ?? draft, p.left.length);
     if (!body || busy) return;
     setBusy(true);
     setError(null);
-    const r = await submitAttempt(
-      { sessionId, itemId: item.id, attemptNo, response: body, hintsUsed: hints, timeMs: nowMs() - shownAt.current },
-      newKey(),
-    );
+    const key = newKey();
+    const input = { sessionId, itemId: item.id, attemptNo, response: body, hintsUsed: hints, timeMs: nowMs() - shownAt.current };
+    const answeredAt = new Date().toISOString();
+    const r = await submitAttempt(input, key);
     setBusy(false);
+    if (!r.ok && r.problem.status === 0 && queueAnswer({ ...input, key, answeredAt, timeMs: input.timeMs })) {
+      // No connection: the answer is safe on this device and the learner can carry on.
+      return setKept(true);
+    }
     if (!r.ok) return setError(problemMessage(r.problem));
     setResult(r.data);
   }
@@ -95,7 +102,9 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
   };
 
   const next = () =>
-    result && onFinish({ itemId: item.id, correct: result.correct === true, scored: item.scored && !result.practiceOnly && result.correct !== null, xp: result.xpAwarded ?? 0, badges: result.badges ?? [], mastery: result.mastery ?? null });
+    kept
+      ? onFinish({ itemId: item.id, correct: false, scored: false, xp: 0, badges: [], mastery: null })
+      : result && onFinish({ itemId: item.id, correct: result.correct === true, scored: item.scored && !result.practiceOnly && result.correct !== null, xp: result.xpAwarded ?? 0, badges: result.badges ?? [], mastery: result.mastery ?? null });
 
   return (
     <div className="bk-rise mt-5">
@@ -151,7 +160,7 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
             <span className="block text-h3 font-bold text-ink">{flipped ? p.back : p.front}</span>
             {!flipped && <span className="mt-3 block text-small text-text-muted">Tap to see the answer</span>}
           </button>
-          {flipped && !result && (
+          {flipped && !result && !kept && (
             <div className="mt-4 grid grid-cols-4 gap-2" role="group" aria-label="How well did you know it?">
               {RATINGS.map(([k, label]) => (
                 <button key={k} type="button" disabled={busy} onClick={() => { const d: Draft = { type: "flashcard", rating: k }; setDraft(d); void check(d); }} className={btn("secondary", "md")}>{label}</button>
@@ -191,14 +200,21 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
         )
       )}
 
+      {kept && (
+        <div role="status" className="mt-4 rounded-card bg-info-soft p-4">
+          <p className="font-bold text-ink">Saved on this device.</p>
+          <p className="mt-1 text-text">You&apos;re offline. We&apos;ll check this answer as soon as you&apos;re back online.</p>
+        </div>
+      )}
+
       {error && <p role="alert" className="mt-4 text-small font-semibold text-retry">{error}</p>}
 
       <div className="mt-6 flex gap-2">
-        {!result && item.type !== "flashcard" && (
+        {!result && !kept && item.type !== "flashcard" && (
           <button type="button" disabled={!response || busy} onClick={() => void check()} className={btn("primary", "md", "flex-1")}>{busy ? "Checking…" : "Check"}</button>
         )}
         {result && !locked && <button type="button" onClick={retry} className={btn("primary", "md", "flex-1")}>Try again</button>}
-        {result && locked && <button type="button" onClick={next} className={btn("primary", "md", "flex-1")}>{last ? "Finish practice" : "Next question"}</button>}
+        {(kept || (result && locked)) && <button type="button" onClick={next} className={btn("primary", "md", "flex-1")}>{last ? "Finish practice" : "Next question"}</button>}
       </div>
     </div>
   );

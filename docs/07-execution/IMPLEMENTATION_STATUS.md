@@ -463,7 +463,19 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 ### 11u. CI: end-to-end checks and image builds
 - **Built:** two new jobs in `.github/workflows/ci.yml`. `e2e` runs the Playwright journeys and accessibility checks (`npm run e2e`) on the runner's own Chrome and keeps the traces of any failure for 7 days. `images` builds the API image and the web image (live mode) on every change, without pushing. Playwright retries a failed test once in CI.
 - **Checked:** the workflow file parses and has the four jobs. A local run of the whole end-to-end suite gave 40 passed, 4 skipped and 2 failed; the 2 were one journey test that passed when run again (a slow first page build on the dev server), which is why the retry was added.
-- **Not checked:** **the workflow has not run on GitHub**, so the Chrome on the runner, the Docker builds and the cache settings are unconfirmed. The first run may need small fixes. The Lighthouse check is still manual.
+- **Ran on GitHub:** run #12 on the pull request (commit `ff70a8b`) passed all four jobs: `backend` (including the real-PostgreSQL tests), `frontend`, `e2e` (on the runner's Chrome) and `images` (both images built, the first time they were built anywhere). An earlier run failed in `backend` because the under-13 trigger test (real PostgreSQL only) inserted a journey session without its required `origin`; that test insert was fixed.
+- **Not checked:** the images were built but never started, and the compose stack was not run. The Lighthouse check is still manual.
+
+### 11v. Frontend: answers kept offline (live mode)
+- **Built:** when a practice answer can't reach the server (no connection), it is kept on the device (`lib/offline/answers.ts`, in `localStorage`) with its Idempotency-Key and the time the learner answered, and the learner carries on: the screen says "Saved on this device" and moves to the next question. `PendingAnswers` (in the page layout) sends the kept answers oldest first when the app opens, when the connection returns, every minute while any wait, or on "Send now", and then says they were checked and the XP earned. The server already accepted this: it takes the answer time (up to 30 days back) and returns the first result for a repeated key. `submitAttempt` now accepts that time.
+- **Rules for what is kept and let go:** a dropped connection, a signed-out device, a busy server (408, 429, 5xx) keeps the answer and stops the pass. Any other refusal (for example the lesson or session is gone) lets the answer go and counts it as "could not be counted". Answers older than 30 days are let go. At most 200 are kept. One pass runs at a time, and an answer kept during a pass is not lost.
+- **Checked:** type check, lint, 193 tests (14 new: the queue, the banner, the practice step offline), build and bundle budget (home page 206.2 KB gzipped against the 250 KB limit; it was 198.7 KB, the layout now carries the queue).
+- **Not checked:** **nothing ran against a live backend, and the offline path was not tried in a real browser** (live mode needs the backend). The service worker still does not cache `/api/`, so a lesson is available offline only while its page is still open.
+- **Known limits:**
+  - **No feedback until later:** the answer key never leaves the server, so a kept answer gets no "right or wrong" on the spot, no second try, and is not counted in the results screen; its XP, mastery and badges arrive when it is sent.
+  - **Explain-it-back, Ask and new journeys still need the internet** (they need the AI).
+  - **Another child on the same device:** answers are sent as whoever is signed in and active when they are sent; if that is not the learner who answered, the server refuses and the answer is let go. The kept answer doesn't record the profile yet.
+  - **No count of dropped answers is kept** beyond the message after a pass.
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
@@ -489,7 +501,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | DATABASE_DESIGN (attempts) | Explain-back attempt rows keep `counts_for_mastery = false`; evidence comes from a counted grading | The CHECK ties `counts_for_mastery` to a verified key, which a rubric-graded item doesn't have |
 
 ## Overall outstanding issues (carry forward)
-1. CI runs on GitHub (F14); Dockerfiles and a local compose stack (section 11p) and Terraform (section 11q) are written but have never been built, validated or applied (CI now builds the images, section 11u, but has not run yet).
+1. CI runs on GitHub (F14); Dockerfiles and a local compose stack (section 11p) and Terraform (section 11q) are written; the two images now build in CI (section 11u) but have never been started, and the compose stack and Terraform have never been run, validated or applied.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend scaffold (F1) is built; screens start with F2 (onboarding).
