@@ -123,6 +123,8 @@ export interface AttemptInput {
   response: Record<string, unknown>;
   hintsUsed: number;
   timeMs?: number;
+  /** When the learner answered, if that was earlier than now (an answer sent after being kept offline). */
+  answeredAt?: string;
 }
 
 /** One answer. The key makes a retry of the same answer safe (the server returns the first result). */
@@ -137,7 +139,7 @@ export const submitAttempt = (a: AttemptInput, key: string, client: Client = api
         response: a.response,
         hintsUsed: Math.min(2, Math.max(0, a.hintsUsed)),
         timeMs: a.timeMs ?? null,
-        answeredAt: new Date().toISOString(),
+        answeredAt: a.answeredAt ?? new Date().toISOString(),
       },
     }),
   );

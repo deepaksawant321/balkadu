@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { routing } from "@/i18n/routing";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
+import { PendingAnswers } from "@/components/pwa/PendingAnswers";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { DemoProvider } from "@/lib/demo/store";
 import { skinFor } from "@/lib/skins";
@@ -47,6 +48,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <NextIntlClientProvider>
           <PwaRegister />
           <OfflineBanner />
+          <PendingAnswers />
           <DemoProvider>{children}</DemoProvider>
         </NextIntlClientProvider>
       </body>

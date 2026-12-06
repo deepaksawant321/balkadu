@@ -466,6 +466,17 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 - **Ran on GitHub:** run #12 on the pull request (commit `ff70a8b`) passed all four jobs: `backend` (including the real-PostgreSQL tests), `frontend`, `e2e` (on the runner's Chrome) and `images` (both images built, the first time they were built anywhere). An earlier run failed in `backend` because the under-13 trigger test (real PostgreSQL only) inserted a journey session without its required `origin`; that test insert was fixed.
 - **Not checked:** the images were built but never started, and the compose stack was not run. The Lighthouse check is still manual.
 
+### 11v. Frontend: answers kept offline (live mode)
+- **Built:** when a practice answer can't reach the server (no connection), it is kept on the device (`lib/offline/answers.ts`, in `localStorage`) with its Idempotency-Key and the time the learner answered, and the learner carries on: the screen says "Saved on this device" and moves to the next question. `PendingAnswers` (in the page layout) sends the kept answers oldest first when the app opens, when the connection returns, every minute while any wait, or on "Send now", and then says they were checked and the XP earned. The server already accepted this: it takes the answer time (up to 30 days back) and returns the first result for a repeated key. `submitAttempt` now accepts that time.
+- **Rules for what is kept and let go:** a dropped connection, a signed-out device, a busy server (408, 429, 5xx) keeps the answer and stops the pass. Any other refusal (for example the lesson or session is gone) lets the answer go and counts it as "could not be counted". Answers older than 30 days are let go. At most 200 are kept. One pass runs at a time, and an answer kept during a pass is not lost.
+- **Checked:** type check, lint, 193 tests (14 new: the queue, the banner, the practice step offline), build and bundle budget (home page 206.2 KB gzipped against the 250 KB limit; it was 198.7 KB, the layout now carries the queue).
+- **Not checked:** **nothing ran against a live backend, and the offline path was not tried in a real browser** (live mode needs the backend). The service worker still does not cache `/api/`, so a lesson is available offline only while its page is still open.
+- **Known limits:**
+  - **No feedback until later:** the answer key never leaves the server, so a kept answer gets no "right or wrong" on the spot, no second try, and is not counted in the results screen; its XP, mastery and badges arrive when it is sent.
+  - **Explain-it-back, Ask and new journeys still need the internet** (they need the AI).
+  - **Another child on the same device:** answers are sent as whoever is signed in and active when they are sent; if that is not the learner who answered, the server refuses and the answer is let go. The kept answer doesn't record the profile yet.
+  - **No count of dropped answers is kept** beyond the message after a pass.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
