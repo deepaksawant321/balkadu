@@ -42,6 +42,7 @@ class GateResult:
     confidence: float
     counted: bool
     unsafe: bool
+    self_harm: bool
     strengths: str
     improvement: str
     misconception: str | None
@@ -56,14 +57,15 @@ def gate(j: RubricJudgement) -> GateResult:
     confidence = j.confidence
     if abs(rubric_score(j.key_ideas_present, j.misconception_detected) - j.score) > 1:
         confidence = max(0.0, confidence - DISAGREEMENT_PENALTY)
-    counted = confidence >= COUNT_THRESHOLD and not j.off_topic_or_unsafe
+    counted = confidence >= COUNT_THRESHOLD and not j.off_topic_or_unsafe and not j.self_harm_signal
     strengths = _trim_words(j.strengths.strip(), FEEDBACK_MAX_WORDS // 2)
     improvement = _trim_words(j.one_improvement.strip(), FEEDBACK_MAX_WORDS - len(strengths.split()))
     return GateResult(
         score=j.score,
         confidence=round(confidence, 3),
         counted=counted,
-        unsafe=j.off_topic_or_unsafe,
+        unsafe=j.off_topic_or_unsafe or j.self_harm_signal,
+        self_harm=j.self_harm_signal,
         strengths=strengths,
         improvement=improvement,
         misconception=j.misconception_detected,

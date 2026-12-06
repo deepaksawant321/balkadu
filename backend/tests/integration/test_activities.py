@@ -292,12 +292,13 @@ async def test_explain_back_graded_and_counted(client: AsyncClient, sms: Capture
         "label": "graded",
         "strengths": GRADE["strengths"],
         "improvement": GRADE["one_improvement"],
+        "support": None,
     }
     assert r.json()["practiceOnly"] is False and r.json()["reveal"] is False
     (ev,) = await _evidence(client, ctx)
     assert ev.source == "explain_back" and ev.correct and float(ev.weight) == pytest.approx(0.9)
     row = (await sql(client, "SELECT rubric_score, counted, prompt_version FROM activities.gradings")).one()
-    assert (row.rubric_score, row.counted, row.prompt_version) == (3, True, "v1")
+    assert (row.rubric_score, row.counted, row.prompt_version) == (3, True, "v2")
     (req,) = [q for q in _fake(client).requests if q.task == "explain.grade"]
     assert "<learner_input>" in req.messages[0].content and "Split into 3 parts" not in req.messages[0].content
 

@@ -1982,6 +1982,7 @@ export interface components {
             score: number | null;
             /** Strengths */
             strengths: string | null;
+            support?: components["schemas"]["Support"] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3129,6 +3130,13 @@ export interface components {
             name: components["schemas"]["I18nText"];
             /** Sortorder */
             sortOrder: number;
+        };
+        /** Support */
+        Support: {
+            /** Helplines */
+            helplines: components["schemas"]["Helpline"][];
+            /** Message */
+            message: string;
         };
         /** TimeLimitRange */
         TimeLimitRange: {

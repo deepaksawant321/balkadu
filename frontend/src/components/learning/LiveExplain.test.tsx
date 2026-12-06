@@ -44,4 +44,29 @@ describe("LiveExplain", () => {
     fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
     await waitFor(() => screen.getByText(/practice feedback, doesn't count/));
   });
+
+  it("shows support and helplines, not feedback, when the server flags the text", async () => {
+    submit.mockResolvedValue({
+      ok: true,
+      data: {
+        ...graded.data,
+        practiceOnly: true,
+        grading: {
+          score: null,
+          counted: false,
+          label: "practice_feedback",
+          strengths: null,
+          improvement: null,
+          support: { message: "You are not alone. Please talk to someone you trust.", helplines: [{ name: "Tele-MANAS", number: "14416" }] },
+        },
+      },
+    });
+    render(<LiveExplain sessionId="s1" item={item} onDone={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Your explanation"), { target: { value: "I do not want to be here anymore." } });
+    fireEvent.click(screen.getByRole("button", { name: /Submit/ }));
+    await screen.findByText(/You are not alone/);
+    screen.getByText("14416");
+    expect(screen.queryByText("Feedback")).toBeNull();
+    expect(screen.queryByText(/Made with AI/)).toBeNull();
+  });
 });

@@ -120,6 +120,7 @@ class RubricJudgement(TaskOutput):
     strengths: str = Field(max_length=240)
     one_improvement: str = Field(max_length=240)
     off_topic_or_unsafe: bool
+    self_harm_signal: bool = False  # the service opens a safety case; the text is never graded or kept
     confidence: float = Field(ge=0, le=1)
 
 

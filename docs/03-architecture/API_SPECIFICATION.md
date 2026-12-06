@@ -217,7 +217,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **FollowupResult**: `followup`, `message`, `helplines`?, `usedToday`, `limit`
 - **GenerationQueued**: `resolution`, `jobId`, `status`, `allowanceRemaining`
 - **GoalUpdate**: `target`
-- **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`
+- **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`, `support`?
 - **Heartbeat**: `seconds`
 - **Helpline**: `name`, `number`
 - **I18nText**: `en`, `hi`?, `mr`?
@@ -284,6 +284,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **StepView**: `kind`, `hook`?, `cards`?, `visuals`?, `itemPositions`?, `recap`?
 - **StreakOut**: `currentDays`, `longestDays`
 - **SubjectOut**: `code`, `name`, `sortOrder`, `isCuriosity`
+- **Support**: `message`, `helplines`
 - **TimeLimitRange**: `min`, `max`, `required`
 - **TimeStatus**: `limitMinutes`, `usedSeconds`, `extraSeconds`, `remainingSeconds`, `windDown`, `limitReached`
 - **Timeline**: `template`, `events`, `caption`

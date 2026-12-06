@@ -150,7 +150,7 @@ TASKS: tuple[TaskSpec, ...] = (
     # learner waits for the feedback. Not cached: each answer is different.
     TaskSpec(
         task="explain.grade",
-        version="v1",
+        version="v2",  # v2: adds the self-harm flag
         response_model=RubricJudgement,
         route=(RouteEntry("flash_lite", temperature=0.0, max_output_tokens=500),),
         input_tokens_max=1500,

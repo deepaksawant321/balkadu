@@ -205,7 +205,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 - **Outstanding:**
   - XP, mastery and badges in the attempt result are fixed (0 / null / []) until increments 4 and 5;
   - SymPy equivalence for `expression` answers (compared as text without spaces for now) and for `math_check` claims;
-  - input moderation (`safety.moderate_input`) for explain-back text: only the personal-data check and the grader's own off-topic/unsafe flag run;
+  - input moderation (`safety.moderate_input`) for explain-back text: the personal-data check, the grader's off-topic/unsafe flag and, since 2026-12-07, its self-harm flag (opens a P1 case and shows helplines, grader prompt v2) run; no separate moderation call;
   - item health monitoring (§6.4), hint and attempt analytics;
   - offline download of journeys (the frontend's IndexedDB queue uses this endpoint);
   - the explain-back threshold (0.7) is an assumption until the eval suite (§12) calibrates it.

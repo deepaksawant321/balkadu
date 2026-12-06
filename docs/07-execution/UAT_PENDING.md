@@ -39,7 +39,7 @@
 | C7 | Journey content editor as a form (today it is JSON text); version comparison | Known limit of F7 |
 | C8 | ~~A frequent scheduler for the dispatcher~~ **done 2026-12-07** (job, Terraform and alerts; Terraform unvalidated). Still needs B2 (a real email provider) to send anything real | Alerts no longer wait for the night |
 | C9 | "Adults may hide gamification" setting; frontend child page Progress, Activity and Conversations tabs in live mode | Hidden in live mode today |
-| C10 | SymPy checks for `expression` answers and `math_check` claims; input moderation for explain-back text | Fallbacks exist (text compare, grader flags) |
+| C10 | SymPy checks for `expression` answers and `math_check` claims; input moderation for explain-back text (**safety signal done 2026-12-07**, relies on the grader's flag; the fixed-reply path for abuse is the older one) | SymPy still open |
 | C11 | Offline: lesson download for offline use (the answer queue is built) | Offline today means "pages already open" |
 | C12 | ~~Tags inherited from chapters to skills~~ **done 2026-12-07**, and topics made on demand inherit their subject's tags. Still open: the classifier does not return categories for a new topic; the editor does not show inherited tags | A topic about a blocked theme under an untagged subject is still not blocked |
 

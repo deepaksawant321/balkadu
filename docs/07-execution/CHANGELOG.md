@@ -1,5 +1,10 @@
 # BALKADU Documentation Changelog
 
+## 2026-12-07 (Safety signal in explain-it-back text, C10)
+- Code: `explain.grade` is now v2 (`prompt/explain/grade.v2.*`): the grader also reports `self_harm_signal`. When it is set, the text is not graded or counted, a P1 safety case is opened and the parent alerted (the same path as Ask), the stored attempt and grading keep neither the learner's words nor anything the model wrote about them, and the attempt result carries `grading.support` (a supportive message and the helplines) instead of feedback. A replayed answer returns the same result and opens no second case. Frontend: the explain step shows a support card in place of feedback.
+- Tests: 3 new backend (`test_explain_safety.py`), 1 new frontend; backend 542 passed, 4 skipped; frontend 203 passed. Regenerated API specification and frontend types.
+- Not done: this relies on the model's flag, so it is only as good as the grader; no eval set exists to measure misses (D-012 keeps under-13s out of free text). A separate input-moderation call was not added, because it would double the cost of every explanation.
+
 ## 2026-12-07 (Frequent alert dispatch job, C8)
 - Code: `python -m balkadu.modules.notifications.dispatch_job` sends queued parent alerts on its own, so a safety alert no longer waits for the 02:30 run (the nightly job still dispatches too; two runs overlapping is safe because each message is claimed with `SKIP LOCKED`). Exit 0 done, 1 a message used its last attempt and will never be sent, 2 crash; a send that failed but will be retried is not an alarm. `DispatchResult` gained `gave_up`. Terraform (not validated): Cloud Run job `dispatch`, a scheduler every 10 minutes (`dispatch_schedule`), and two alerts (a message gave up; the scheduler could not start it).
 - Tests: 3 new (`test_dispatch_job.py`: sent once, five attempts then give-up, provider recovery).

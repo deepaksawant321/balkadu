@@ -1967,6 +1967,16 @@
               }
             ],
             "title": "Strengths"
+          },
+          "support": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Support"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5371,6 +5381,28 @@
           "isCuriosity"
         ],
         "title": "SubjectOut",
+        "type": "object"
+      },
+      "Support": {
+        "additionalProperties": false,
+        "properties": {
+          "helplines": {
+            "items": {
+              "$ref": "#/components/schemas/Helpline"
+            },
+            "title": "Helplines",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "helplines"
+        ],
+        "title": "Support",
         "type": "object"
       },
       "TimeLimitRange": {
