@@ -735,6 +735,23 @@ export interface paths {
         patch: operations["update_profile_api_v1_profiles__profile_id__patch"];
         trace?: never;
     };
+    "/api/v1/profiles/{profile_id}/birth-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct Birth Date */
+        put: operations["correct_birth_date_api_v1_profiles__profile_id__birth_date_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{profile_id}/consent/withdraw": {
         parameters: {
             query?: never;
@@ -818,6 +835,27 @@ export interface paths {
         put?: never;
         /** Cancel Deletion */
         post: operations["cancel_deletion_api_v1_profiles__profile_id__deletion_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{profile_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Data
+         * @description Download all data held about a profile (DPDP right of access). Owner or guardian only,
+         *     never in child mode. The download is audited; the response is never cached.
+         */
+        get: operations["export_data_api_v1_profiles__profile_id__export_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1369,6 +1407,21 @@ export interface components {
              * @enum {string}
              */
             template: "bar_model";
+        };
+        /** BirthDateCorrected */
+        BirthDateCorrected: {
+            /** Bandchanged */
+            bandChanged: boolean;
+            /** Correctionsleft */
+            correctionsLeft: number;
+            profile: components["schemas"]["ProfileOut"];
+        };
+        /** BirthDateCorrection */
+        BirthDateCorrection: {
+            /** Birthmonth */
+            birthMonth: number;
+            /** Birthyear */
+            birthYear: number;
         };
         /** BoardOut */
         BoardOut: {
@@ -4676,6 +4729,41 @@ export interface operations {
             };
         };
     };
+    correct_birth_date_api_v1_profiles__profile_id__birth_date_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BirthDateCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BirthDateCorrected"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     withdraw_consent_api_v1_profiles__profile_id__consent_withdraw_post: {
         parameters: {
             query?: never;
@@ -4857,6 +4945,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_data_api_v1_profiles__profile_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everything held about the profile, as a JSON file download. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

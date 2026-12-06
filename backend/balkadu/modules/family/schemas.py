@@ -60,6 +60,17 @@ class ChildProfileCreate(ApiModel):
     _interests = field_validator("interests")(_clean_interests)
 
 
+class BirthDateCorrection(ApiModel):
+    birth_year: int = Field(ge=1990, le=2100)
+    birth_month: int = Field(ge=1, le=12)
+
+
+class BirthDateCorrected(ApiModel):
+    profile: ProfileOut
+    corrections_left: int
+    band_changed: bool
+
+
 class ProfileUpdate(ApiModel):
     display_name: str | None = Field(default=None, min_length=2, max_length=20)
     preferred_language: Lang | None = None

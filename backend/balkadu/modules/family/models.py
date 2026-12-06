@@ -25,6 +25,7 @@ class LearnerProfile(Base):
     display_name: Mapped[str] = mapped_column(Text)
     birth_year: Mapped[int] = mapped_column(SmallInteger)
     birth_month: Mapped[int] = mapped_column(SmallInteger)
+    birth_corrections: Mapped[int] = mapped_column(SmallInteger, server_default=FetchedValue())
     current_band: Mapped[str] = mapped_column(Text)
     preferred_language: Mapped[str] = mapped_column(Text)
     avatar_key: Mapped[str] = mapped_column(Text, server_default=FetchedValue())

@@ -6,11 +6,14 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.responses import JSONResponse
 
-from balkadu.modules.family import service
+from balkadu.modules.family import export, service
 from balkadu.modules.family.consent import ConsentVerifier
 from balkadu.modules.family.schemas import (
     ActiveProfileSet,
+    BirthDateCorrected,
+    BirthDateCorrection,
     ChildProfileCreate,
     ConsentNoticeOut,
     ControlsUpdate,
@@ -23,6 +26,7 @@ from balkadu.modules.family.schemas import (
     SelfProfileCreate,
 )
 from balkadu.modules.identity.deps import AccountDep, AuthDep
+from balkadu.platform.audit import audit
 from balkadu.platform.deps import SessionDep, SettingsDep
 from balkadu.platform.http import client_ip
 
@@ -94,6 +98,45 @@ async def update_profile(
 ) -> ProfileOut:
     profile = await service.update_profile(session, ctx, profile_id, body, _meta(request))
     return await service.to_out(session, profile, include_controls=True)
+
+
+@router.get(
+    "/profiles/{profile_id}/export",
+    response_class=JSONResponse,
+    responses={200: {"description": "Everything held about the profile, as a JSON file download."}},
+)
+async def export_data(profile_id: UUID, request: Request, ctx: AccountDep, session: SessionDep) -> JSONResponse:
+    """Download all data held about a profile (DPDP right of access). Owner or guardian only,
+    never in child mode. The download is audited; the response is never cached."""
+    profile = await service.load_accessible(session, ctx, profile_id, manage=True)
+    document = await export.build_export(session, profile)
+    await audit(
+        session,
+        actor_type="account",
+        actor_ref=ctx.account_id,
+        action="profile.data_exported",
+        resource_type="learner_profile",
+        resource_ref=profile.id,
+        request_id=request.state.request_id,
+    )
+    return JSONResponse(
+        document,
+        headers={"Content-Disposition": f'attachment; filename="{export.filename(profile.id)}"'},
+    )
+
+
+@router.put("/profiles/{profile_id}/birth-date", response_model=BirthDateCorrected, response_model_by_alias=True)
+async def correct_birth_date(
+    profile_id: UUID, body: BirthDateCorrection, request: Request, ctx: AccountDep, session: SessionDep
+) -> BirthDateCorrected:
+    profile, changed = await service.correct_birth_date(
+        session, ctx, profile_id, body.birth_year, body.birth_month, _meta(request)
+    )
+    return BirthDateCorrected(
+        profile=await service.to_out(session, profile, include_controls=True),
+        corrections_left=service.MAX_BIRTH_CORRECTIONS - profile.birth_corrections,
+        band_changed=changed,
+    )
 
 
 @router.get("/profiles/{profile_id}/controls", response_model=ControlsView, response_model_by_alias=True)

@@ -406,6 +406,52 @@
         "title": "BarModel",
         "type": "object"
       },
+      "BirthDateCorrected": {
+        "additionalProperties": false,
+        "properties": {
+          "bandChanged": {
+            "title": "Bandchanged",
+            "type": "boolean"
+          },
+          "correctionsLeft": {
+            "title": "Correctionsleft",
+            "type": "integer"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileOut"
+          }
+        },
+        "required": [
+          "profile",
+          "correctionsLeft",
+          "bandChanged"
+        ],
+        "title": "BirthDateCorrected",
+        "type": "object"
+      },
+      "BirthDateCorrection": {
+        "additionalProperties": false,
+        "properties": {
+          "birthMonth": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Birthmonth",
+            "type": "integer"
+          },
+          "birthYear": {
+            "maximum": 2100.0,
+            "minimum": 1990.0,
+            "title": "Birthyear",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "birthYear",
+          "birthMonth"
+        ],
+        "title": "BirthDateCorrection",
+        "type": "object"
+      },
       "BoardOut": {
         "additionalProperties": false,
         "properties": {
@@ -7895,6 +7941,59 @@
         ]
       }
     },
+    "/api/v1/profiles/{profile_id}/birth-date": {
+      "put": {
+        "operationId": "correct_birth_date_api_v1_profiles__profile_id__birth_date_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BirthDateCorrection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BirthDateCorrected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Correct Birth Date",
+        "tags": [
+          "family"
+        ]
+      }
+    },
     "/api/v1/profiles/{profile_id}/consent/withdraw": {
       "post": {
         "operationId": "withdraw_consent_api_v1_profiles__profile_id__consent_withdraw_post",
@@ -8167,6 +8266,48 @@
           }
         },
         "summary": "Cancel Deletion",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/v1/profiles/{profile_id}/export": {
+      "get": {
+        "description": "Download all data held about a profile (DPDP right of access). Owner or guardian only,\nnever in child mode. The download is audited; the response is never cached.",
+        "operationId": "export_data_api_v1_profiles__profile_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Everything held about the profile, as a JSON file download."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Data",
         "tags": [
           "family"
         ]

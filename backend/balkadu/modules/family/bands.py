@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from balkadu.modules.family import policy
 from balkadu.modules.family.models import ChildControls
-from balkadu.platform.audit import audit
+from balkadu.platform.audit import ActorType, audit
 from balkadu.platform.timeutil import ist_today
 
 log = structlog.get_logger(__name__)
@@ -67,9 +67,28 @@ async def refresh_bands(session: AsyncSession, today: date | None = None) -> Ban
 
 
 async def _move(session: AsyncSession, profile_id: UUID, old: str, new: str, access_mode: str) -> None:
-    mode = access_mode
-    if new == "13-17" and access_mode == "pin_login":
-        mode = "child_mode"
+    await change_band(session, profile_id, old, new, access_mode, actor_type="job", actor_ref=None)
+
+
+async def change_band(
+    session: AsyncSession,
+    profile_id: UUID,
+    old: str,
+    new: str,
+    access_mode: str,
+    *,
+    actor_type: ActorType,
+    actor_ref: UUID | None,
+    request_id: str | None = None,
+    reason: str = "age",
+) -> None:
+    """Move a child to another band, up (they grew) or down (a parent corrected the birth date).
+
+    If the sign-in option does not exist in the new band, the child falls back to child mode and
+    the credential and sessions are removed. The AI defaults of the new band replace the old ones
+    (under-13s have none, D-012); the daily limit is clamped into the new band's range."""
+    mode = access_mode if access_mode in policy.ACCESS_MODES_BY_BAND[new] else "child_mode"
+    if mode != access_mode:
         await session.execute(text("DELETE FROM identity.learner_credentials WHERE profile_id = :p"), {"p": profile_id})
         await session.execute(
             text(
@@ -85,18 +104,20 @@ async def _move(session: AsyncSession, profile_id: UUID, old: str, new: str, acc
     controls = await session.get(ChildControls, profile_id)
     if controls is not None:
         controls.daily_time_limit_min = clamp_time_limit(new, controls.daily_time_limit_min)
-        if new == "13-17":
-            d = policy.DEFAULT_CONTROLS["13-17"]
-            controls.ai_followups_per_day = d.ai_followups_per_day
-            controls.generations_enabled = d.generations_enabled
-            controls.generations_per_day = d.generations_per_day
+        d = policy.DEFAULT_CONTROLS[new]
+        controls.ai_followups_per_day = d.ai_followups_per_day
+        controls.generations_enabled = d.generations_enabled
+        controls.generations_per_day = d.generations_per_day
+        if new != "13-17":
+            controls.conversation_review = False
     await audit(
         session,
-        actor_type="job",
-        actor_ref=None,
+        actor_type=actor_type,
+        actor_ref=actor_ref,
         action="profile.band_changed",
         resource_type="learner_profile",
         resource_ref=profile_id,
-        metadata={"from": old, "to": new},
+        request_id=request_id,
+        metadata={"from": old, "to": new, "reason": reason},
     )
-    log.info("profile_band_changed", profile_id=str(profile_id), old=old, new=new)
+    log.info("profile_band_changed", profile_id=str(profile_id), old=old, new=new, reason=reason)
