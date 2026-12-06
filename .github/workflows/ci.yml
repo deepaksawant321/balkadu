@@ -1,3 +1,4 @@
+# Frontend CI (F1, F8): end-to-end and accessibility journeys run in their own job; both images are built on every change.
 # Frontend CI (F1): generated tokens and API types up to date, lint, types, unit tests,
 # production build and the initial-JS budget (NFR-01).
 # Backend CI (review F14): lint, format, API-contract check and the full test suite against
@@ -117,3 +118,65 @@ jobs:
 
       - name: Bundle budget
         run: npm run budget
+
+  # End-to-end journeys and accessibility checks against the demo build (no backend needed).
+  # Uses the Chrome that ships on the runner, so nothing is downloaded.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Journeys and accessibility
+        run: npm run e2e
+
+      - name: Keep the traces of failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+          retention-days: 7
+
+  # Both container images must build on every change (they are built, not pushed).
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: false
+          build-args: |
+            NEXT_PUBLIC_API_MODE=live
+            BALKADU_API_ORIGIN=http://api:8000
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
