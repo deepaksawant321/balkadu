@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useOnline } from "@/components/pwa/OfflineBanner";
 import { LIVE } from "@/lib/api/auth";
+import { getMe } from "@/lib/api/learner";
 import { submitAttempt } from "@/lib/api/studio";
 import { flushAnswers, usePendingCount, type FlushReport, type PendingAnswer } from "@/lib/offline/answers";
 import { btn } from "@/lib/cn";
@@ -26,9 +27,14 @@ export function PendingAnswers() {
   const online = useOnline();
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<FlushReport | null>(null);
+  const [others, setOthers] = useState(0);
 
   const run = useCallback(async () => {
-    const r = await flushAnswers(sendKept, nowMs());
+    // Who is signed in decides whose answers may go. If that can't be found out, wait.
+    const me = await getMe();
+    if (!me.ok) return;
+    const r = await flushAnswers(sendKept, nowMs(), me.data.activeProfileId);
+    setOthers(r.other);
     if (r.sent > 0 || r.dropped > 0) setReport(r);
   }, []);
 
@@ -52,15 +58,18 @@ export function PendingAnswers() {
 
   if (!LIVE) return null;
   if (count === 0 && !report) return null;
+  const mine = count - others;
 
   return (
     <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-info-soft px-4 py-2 text-center text-small font-semibold text-text">
       {count > 0 ? (
         <>
           <span>
-            {plural(count)} on this device {online ? "are being sent." : "will be checked when you're back online."}
+            {mine > 0 || !online
+              ? `${plural(count)} on this device ${online ? "are being sent." : "will be checked when you're back online."}`
+              : `${plural(count)} on this device wait for the learner who gave ${count === 1 ? "it" : "them"} to sign in.`}
           </span>
-          {online && (
+          {online && mine > 0 && (
             <button type="button" disabled={busy} onClick={() => void send()} className={btn("ghost", "sm")}>
               Send now
             </button>

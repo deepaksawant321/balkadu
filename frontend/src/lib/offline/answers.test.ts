@@ -54,7 +54,7 @@ describe("sending kept answers", () => {
     const send = vi.fn().mockResolvedValueOnce(ok(5, ["first_try"])).mockResolvedValueOnce(ok(3, ["first_try", "streak"]));
     const r = await flushAnswers(send, NOW);
     expect(send.mock.calls.map((c) => c[0].key)).toEqual(["k1", "k2"]);
-    expect(r).toEqual({ sent: 2, dropped: 0, left: 0, xp: 8, badges: ["first_try", "streak"] });
+    expect(r).toEqual({ sent: 2, dropped: 0, left: 0, other: 0, xp: 8, badges: ["first_try", "streak"] });
     expect(pendingCount()).toBe(0);
   });
 
@@ -115,5 +115,32 @@ describe("sending kept answers", () => {
     release();
     await Promise.all([a, b]);
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends only the active learner's answers and leaves the others waiting", async () => {
+    queueAnswer(answer(1, { profileId: "kid-a" }));
+    queueAnswer(answer(2, { profileId: "kid-b" }));
+    queueAnswer(answer(3));
+    const sent: string[] = [];
+    const send = async (a: PendingAnswer) => {
+      sent.push(a.key);
+      return ok(1);
+    };
+    const r = await flushAnswers(send, NOW, "kid-b");
+    expect(sent).toEqual(["k2", "k3"]);
+    expect(r).toMatchObject({ sent: 2, other: 1, left: 1 });
+    const later = await flushAnswers(send, NOW, "kid-a");
+    expect(sent).toEqual(["k2", "k3", "k1"]);
+    expect(later).toMatchObject({ sent: 1, other: 0, left: 0 });
+  });
+
+  it("still stops at a connection problem after skipping someone else's answer", async () => {
+    queueAnswer(answer(1, { profileId: "kid-a" }));
+    queueAnswer(answer(2, { profileId: "kid-b" }));
+    queueAnswer(answer(3, { profileId: "kid-b" }));
+    const send = vi.fn().mockResolvedValue(refused(0));
+    const r = await flushAnswers(send, NOW, "kid-b");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(r).toMatchObject({ sent: 0, other: 1, left: 3 });
   });
 });
