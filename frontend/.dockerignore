@@ -1,0 +1,12 @@
+node_modules
+.next
+.lighthouse
+test-results
+playwright-report
+e2e
+**/*.test.ts
+**/*.test.tsx
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

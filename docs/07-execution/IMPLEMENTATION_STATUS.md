@@ -318,6 +318,15 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   Tests: 28 axe scans, 14 journey checks, 4 offline checks (all pass); the 140 unit and component tests still pass.
 - **Outstanding:** the home and journey LCP is slow because their first paint waits for the demo data to load in the browser (in live mode it comes from the API; measure again there); Lighthouse isn't wired into CI and the e2e suite isn't run in CI yet (no pipeline exists); downloading journeys for offline use and the offline answer queue (FR-M3-07: IndexedDB, replay with the same idempotency key) are not built, so offline today means "pages already opened still open"; the e2e checks cover the demo, not the live API; keyboard walkthroughs of the Studio and activities are not recorded; no visual regression snapshots; Hindi and Marathi screens are not scanned.
 
+### 11p. Infrastructure: container images and a local stack (first slice)
+- **Built:**
+  - **`backend/Dockerfile`** (build from the repository root: `docker build -f backend/Dockerfile -t balkadu-api .`): two stages with `uv sync --frozen --no-dev` (the lock file decides every version), Python 3.12 slim, runs as a non-root user, health check on `/api/health`, listens on `$PORT` (8000 by default, as Cloud Run sets it), uvicorn told not to read forwarded headers (the app does it with `BALKADU_TRUSTED_PROXY_HOPS`). The same image runs the migrations (`python -m balkadu.platform.migrate --dsn …`) and the nightly job (`python -m balkadu.platform.maintenance`) by changing the command; `database/` is copied next to the code because the migration runner looks for it there. `backend/Dockerfile.dockerignore` keeps tests, docs, secrets and `.venv` out.
+  - **`frontend/Dockerfile`**: `npm ci`, `npm run build` with `NEXT_OUTPUT=standalone` (new, off by default in `next.config.ts`, so normal builds are unchanged), then only the self-contained server, static files and `public/` in a non-root runtime image with a health check. `NEXT_PUBLIC_API_MODE` and `BALKADU_API_ORIGIN` are build arguments (both are fixed at build time).
+  - **`compose.yaml`** (`docker compose up --build`): Postgres 16 with pgvector, Redis, a one-shot `migrate`, the API, and the web app in live mode on http://localhost:3000; `docker compose run --rm maintenance` runs the nightly job. Throwaway keys, console SMS, the offline fake AI provider, ports bound to localhost only.
+  - **Checked without Docker:** the standalone web build was made and started the way the image does (pages redirect to the right language, manifest, service worker and icons are served); the backend settings load with the compose values; `compose.yaml` parses and its services and dependencies are as intended.
+- **Not checked:** **neither image has been built and no container has run**, because Docker isn't installed on this machine. The first `docker compose up --build` may need small fixes (for example the `uv` version pin, or a missing file in a copy step). I haven't seen the API start against Postgres in a container.
+- **Outstanding:** Terraform (Cloud Run for the API and web, Cloud SQL PG16 with pgvector, Memorystore, Secret Manager, Mumbai region), Cloud Scheduler for the nightly job, Cloud Armor, alerts (non-zero exit; no `nightly_maintenance` log in 26 hours); image build and push in CI; image vulnerability scanning; a separate migration role for production.
+
 ### 12. Mastery and recommendations (increment 4)
 - **Plan:** PRD FR-M4-03…08, US-M2-02 AC2; LEARNING_INTELLIGENCE §8 (`elo-v1`), §9 (rule-based recommendations), §10.1 (`mem-v1`).
 - **Built** (`modules/intelligence/`):
@@ -422,7 +431,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | DATABASE_DESIGN (attempts) | Explain-back attempt rows keep `counts_for_mastery = false`; evidence comes from a counted grading | The CHECK ties `counts_for_mastery` to a verified key, which a rubric-graded item doesn't have |
 
 ## Overall outstanding issues (carry forward)
-1. CI runs on GitHub (F14); Dockerfiles and Terraform: not started.
+1. CI runs on GitHub (F14); Dockerfiles and a local compose stack are written but unbuilt (section 11p); Terraform: not started.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend scaffold (F1) is built; screens start with F2 (onboarding).

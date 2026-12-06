@@ -6,6 +6,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The container image runs the self-contained server (`NEXT_OUTPUT=standalone`, set in the Dockerfile).
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   // Development: the browser calls /api/* on the app's own origin (cookies, CSRF and the
   // backend's origin check stay same-origin); Next forwards it to FastAPI. Production routes
   // /api/* at the load balancer instead.
