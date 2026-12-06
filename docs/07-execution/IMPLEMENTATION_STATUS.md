@@ -463,7 +463,8 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 ### 11u. CI: end-to-end checks and image builds
 - **Built:** two new jobs in `.github/workflows/ci.yml`. `e2e` runs the Playwright journeys and accessibility checks (`npm run e2e`) on the runner's own Chrome and keeps the traces of any failure for 7 days. `images` builds the API image and the web image (live mode) on every change, without pushing. Playwright retries a failed test once in CI.
 - **Checked:** the workflow file parses and has the four jobs. A local run of the whole end-to-end suite gave 40 passed, 4 skipped and 2 failed; the 2 were one journey test that passed when run again (a slow first page build on the dev server), which is why the retry was added.
-- **Not checked:** **the workflow has not run on GitHub**, so the Chrome on the runner, the Docker builds and the cache settings are unconfirmed. The first run may need small fixes. The Lighthouse check is still manual.
+- **Ran on GitHub:** run #12 on the pull request (commit `ff70a8b`) passed all four jobs: `backend` (including the real-PostgreSQL tests), `frontend`, `e2e` (on the runner's Chrome) and `images` (both images built, the first time they were built anywhere). An earlier run failed in `backend` because the under-13 trigger test (real PostgreSQL only) inserted a journey session without its required `origin`; that test insert was fixed.
+- **Not checked:** the images were built but never started, and the compose stack was not run. The Lighthouse check is still manual.
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
@@ -489,7 +490,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 | DATABASE_DESIGN (attempts) | Explain-back attempt rows keep `counts_for_mastery = false`; evidence comes from a counted grading | The CHECK ties `counts_for_mastery` to a verified key, which a rubric-graded item doesn't have |
 
 ## Overall outstanding issues (carry forward)
-1. CI runs on GitHub (F14); Dockerfiles and a local compose stack (section 11p) and Terraform (section 11q) are written but have never been built, validated or applied (CI now builds the images, section 11u, but has not run yet).
+1. CI runs on GitHub (F14); Dockerfiles and a local compose stack (section 11p) and Terraform (section 11q) are written; the two images now build in CI (section 11u) but have never been started, and the compose stack and Terraform have never been run, validated or applied.
 2. Real SMS and email providers; staff MFA/IAP; legal approval of the consent method, notice texts and retention periods.
 3. Phase 7 API contracts were skipped at your request; the API contract is now generated from code into `docs/03-architecture/API_SPECIFICATION.md` and `openapi.json` (`backend/scripts/export_openapi.py`, with a `--check` mode for CI).
 4. The frontend scaffold (F1) is built; screens start with F2 (onboarding).
