@@ -446,6 +446,13 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - **Roles:** the screens don't tell moderators from admins; the server decides what each may do and says so.
   - **Not here yet:** comparing two versions, translations in bulk, deleting a node.
 
+### 11s. Frontend F7, fourth slice: analytics summary
+- **Built:** an **Analytics** entry in the staff navigation and `/admin/analytics`: choose the last 7, 30 or 90 days; see active learners, learners who came back on another day, the return rate, and each event with its total and a bar per day (the daily numbers are also there as text for screen readers). Counts only, no names. Helpers `analyticsSummary`, `returnRate` and `eventRows` in `lib/api/admin.ts`; 4 tests.
+- **Checked:** type check, lint and all 170 tests pass.
+- **Not checked:** nothing has run against a live backend or in the browser as a signed-in super admin; the server allows this screen to super admins only and its refusal is shown to others.
+- **Known limits:** no charts beyond the bars, no export, no split by age band or language (the server summary doesn't give one).
+- **Left from F7:** the API has no endpoints for support lookup, class reports or config, so those screens wait for the backend.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
