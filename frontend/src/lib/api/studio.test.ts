@@ -234,3 +234,45 @@ describe("picturesOf / ticksOf", () => {
     expect(ticksOf(0, 1000, 1).length).toBeLessThanOrEqual(40);
   });
 });
+
+import { getJob, isDone, isStopped, jobStatusText, requestJourney, topicStop } from "./studio";
+
+describe("create a journey", () => {
+  it("sends the trimmed topic and returns either answer", async () => {
+    const { client, calls } = clientWith(() => json(202, { resolution: "generating", jobId: "j1", status: "queued", allowanceRemaining: 1 }));
+    const out = await requestJourney("  how do plants drink water  ", client);
+    expect(out.ok && out.data.resolution).toBe("generating");
+    expect(await calls[0]!.json()).toEqual({ topic: "how do plants drink water" });
+  });
+
+  it("reads a job and knows when it is over", async () => {
+    const { client, calls } = clientWith(() => json(200, { id: "j1", status: "completed", journeyId: "x", suggestions: [] }));
+    const out = await getJob("j1", client);
+    expect(out.ok && isDone(out.data)).toBe(true);
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/studio/jobs/j1");
+    expect(["failed", "blocked", "cancelled"].every((status) => isStopped({ status } as never))).toBe(true);
+    expect(isStopped({ status: "stage1" })).toBe(false);
+  });
+
+  it("says something for each stage", () => {
+    expect(jobStatusText("queued")).toMatch(/Understanding/);
+    expect(jobStatusText("validating")).toMatch(/Checking/);
+  });
+});
+
+describe("topicStop", () => {
+  const problem = (code: string, extra: object = {}) => ({ type: "x", title: "t", status: 403, code, detail: "Words for the learner.", ...extra });
+  it("shows helplines for a safety message", () => {
+    expect(topicStop(problem("safety_support", { helplines: [{ name: "Tele-MANAS", number: "14416" }, { nope: 1 }] }))).toEqual({
+      kind: "support", text: "Words for the learner.", helplines: [{ name: "Tele-MANAS", number: "14416" }], choices: [],
+    });
+  });
+  it("offers choices when the topic is unclear or too big", () => {
+    expect(topicStop(problem("clarify", { options: ["Mercury the planet", "Mercury the metal", 3] })).choices).toEqual(["Mercury the planet", "Mercury the metal"]);
+    expect(topicStop(problem("too_broad", { suggestions: ["Newton's laws"] }))).toMatchObject({ kind: "choose", choices: ["Newton's laws"] });
+  });
+  it("treats a blocked topic as a plain stop and anything else as a message", () => {
+    expect(topicStop(problem("topic_blocked")).kind).toBe("blocked");
+    expect(topicStop(problem("generation_off"))).toMatchObject({ kind: "message", choices: [] });
+  });
+});

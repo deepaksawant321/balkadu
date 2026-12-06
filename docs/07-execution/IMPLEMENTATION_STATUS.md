@@ -283,6 +283,14 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   Tests: 10 helper tests, 5 picture tests and 1 more practice test.
 - **Outstanding:** the illustrated art for labelled diagrams (plant, cell, water cycle and the rest) is not drawn yet, so those list their parts; report-a-problem is on practice questions only (not on cards or pictures); "create a new journey" and Settings are still to come; not yet run against a live backend.
 
+### 11l. Frontend F4, ninth slice: creating a new journey
+- **Built:**
+  - **Helpers** in `studio.ts`: `requestJourney` (topic in, a ready lesson or a job out), `getJob`, `isDone`/`isStopped`, `jobStatusText` and `topicStop`, which turns the server's refusal codes into what the learner sees: helplines for a safety message, a plain stop for a blocked topic, choices for an unclear or too-big topic, and the server's own words for the rest.
+  - **`LiveCreate.tsx`** (live mode, `/app/journey/new?topic=…`): a ready lesson opens at once; a queued job is followed every 2 seconds (a dropped connection is retried, and it gives up after 5 minutes) and opens the journey when done. A failed, blocked or cancelled job shows the server's message, close ready lessons and a note when today's count was given back. A safety message never repeats what the learner typed. Choosing an option searches again.
+  - **Learn:** "Create a new journey" now shows in live mode and the server decides who may use it and how many are left; demo mode is unchanged.
+  Tests: 8 helper tests and 6 screen tests.
+- **Outstanding:** progress comes from polling, not the job's event stream; the generating screen doesn't show how many new journeys are left today (the queue response carries it); the home search still goes through Learn; Settings is still demo; not yet run against a live backend.
+
 ### 12. Mastery and recommendations (increment 4)
 - **Plan:** PRD FR-M4-03…08, US-M2-02 AC2; LEARNING_INTELLIGENCE §8 (`elo-v1`), §9 (rule-based recommendations), §10.1 (`mem-v1`).
 - **Built** (`modules/intelligence/`):

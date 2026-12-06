@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, type Problem } from "./client";
 import { call } from "./auth";
 import type { components } from "./schema";
 
@@ -343,4 +343,68 @@ export function picturesOf(step: StepView | undefined): { picture: Picture | nul
 export function ticksOf(min: number, max: number, step: number, cap = 40): number[] {
   const n = Math.min(Math.floor((max - min) / step + 1e-9), cap - 1);
   return Array.from({ length: n + 1 }, (_, i) => Math.round((min + i * ((max - min) / Math.max(n, 1))) * 1e6) / 1e6);
+}
+
+// ---------------------------------------------------------------- create a journey
+export type Resolution = components["schemas"]["Resolution"];
+export type Queued = components["schemas"]["GenerationQueued"];
+export type JobOut = components["schemas"]["JobOut"];
+
+/** A typed topic: a ready lesson (`library`) or a job to follow (`generating`). */
+export const requestJourney = (topic: string, client: Client = api) =>
+  call(() => client.POST("/api/v1/studio/journeys", { body: { topic: topic.trim() } }));
+
+export const getJob = (jobId: string, client: Client = api) =>
+  call(() => client.GET("/api/v1/studio/jobs/{job_id}", { params: { path: { job_id: jobId } } }));
+
+export const isDone = (j: Pick<JobOut, "status">) => j.status === "completed";
+export const isStopped = (j: Pick<JobOut, "status">) => j.status === "failed" || j.status === "blocked" || j.status === "cancelled";
+
+/** What the screen says while a job runs. */
+export function jobStatusText(status: JobOut["status"]): string {
+  switch (status) {
+    case "queued":
+      return "Understanding your question…";
+    case "stage1":
+      return "Finding the best examples…";
+    case "stage2":
+      return "Drawing the diagram…";
+    case "validating":
+      return "Checking the answers…";
+    default:
+      return "Almost there…";
+  }
+}
+
+/** Why a typed topic didn't start, in words for the learner, with what they can do next. */
+export interface TopicStop {
+  kind: "support" | "blocked" | "choose" | "message";
+  text: string;
+  helplines: { name: string; number: string }[];
+  /** Other topics to try; choosing one searches again. */
+  choices: string[];
+}
+
+const listOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+export function topicStop(p: Problem): TopicStop {
+  const helplines = Array.isArray(p.helplines)
+    ? (p.helplines as unknown[]).flatMap((h) => {
+        const o = h as Record<string, unknown>;
+        return o && typeof o.name === "string" && typeof o.number === "string" ? [{ name: o.name, number: o.number }] : [];
+      })
+    : [];
+  const text = typeof p.detail === "string" && p.detail ? p.detail : "We couldn't start that one. Try another topic.";
+  switch (p.code) {
+    case "safety_support":
+      return { kind: "support", text, helplines, choices: [] };
+    case "topic_blocked":
+      return { kind: "blocked", text, helplines: [], choices: [] };
+    case "clarify":
+      return { kind: "choose", text, helplines: [], choices: listOf(p.options) };
+    case "too_broad":
+      return { kind: "choose", text, helplines: [], choices: listOf(p.suggestions) };
+    default:
+      return { kind: "message", text, helplines: [], choices: [] };
+  }
 }
