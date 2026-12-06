@@ -299,6 +299,15 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   Tests: 4 helper tests and 4 screen tests.
 - **Outstanding:** "Download my data" has no endpoint yet, so it is hidden in live mode; the interface language and the lesson language are two separate settings; read-aloud, data saver and theme are still stored on the device only; the teen "what my parent sees" panel is static text; not yet run against a live backend.
 
+### 11n. Frontend F7, first slice: staff review queue and safety cases
+- **Built:**
+  - **`lib/api/admin.ts`:** `reviewQueue`, `claimTask`, `decideTask`, `caseInbox`, `acknowledgeCase`, `closeCase`, plus `dueText`, `byUrgency` (overdue, then P1 first, then soonest), `humanize`, `isStaff`.
+  - **`/admin`** (`AdminShell`): a staff-only area with Review queue and Safety cases. In live mode it checks the session is a staff account first (the server checks the role again); in demo it says the screens need the live service.
+  - **Review queue:** filter by status and reason; claim a task; approve, or reject with a note (the screen asks for the note before sending, the server insists on it too). A lost race ("someone already picked this up") shows the server's words and refreshes the list.
+  - **Safety cases:** open or closed, most urgent first, an overdue banner, deadline in words; acknowledge, then close with what was done.
+  Tests: 7 helper tests and 7 screen tests.
+- **Outstanding:** the reviewer can't yet open the journey's content from the queue to read it before deciding (the admin journey view exists on the server); the content editor (nodes, edges, journeys, versions, publish), analytics summary, support lookup, class reports and config screens are not built; no staff sign-in with a second factor (a backend gap); the screens don't tell a reviewer from a moderator, so the other role's screen shows the server's refusal; not yet run against a live backend.
+
 ### 12. Mastery and recommendations (increment 4)
 - **Plan:** PRD FR-M4-03…08, US-M2-02 AC2; LEARNING_INTELLIGENCE §8 (`elo-v1`), §9 (rule-based recommendations), §10.1 (`mem-v1`).
 - **Built** (`modules/intelligence/`):
