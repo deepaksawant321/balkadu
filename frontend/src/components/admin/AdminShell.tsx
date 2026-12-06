@@ -13,6 +13,7 @@ import { card, cn } from "@/lib/cn";
 const NAV = [
   { href: "/admin/review", label: "Review queue" },
   { href: "/admin/cases", label: "Safety cases" },
+  { href: "/admin/content", label: "Content" },
 ];
 
 type Gate = "checking" | "ok" | "demo" | "not_staff" | { error: string };

@@ -430,6 +430,22 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - analytics has only two events and no client events (return visits are derived from them); the daily KPI table is not yet filled;
   - thresholds (low confidence 0.8, needs-help 3 sessions under 50) are [A].
 
+### 11r. Frontend F7, third slice: content editor
+- **Built** (staff only, live mode; in the demo these routes show the same "needs the live service" notice as the other staff screens). A **Content** entry joins the staff navigation.
+  - `/admin/content`: the subjects, and a box to open a journey by its id.
+  - `/admin/content/nodes/{id}`: one subject, chapter or skill. Edit the title in English, Hindi and Marathi, the class range, the status (draft, active, retired) and categories; only changed fields are sent. List what is under it and add a chapter or skill (always created as a draft). On a skill: add or remove "learn these first" links (the server refuses loops and wrong kinds, and its reason is shown) and a link to write a journey. On a chapter or skill: edit the school-board tags (the list is replaced as a whole).
+  - `/admin/content/journeys/{id}`: the whole journey as the reviewer reader shows it, every version, publish a chosen version, take a live journey down with a reason, and add a new version. A journey is never changed in place.
+  - `/admin/content/journeys/new?nodeId=`: age band, language, difficulty and the content, starting from a template that has every part.
+  - `frontend/src/lib/api/authoring.ts` (typed calls and helpers; 10 tests) and 16 component tests in `ContentEditor.test.tsx`.
+- **Checked:** type check, lint and all 166 tests pass; the new routes load in the demo with no console errors and show the gate notice.
+- **Not checked:** **nothing has run against a live backend**; the calls are tested against fake responses only. The screens were not seen as a signed-in staff member.
+- **Known limits:**
+  - **Journey content is JSON text**, not a form. The server checks it (card count, questions, reading level for the band) and its list of problems is shown, but a structured editor with pictures and question types is still to build.
+  - **No lists:** the server has no admin list of journeys and no list of draft nodes, so a journey is opened by id (or right after creating it) and a new draft is reached from its parent's page. Both want a server endpoint.
+  - **Prerequisite choices** come from the skills of the same subject that are active; a draft skill can't be picked until it is active.
+  - **Roles:** the screens don't tell moderators from admins; the server decides what each may do and says so.
+  - **Not here yet:** comparing two versions, translations in bulk, deleting a node.
+
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:
   1. PL/pgSQL `RAISE` crashes PGlite's socket server, so 3 trigger-backstop tests are marked `needs_real_postgres` and skipped unless `BALKADU_TEST_DATABASE_URL` points at real PostgreSQL;
