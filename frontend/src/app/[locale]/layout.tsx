@@ -4,6 +4,8 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { routing } from "@/i18n/routing";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
+import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { DemoProvider } from "@/lib/demo/store";
 import { skinFor } from "@/lib/skins";
 
@@ -17,7 +19,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Meta" });
-  return { title: t("title"), description: t("description") };
+  return { title: t("title"), description: t("description"), icons: { icon: "/icons/icon.svg", apple: "/icons/icon-192.png" } };
 }
 
 export const viewport: Viewport = {
@@ -43,6 +45,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           {t("skipToContent")}
         </a>
         <NextIntlClientProvider>
+          <PwaRegister />
+          <OfflineBanner />
           <DemoProvider>{children}</DemoProvider>
         </NextIntlClientProvider>
       </body>

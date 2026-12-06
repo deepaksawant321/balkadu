@@ -24,7 +24,7 @@ export function StepCard({
           <Logo />
         </Link>
         {total ? (
-          <span className="flex gap-1.5" aria-label={`Step ${step} of ${total}`}>
+          <span className="flex gap-1.5" role="img" aria-label={`Step ${step} of ${total}`}>
             {Array.from({ length: total }, (_, i) => (
               <span key={i} className={cn("h-2 rounded-pill transition-all", i + 1 === step ? "w-6 bg-ink" : i + 1 < (step ?? 0) ? "w-2 bg-ink" : "w-2 bg-line-strong")} />
             ))}

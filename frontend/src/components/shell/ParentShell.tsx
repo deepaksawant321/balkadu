@@ -27,7 +27,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
     <SkinRoot band="18+">
       <header className="sticky top-0 z-[var(--bk-z-sticky)] border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[var(--bk-container-max)] items-center gap-4 px-4 md:h-16 md:px-6 lg:px-8">
-          <Link href="/parent" aria-label="Parent dashboard">
+          <Link href="/parent" aria-label="balkadu, parent dashboard">
             <Logo />
           </Link>
           <nav aria-label={t("main")} className="ml-4 hidden md:block">
@@ -41,7 +41,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
               ))}
             </ul>
           </nav>
-          <Link href="/profiles" className={btn("secondary", "sm", "ml-auto")}>
+          <Link href="/profiles" aria-label={t("switchProfile")} className={btn("secondary", "sm", "ml-auto")}>
             <Icon name="refresh" size={16} /> <span className="hidden sm:inline">{t("switchProfile")}</span>
           </Link>
           <Link href="/app" onClick={() => demo.set({ activeId: "priya" })} className={btn("primary", "sm")}>

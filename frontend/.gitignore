@@ -3,3 +3,8 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .env*.local
+
+# Playwright
+/test-results/
+/playwright-report/
+/.lighthouse/

@@ -21,7 +21,7 @@
       "text-faint": { "$value": "#64687C", "$description": "Captions, meta (≈5.2:1 on paper). Lightest colour allowed for any text." }
     },
     "feedback": {
-      "success":      { "$value": "#1C7C54", "$description": "Correct, mastered (5.2:1 on white)." },
+      "success":      { "$value": "#1A7650", "$description": "Correct, mastered (5.6:1 on white, 4.9:1 on the soft green)." },
       "success-soft": { "$value": "#E2F3EA" },
       "danger":       { "$value": "#B4323A", "$description": "Errors, destructive (6.0:1 on white). Not used for wrong answers to children (see 'retry')." },
       "danger-soft":  { "$value": "#FBE7E8" },
@@ -34,7 +34,7 @@
       "not-started": { "$value": "#C9C2B4", "$description": "Outline only; paired with a dashed ring." },
       "learning":    { "$value": "#F4A623", "$description": "Marigold fill + 'Learning' label." },
       "practising":  { "$value": "#2366B0", "$description": "Blue fill + 'Practising' label." },
-      "mastered":    { "$value": "#1C7C54", "$description": "Leaf fill + check icon + 'Mastered' label." },
+      "mastered":    { "$value": "#1A7650", "$description": "Leaf fill + check icon + 'Mastered' label." },
       "fading":      { "$value": "#8A8FA3", "$description": "Grey fill + clock icon + 'Review' label." }
     },
     "dark": {
