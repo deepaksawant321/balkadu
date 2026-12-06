@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from balkadu.modules.content import library, service
 from balkadu.modules.content.library_schemas import (
+    JourneyAdminRow,
     JourneyAdminView,
     JourneyCreate,
     JourneyPublish,
@@ -79,6 +80,27 @@ async def search(
 
 
 # ---------------------------------------------------------------------------- staff
+@admin.get("/nodes", response_model=list[NodeOut], response_model_by_alias=True)
+async def admin_nodes(
+    ctx: StaffDep,
+    session: SessionDep,
+    kind: Literal["subject", "chapter", "skill", "topic"] | None = None,
+    subject: str | None = Query(default=None, pattern=r"^[a-z_]{2,30}$"),
+    parent_id: Annotated[UUID | None, Query(alias="parentId")] = None,
+    status_: Annotated[Literal["draft", "active", "retired"] | None, Query(alias="status")] = None,
+) -> list[NodeOut]:
+    """Like the public list, but drafts and retired nodes are included."""
+    rows = await service.list_nodes(
+        session, kind=kind, subject=subject, parent_id=parent_id, board=None, class_level=None, include_inactive=True
+    )
+    return [n for n in rows if status_ is None or n.status == status_]
+
+
+@admin.get("/nodes/{node_id}", response_model=NodeDetail, response_model_by_alias=True)
+async def admin_node(node_id: UUID, ctx: StaffDep, session: SessionDep) -> NodeDetail:
+    return await service.get_node(session, node_id, include_inactive=True)
+
+
 @admin.post("/nodes", status_code=status.HTTP_201_CREATED, response_model=NodeDetail, response_model_by_alias=True)
 async def create_node(body: NodeCreate, request: Request, ctx: StaffDep, session: SessionDep) -> NodeDetail:
     n = await service.create_node(session, ctx, body, request.state.request_id)
@@ -120,6 +142,18 @@ async def board_tags(
 async def create_journey(body: JourneyCreate, request: Request, ctx: StaffDep, session: SessionDep) -> JourneyAdminView:
     journey = await library.create_journey(session, ctx, body, request.state.request_id)
     return await library.admin_view(session, journey.id)
+
+
+@admin.get("/journeys", response_model=list[JourneyAdminRow], response_model_by_alias=True)
+async def list_journeys(
+    ctx: StaffDep,
+    session: SessionDep,
+    node_id: Annotated[UUID | None, Query(alias="nodeId")] = None,
+    status_: Annotated[
+        Literal["draft", "in_review", "published", "unpublished", "rejected"] | None, Query(alias="status")
+    ] = None,
+) -> list[JourneyAdminRow]:
+    return await library.admin_list(session, node_id=node_id, status=status_)
 
 
 @admin.get("/journeys/{journey_id}", response_model=JourneyAdminView, response_model_by_alias=True)

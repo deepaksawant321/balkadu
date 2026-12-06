@@ -441,7 +441,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 - **Not checked:** **nothing has run against a live backend**; the calls are tested against fake responses only. The screens were not seen as a signed-in staff member.
 - **Known limits:**
   - **Journey content is JSON text**, not a form. The server checks it (card count, questions, reading level for the band) and its list of problems is shown, but a structured editor with pictures and question types is still to build.
-  - **No lists:** the server has no admin list of journeys and no list of draft nodes, so a journey is opened by id (or right after creating it) and a new draft is reached from its parent's page. Both want a server endpoint.
+  - **No lists:** (fixed in section 11t) the server now has staff lists of journeys and nodes.
   - **Prerequisite choices** come from the skills of the same subject that are active; a draft skill can't be picked until it is active.
   - **Roles:** the screens don't tell moderators from admins; the server decides what each may do and says so.
   - **Not here yet:** comparing two versions, translations in bulk, deleting a node.
@@ -452,6 +452,13 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
 - **Not checked:** nothing has run against a live backend or in the browser as a signed-in super admin; the server allows this screen to super admins only and its refusal is shown to others.
 - **Known limits:** no charts beyond the bars, no export, no split by age band or language (the server summary doesn't give one).
 - **Left from F7:** the API has no endpoints for support lookup, class reports or config, so those screens wait for the backend.
+
+### 11t. Staff lists for the content editor (backend and frontend)
+- **Backend:** three staff-only routes (`reviewer` or `super_admin`): `GET /admin/content/nodes` (same filters as the public list, plus `status`, and it includes drafts and retired nodes), `GET /admin/content/nodes/{id}` (a draft can be opened), and `GET /admin/content/journeys` (any state, newest first, filter by `nodeId` or `status`; one line per journey). Also fixed: a node's detail now lists its draft and retired children when read by staff (before, a chapter's new draft skills did not show). OpenAPI, the API specification and the frontend types were regenerated. 2 new integration tests.
+- **Frontend:** the content editor now reads the staff routes. The Content page shows the 20 newest journeys; a skill page lists its journeys. So a draft can be found without its id, and a new draft chapter or skill appears under its parent. 2 new component tests and 1 call test.
+- **Checked:** backend 518 passed, 4 skipped, ruff clean (mypy is not installed in this environment, so it was not run); frontend type check, lint and 173 tests pass.
+- **Not checked:** nothing run against real PostgreSQL (the suite uses PGlite) or a live frontend session.
+- **Still open:** the lists are not paged (100 journeys, 200 nodes), and there is no search.
 
 ## Test environment
 - **PGlite** (PostgreSQL 17 in WebAssembly, run through `py-pglite`) runs the real migrations without Docker. Known limits, worked around in the test harness:

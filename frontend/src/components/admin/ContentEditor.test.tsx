@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JourneyEditor, NewJourney } from "./JourneyEditor";
 import { NodeEditor, SkillMap } from "./NodeEditor";
@@ -31,6 +31,7 @@ const addVer = vi.fn();
 const publish = vi.fn();
 const unpublish = vi.fn();
 const view = vi.fn();
+const journeys = vi.fn();
 vi.mock("@/lib/api/authoring", async (orig) => ({
   ...(await orig<typeof import("@/lib/api/authoring")>()),
   listNodes: (...a: unknown[]) => list(...a),
@@ -44,6 +45,7 @@ vi.mock("@/lib/api/authoring", async (orig) => ({
   addVersion: (...a: unknown[]) => addVer(...a),
   publishJourney: (...a: unknown[]) => publish(...a),
   unpublishJourney: (...a: unknown[]) => unpublish(...a),
+  listJourneys: (...a: unknown[]) => journeys(...a),
 }));
 vi.mock("@/lib/api/admin", async (orig) => ({
   ...(await orig<typeof import("@/lib/api/admin")>()),
@@ -52,7 +54,7 @@ vi.mock("@/lib/api/admin", async (orig) => ({
 
 afterEach(() => {
   cleanup();
-  [list, detail, update, create, addPre, rmPre, tags, mkJourney, addVer, publish, unpublish, view, push].forEach((m) => m.mockReset());
+  [list, detail, update, create, addPre, rmPre, tags, mkJourney, addVer, publish, unpublish, view, journeys, push].forEach((m) => m.mockReset());
 });
 
 const ok = <T,>(data: T) => ({ ok: true as const, data });
@@ -60,8 +62,19 @@ const bad = (code: string, detail: string, extra: object = {}) => ({ ok: false a
 const out = (id: string, kind: string, en: string, over: object = {}) => ({ id, kind, status: "active", title: { en, hi: null, mr: null }, classMin: 6, classMax: 7, code: null, description: null, subjectCode: "maths", categories: [], ...over });
 const skill = (over: object = {}) => ({ ...out(NODE, "skill", "Adding fractions"), parent: out("c1", "chapter", "Fractions"), children: [], prerequisites: [], boardTags: [], ...over });
 
+const row = (over: object = {}) => ({ id: JID, nodeId: NODE, title: "Adding fractions", language: "en", band: "9-12", difficulty: 2, source: "staff_authored", status: "draft", currentVersion: null, requestCount: 0, ...over });
+
 describe("SkillMap", () => {
+  it("shows recent journeys so a draft can be found without its id", async () => {
+    list.mockResolvedValue(ok([]));
+    journeys.mockResolvedValue(ok([row()]));
+    render(<SkillMap />);
+    const link = await screen.findByRole("link", { name: /Adding fractions/ });
+    expect(link.getAttribute("href")).toBe(`/admin/content/journeys/${JID}`);
+  });
+
   it("lists the subjects as links to their pages", async () => {
+    journeys.mockResolvedValue(ok([]));
     list.mockResolvedValue(ok([out("s1", "subject", "Maths")]));
     render(<SkillMap />);
     const link = await screen.findByRole("link", { name: /Maths/ });
@@ -71,6 +84,17 @@ describe("SkillMap", () => {
 });
 
 describe("NodeEditor", () => {
+  beforeEach(() => journeys.mockResolvedValue(ok([])));
+
+  it("lists the journeys already written for a skill", async () => {
+    detail.mockResolvedValue(ok(skill()));
+    list.mockResolvedValue(ok([]));
+    journeys.mockResolvedValue(ok([row({ status: "published", currentVersion: 2 })]));
+    render(<NodeEditor nodeId={NODE} />);
+    await screen.findByText(/live v2/);
+    expect(journeys).toHaveBeenCalledWith({ nodeId: NODE });
+  });
+
   it("sends only the fields that changed", async () => {
     detail.mockResolvedValue(ok(skill()));
     list.mockResolvedValue(ok([]));

@@ -122,11 +122,10 @@ async def get_node(session: AsyncSession, node_id: UUID, *, include_inactive: bo
     parent_id = select(NodeEdge.to_node).where(NodeEdge.from_node == node.id, NodeEdge.relation == "part_of")
     parent = (await session.execute(select(Node).where(Node.id.in_(parent_id)))).scalar_one_or_none()
     child_ids = select(NodeEdge.from_node).where(NodeEdge.to_node == node.id, NodeEdge.relation == "part_of")
-    children = (
-        (await session.execute(select(Node).where(Node.id.in_(child_ids), Node.status == "active").order_by(Node.code)))
-        .scalars()
-        .all()
-    )
+    child_stmt = select(Node).where(Node.id.in_(child_ids)).order_by(Node.code, Node.created_at)
+    if not include_inactive:
+        child_stmt = child_stmt.where(Node.status == "active")
+    children = (await session.execute(child_stmt)).scalars().all()
     prereq_ids = select(NodeEdge.from_node).where(NodeEdge.to_node == node.id, NodeEdge.relation == "prerequisite")
     prereqs = (await session.execute(select(Node).where(Node.id.in_(prereq_ids)).order_by(Node.code))).scalars().all()
     tags = (

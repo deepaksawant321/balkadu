@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { addPrerequisite, addVersion, childKind, classRange, createJourney, i18nFrom, listNodes, parseContent, problemList, publishJourney, removePrerequisite, starterContent, unpublishJourney, updateNode } from "./authoring";
+import { addPrerequisite, addVersion, childKind, classRange, createJourney, i18nFrom, listJourneys, listNodes, parseContent, problemList, publishJourney, removePrerequisite, starterContent, unpublishJourney, updateNode } from "./authoring";
 import { apiClient } from "./client";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -18,7 +18,15 @@ describe("authoring calls", () => {
   it("lists nodes with the filters given", async () => {
     const { client, calls } = clientWith(() => json(200, []));
     await listNodes({ kind: "skill", subject: "maths", parentId: "c1" }, client);
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/admin/content/nodes");
     expect(new URL(calls[0]!.url).search).toBe("?kind=skill&subject=maths&parentId=c1");
+  });
+
+  it("lists the journeys of one skill", async () => {
+    const { client, calls } = clientWith(() => json(200, []));
+    await listJourneys({ nodeId: "n1", status: "draft" }, client);
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/admin/content/journeys");
+    expect(new URL(calls[0]!.url).search).toBe("?nodeId=n1&status=draft");
   });
 
   it("links and unlinks prerequisites in the right direction", async () => {
