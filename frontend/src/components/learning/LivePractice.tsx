@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { problemMessage } from "@/lib/api/auth";
+import { getMe } from "@/lib/api/learner";
 import { queueAnswer } from "@/lib/offline/answers";
 import { emptyDraft, promptOf, reportItem, responseOf, submitAttempt, type AttemptResult, type Draft, type ItemView, type Rating } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
@@ -67,6 +68,17 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
   // Answered with no connection: kept on this device, to be checked later.
   const [kept, setKept] = useState(false);
   const shownAt = useRef(nowMs());
+  // Who is playing, learnt while online, so an answer kept offline is only sent for them.
+  const who = useRef<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void getMe().then((me) => {
+      if (alive && me.ok) who.current = me.data.activeProfileId;
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const response = responseOf(draft, p.left.length);
   const locked = kept || (!!result && (result.correct === true || result.finished));
@@ -81,7 +93,7 @@ function Question({ sessionId, item, onFinish, last }: { sessionId: string; item
     const answeredAt = new Date().toISOString();
     const r = await submitAttempt(input, key);
     setBusy(false);
-    if (!r.ok && r.problem.status === 0 && queueAnswer({ ...input, key, answeredAt, timeMs: input.timeMs })) {
+    if (!r.ok && r.problem.status === 0 && queueAnswer({ ...input, key, answeredAt, profileId: who.current })) {
       // No connection: the answer is safe on this device and the learner can carry on.
       return setKept(true);
     }

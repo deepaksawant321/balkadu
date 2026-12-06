@@ -7,6 +7,8 @@ import type { ItemView } from "@/lib/api/studio";
 
 const submit = vi.fn();
 const report = vi.fn();
+const me = vi.fn(async () => ({ ok: true, data: { activeProfileId: "kid-a" } }));
+vi.mock("@/lib/api/learner", async (orig) => ({ ...(await orig<typeof import("@/lib/api/learner")>()), getMe: () => me() }));
 vi.mock("@/lib/api/studio", async (orig) => ({ ...(await orig<typeof import("@/lib/api/studio")>()), submitAttempt: (...a: unknown[]) => submit(...a), reportItem: (...a: unknown[]) => report(...a) }));
 
 afterEach(() => {
@@ -79,6 +81,8 @@ describe("LivePractice", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
     await screen.findByText("Saved on this device.");
     expect(pendingCount()).toBe(1);
+    // It remembers who gave the answer, so it is only sent for them.
+    expect(JSON.parse(localStorage.getItem("balkadu.pendingAnswers.v1")!)[0].profileId).toBe("kid-a");
     expect(screen.queryByRole("alert")).toBeNull();
     expect((screen.getByRole("radio", { name: /1\/4/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Finish practice" }));
