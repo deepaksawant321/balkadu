@@ -143,8 +143,8 @@ async def test_database_refuses_followups_for_under_13s(
             session_id = (
                 await conn.execute(
                     text(
-                        "INSERT INTO studio.journey_sessions (profile_id, journey_id, journey_version, language) "
-                        "VALUES (:p, :j, 1, 'en') RETURNING id"
+                        "INSERT INTO studio.journey_sessions (profile_id, journey_id, journey_version, origin, language) "
+                        "VALUES (:p, :j, 1, 'catalogue', 'en') RETURNING id"
                     ),
                     {"p": child["id"], "j": reviewed},
                 )

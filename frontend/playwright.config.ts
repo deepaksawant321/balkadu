@@ -8,6 +8,8 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
   fullyParallel: true,
+  // The first page compile on a cold dev server can be slow enough to fail one test; one retry in CI covers it.
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${PORT}`, channel: "chrome", trace: "retain-on-failure" },
   projects: [

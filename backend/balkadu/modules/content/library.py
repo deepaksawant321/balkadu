@@ -28,6 +28,7 @@ from balkadu.modules.content.journey_schema import (
 )
 from balkadu.modules.content.library_schemas import (
     ItemView,
+    JourneyAdminRow,
     JourneyAdminView,
     JourneyCreate,
     JourneySummary,
@@ -426,6 +427,33 @@ async def unpublish(
         reason_code=reason,
     )
     return journey
+
+
+async def admin_list(
+    session: AsyncSession, *, node_id: UUID | None, status: str | None, limit: int = 100
+) -> list[JourneyAdminRow]:
+    """Journeys in any state for staff, newest first, optionally for one skill or one status."""
+    stmt = select(Journey)
+    if node_id:
+        stmt = stmt.where(Journey.node_id == node_id)
+    if status:
+        stmt = stmt.where(Journey.status == status)
+    stmt = stmt.order_by(Journey.created_at.desc()).limit(limit)
+    return [
+        JourneyAdminRow(
+            id=j.id,
+            node_id=j.node_id,
+            title=j.title,
+            language=j.language,
+            band=j.age_band,
+            difficulty=j.difficulty,
+            source=j.source,
+            status=j.status,
+            current_version=j.current_version,
+            request_count=j.request_count,
+        )
+        for j in (await session.execute(stmt)).scalars()
+    ]
 
 
 async def admin_view(session: AsyncSession, journey_id: UUID) -> JourneyAdminView:

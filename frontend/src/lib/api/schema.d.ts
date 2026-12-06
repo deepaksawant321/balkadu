@@ -198,7 +198,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Journeys */
+        get: operations["list_journeys_api_v1_admin_content_journeys_get"];
         put?: never;
         /** Create Journey */
         post: operations["create_journey_api_v1_admin_content_journeys_post"];
@@ -283,7 +284,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Admin Nodes
+         * @description Like the public list, but drafts and retired nodes are included.
+         */
+        get: operations["admin_nodes_api_v1_admin_content_nodes_get"];
         put?: never;
         /** Create Node */
         post: operations["create_node_api_v1_admin_content_nodes_post"];
@@ -300,7 +305,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Admin Node */
+        get: operations["admin_node_api_v1_admin_content_nodes__node_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2008,6 +2014,44 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * JourneyAdminRow
+         * @description One line of the staff list of journeys.
+         */
+        JourneyAdminRow: {
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "5-8" | "9-12" | "13-17" | "18+";
+            /** Currentversion */
+            currentVersion: number | null;
+            /** Difficulty */
+            difficulty: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi" | "mr";
+            /**
+             * Nodeid
+             * Format: uuid
+             */
+            nodeId: string;
+            /** Requestcount */
+            requestCount: number;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
         /** JourneyAdminView */
         JourneyAdminView: {
             /**
@@ -3505,6 +3549,38 @@ export interface operations {
             };
         };
     };
+    list_journeys_api_v1_admin_content_journeys_get: {
+        parameters: {
+            query?: {
+                nodeId?: string | null;
+                status?: ("draft" | "in_review" | "published" | "unpublished" | "rejected") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyAdminRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_journey_api_v1_admin_content_journeys_post: {
         parameters: {
             query?: never;
@@ -3674,6 +3750,40 @@ export interface operations {
             };
         };
     };
+    admin_nodes_api_v1_admin_content_nodes_get: {
+        parameters: {
+            query?: {
+                kind?: ("subject" | "chapter" | "skill" | "topic") | null;
+                subject?: string | null;
+                parentId?: string | null;
+                status?: ("draft" | "active" | "retired") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_node_api_v1_admin_content_nodes_post: {
         parameters: {
             query?: never;
@@ -3689,6 +3799,37 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_node_api_v1_admin_content_nodes__node_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

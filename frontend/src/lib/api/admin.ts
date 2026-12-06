@@ -101,3 +101,21 @@ export function itemWarnings(item: ReviewItem): string[] {
   if ((item.type === "mcq" || item.type === "matching" || item.type === "fill_blank") && !item.explanation.trim()) w.push("No explanation.");
   return w;
 }
+
+// ---------------------------------------------------------------- analytics (super admin)
+export type AnalyticsSummary = components["schemas"]["AnalyticsSummary"];
+export type DayCount = components["schemas"]["DayCount"];
+
+export const analyticsSummary = (days = 7, client: Client = api) =>
+  call(() => client.GET("/api/v1/admin/analytics/summary", { params: { query: { days } } }));
+
+/** Share of active learners seen on two or more days, as a whole percent; null when nobody was active. */
+export const returnRate = (s: Pick<AnalyticsSummary, "activeLearners" | "returningLearners">): number | null =>
+  s.activeLearners > 0 ? Math.round((s.returningLearners / s.activeLearners) * 100) : null;
+
+/** Events by total, biggest first, each with its days in date order. */
+export function eventRows(s: Pick<AnalyticsSummary, "events" | "totals">): { name: string; total: number; days: DayCount[] }[] {
+  return Object.entries(s.events)
+    .map(([name, days]) => ({ name, total: s.totals[name] ?? days.reduce((n, d) => n + d.count, 0), days: [...days].sort((a, b) => a.date.localeCompare(b.date)) }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}

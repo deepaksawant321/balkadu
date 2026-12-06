@@ -99,3 +99,18 @@ class JourneyAdminView(ApiModel):
     published_at: datetime | None
     versions: list[JourneyVersionInfo]
     latest_content: JourneyContent
+
+
+class JourneyAdminRow(ApiModel):
+    """One line of the staff list of journeys."""
+
+    id: UUID
+    node_id: UUID
+    title: str
+    language: Lang
+    band: Band
+    difficulty: int
+    source: str
+    status: str
+    current_version: int | None
+    request_count: int

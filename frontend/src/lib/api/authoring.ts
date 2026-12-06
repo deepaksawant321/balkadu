@@ -18,11 +18,12 @@ export type Language = JourneyCreate["language"];
 export type UnpublishReason = components["schemas"]["JourneyUnpublish"]["reason"];
 
 // ---------------------------------------------------------------- skill map
-export const listNodes = (query: { kind?: NodeKind; subject?: string; parentId?: string } = {}, client: Client = api) =>
-  call(() => client.GET("/api/v1/content/nodes", { params: { query } }));
+/** Staff lists include drafts and retired nodes, which the public lists leave out. */
+export const listNodes = (query: { kind?: NodeKind; subject?: string; parentId?: string; status?: NodeStatus } = {}, client: Client = api) =>
+  call(() => client.GET("/api/v1/admin/content/nodes", { params: { query } }));
 
 export const getNodeDetail = (id: string, client: Client = api) =>
-  call(() => client.GET("/api/v1/content/nodes/{node_id}", { params: { path: { node_id: id } } }));
+  call(() => client.GET("/api/v1/admin/content/nodes/{node_id}", { params: { path: { node_id: id } } }));
 
 export const createNode = (body: NodeCreate, client: Client = api) => call(() => client.POST("/api/v1/admin/content/nodes", { body }));
 
@@ -63,6 +64,12 @@ export function classRange(min: string, max: string): { classMin: number | null;
 }
 
 // ---------------------------------------------------------------- journeys
+export type JourneyRow = components["schemas"]["JourneyAdminRow"];
+
+/** Journeys in any state, newest first; for one skill when `nodeId` is given. */
+export const listJourneys = (query: { nodeId?: string; status?: "draft" | "in_review" | "published" | "unpublished" | "rejected" } = {}, client: Client = api) =>
+  call(() => client.GET("/api/v1/admin/content/journeys", { params: { query } }));
+
 export const createJourney = (body: JourneyCreate, client: Client = api) =>
   call(() => client.POST("/api/v1/admin/content/journeys", { body }));
 

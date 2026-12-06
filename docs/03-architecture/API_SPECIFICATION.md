@@ -47,12 +47,15 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 |---|---|---|---|---|
 | POST | `/api/v1/admin/content/edges` | `EdgeCreate` | 204 — | staff |
 | POST | `/api/v1/admin/content/edges/delete` | `EdgeCreate` | 204 — | staff |
+| GET | `/api/v1/admin/content/journeys` | — | 200 `JourneyAdminRow[]` | staff |
 | POST | `/api/v1/admin/content/journeys` | `JourneyCreate` | 201 `JourneyAdminView` | staff |
 | GET | `/api/v1/admin/content/journeys/{journey_id}` | — | 200 `JourneyAdminView` | staff |
 | POST | `/api/v1/admin/content/journeys/{journey_id}/publish` | `JourneyPublish` | 200 `JourneyAdminView` | staff |
 | POST | `/api/v1/admin/content/journeys/{journey_id}/unpublish` | `JourneyUnpublish` | 200 `JourneyAdminView` | staff |
 | POST | `/api/v1/admin/content/journeys/{journey_id}/versions` | `JourneyVersionCreate` | 201 `JourneyAdminView` | staff |
+| GET | `/api/v1/admin/content/nodes` | — | 200 `NodeOut[]` | staff |
 | POST | `/api/v1/admin/content/nodes` | `NodeCreate` | 201 `NodeDetail` | staff |
+| GET | `/api/v1/admin/content/nodes/{node_id}` | — | 200 `NodeDetail` | staff |
 | PATCH | `/api/v1/admin/content/nodes/{node_id}` | `NodeUpdate` | 200 `NodeDetail` | staff |
 | PUT | `/api/v1/admin/content/nodes/{node_id}/board-tags` | `BoardTag[]` | 204 — | staff |
 
@@ -216,6 +219,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **I18nText**: `en`, `hi`?, `mr`?
 - **ItemView**: `id`, `position`, `type`, `difficulty`, `prompt`, `hints`, `scored`
 - **JobOut**: `id`, `status`, `journeyId`, `guidedMode`, `failureCode`, `message`, `suggestions`, `understand`, `allowanceRefunded`
+- **JourneyAdminRow**: `id`, `nodeId`, `title`, `language`, `band`, `difficulty`, `source`, `status`, `currentVersion`, `requestCount`
 - **JourneyAdminView**: `id`, `nodeId`, `title`, `language`, `band`, `difficulty`, `source`, `status`, `currentVersion`, `requestCount`, `publishedAt`, `versions`, `latestContent`
 - **JourneyContent**: `title`, `learningObjective`, `hook`, `cards`, `visuals`?, `items`, `createPrompt`?, `recap`, `estimatedMinutes`
 - **JourneyCreate**: `nodeId`, `language`, `ageBand`, `difficulty`, `content`

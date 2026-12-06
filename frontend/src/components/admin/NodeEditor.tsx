@@ -11,12 +11,14 @@ import {
   createNode,
   getNodeDetail,
   i18nFrom,
+  listJourneys,
   listNodes,
   removePrerequisite,
   setBoardTags,
   titleOf,
   updateNode,
   type BoardTag,
+  type JourneyRow,
   type Node,
   type NodeDetail,
   type NodeStatus,
@@ -72,12 +74,74 @@ export function SkillMap() {
         </ul>
       )}
       {subjects && subjects.length === 0 && !error && <p className="mt-6 text-text-muted">No subjects yet.</p>}
+      <RecentJourneys />
       <OpenJourney />
     </div>
   );
 }
 
-/** There is no list of journeys on the server yet, so a journey is opened by its id (shown on the skill page after it is made). */
+function JourneyList({ rows }: { rows: JourneyRow[] }) {
+  return (
+    <ul className="mt-2 divide-y divide-line">
+      {rows.map((j) => (
+        <li key={j.id}>
+          <Link href={`/admin/content/journeys/${j.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 hover:bg-surface-2">
+            <span className="font-semibold text-text">{j.title}</span>
+            <span className="text-caption text-text-muted">
+              {j.band} · {j.language.toUpperCase()} · {j.status === "published" ? `live v${j.currentVersion}` : humanize(j.status)}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function useJourneys(query: Parameters<typeof listJourneys>[0]) {
+  const [rows, setRows] = useState<JourneyRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const key = JSON.stringify(query);
+  useEffect(() => {
+    let alive = true;
+    listJourneys(JSON.parse(key)).then((r) => {
+      if (!alive) return;
+      if (r.ok) setRows(r.data);
+      else setError(problemMessage(r.problem));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return { rows, error };
+}
+
+/** The newest journeys in any state, so staff can find a draft without its id. */
+function RecentJourneys() {
+  const { rows, error } = useJourneys({});
+  if (error || !rows || rows.length === 0) return null;
+  return (
+    <section className={cn(card, "mt-8 p-4")} aria-labelledby="recent-journeys">
+      <h2 id="recent-journeys" className="font-display font-bold text-ink">
+        Recent journeys
+      </h2>
+      <JourneyList rows={rows.slice(0, 20)} />
+    </section>
+  );
+}
+
+function SkillJourneys({ nodeId }: { nodeId: string }) {
+  const { rows } = useJourneys({ nodeId });
+  return (
+    <section className={cn(card, "p-4")} aria-labelledby="skill-journeys">
+      <h2 id="skill-journeys" className="font-display font-bold text-ink">
+        Journeys for this skill
+      </h2>
+      {rows && rows.length > 0 ? <JourneyList rows={rows} /> : <p className="mt-2 text-text-muted">{rows ? "None yet." : "Loading…"}</p>}
+    </section>
+  );
+}
+
+/** Journeys by id, for one that is not on this list or was shared as a link. */
 function OpenJourney() {
   const [id, setId] = useState("");
   const clean = id.trim();
@@ -160,6 +224,7 @@ export function NodeEditor({ nodeId }: { nodeId: string }) {
       {node.kind === "skill" && (
         <>
           <Prerequisites node={node} onChanged={reload} />
+          <SkillJourneys nodeId={node.id} />
           <Link href={`/admin/content/journeys/new?nodeId=${node.id}`} className={cn(btn("primary", "md"), "w-fit")}>
             Write a journey for this skill
           </Link>

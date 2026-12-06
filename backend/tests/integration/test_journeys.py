@@ -300,3 +300,35 @@ async def test_popular_auto_journey_enters_review(client: AsyncClient, sms: Capt
         assert r.status_code == 200, r.text
     tasks = (await sql(client, "SELECT reason FROM content.review_tasks WHERE journey_id = :j", j=journey["id"])).all()
     assert [t[0] for t in tasks] == ["popular"]
+
+
+# ---------------------------------------------------------------- staff lists
+async def test_staff_can_list_journeys_and_draft_nodes(client: AsyncClient, sms: CaptureSmsSender) -> None:
+    await make_staff(client, sms)
+    node = await skill_node(client)
+    draft = await authored_journey(client, node, publish=False)
+    live = await authored_journey(client, node, band="13-17")
+
+    everything = (await client.get("/api/v1/admin/content/journeys")).json()
+    assert {j["id"] for j in everything} == {draft["id"], live["id"]}
+    mine = (await client.get("/api/v1/admin/content/journeys", params={"nodeId": node["id"], "status": "draft"})).json()
+    assert [j["id"] for j in mine] == [draft["id"]]
+    assert {"id", "nodeId", "title", "band", "status", "currentVersion", "requestCount"} <= set(mine[0])
+
+    r = await post(
+        client, "/api/v1/admin/content/nodes", {"kind": "topic", "title": {"en": "Volcanoes"}, "status": "draft"}
+    )
+    assert r.status_code == 201
+    topic_id = r.json()["id"]
+    public = (await client.get("/api/v1/content/nodes", params={"kind": "topic"})).json()
+    assert topic_id not in {n["id"] for n in public}
+    staff = (await client.get("/api/v1/admin/content/nodes", params={"kind": "topic", "status": "draft"})).json()
+    assert topic_id in {n["id"] for n in staff}
+    assert (await client.get(f"/api/v1/admin/content/nodes/{topic_id}")).status_code == 200
+    assert (await client.get(f"/api/v1/content/nodes/{topic_id}")).status_code == 404
+
+
+async def test_staff_lists_are_not_for_learners(client: AsyncClient, sms: CaptureSmsSender, notice_id: str) -> None:
+    await learner(client, sms, notice_id)
+    for path in ("/api/v1/admin/content/journeys", "/api/v1/admin/content/nodes"):
+        assert (await client.get(path)).status_code in (401, 403)
