@@ -67,3 +67,37 @@ export const byUrgency = (a: SafetyCase, b: SafetyCase) =>
 
 /** Only a staff account may see the admin screens; the server enforces this too. */
 export const isStaff = (me: { account: { isStaff: boolean } | null } | null | undefined) => !!me?.account?.isStaff;
+
+// ---------------------------------------------------------------- reading a journey before deciding
+export type JourneyForReview = components["schemas"]["JourneyAdminView"];
+export type JourneyContent = components["schemas"]["JourneyContent"];
+export type ReviewItem = JourneyContent["items"][number];
+
+export const getJourneyForReview = (journeyId: string, client: Client = api) =>
+  call(() => client.GET("/api/v1/admin/content/journeys/{journey_id}", { params: { path: { journey_id: journeyId } } }));
+
+/** The right answer to an item, as a line a reviewer can check at a glance. */
+export function answerLine(item: ReviewItem): string {
+  switch (item.type) {
+    case "mcq":
+      return item.options[item.correctIndex] ?? "(no option at the marked position)";
+    case "matching":
+      return item.pairs.map((p) => `${p.left} → ${p.right}`).join("; ");
+    case "fill_blank":
+      return item.accepted.join(" / ") + (item.unit ? ` ${item.unit}` : "");
+    case "flashcard":
+      return item.back;
+  }
+}
+
+/** Things worth a second look: an answer that points outside the options, or no explanation. Not a substitute for reading. */
+export function itemWarnings(item: ReviewItem): string[] {
+  const w: string[] = [];
+  if (item.type === "mcq") {
+    if (item.correctIndex < 0 || item.correctIndex >= item.options.length) w.push("The marked answer is not one of the options.");
+    if (new Set(item.options.map((o) => o.trim().toLowerCase())).size < item.options.length) w.push("Two options are the same.");
+  }
+  if (item.type === "fill_blank" && item.accepted.length === 0) w.push("No accepted answer.");
+  if ((item.type === "mcq" || item.type === "matching" || item.type === "fill_blank") && !item.explanation.trim()) w.push("No explanation.");
+  return w;
+}

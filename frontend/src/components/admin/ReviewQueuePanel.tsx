@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Chip } from "@/components/ui/Overlay";
+
+import { ReviewPreview } from "./ReviewPreview";
 import { claimTask, decideTask, humanize, needsNotes, reviewQueue, TASK_STATUSES, type ReviewQueue, type ReviewTask, type TaskStatus } from "@/lib/api/admin";
 import { problemMessage } from "@/lib/api/auth";
 import { btn, card, cn } from "@/lib/cn";
@@ -70,6 +72,7 @@ function TaskRow({ task, onChanged }: { task: ReviewTask; onChanged: () => void 
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
 
   const run = async (fn: () => ReturnType<typeof claimTask>) => {
     setBusy(true);
@@ -106,6 +109,10 @@ function TaskRow({ task, onChanged }: { task: ReviewTask; onChanged: () => void 
         </div>
       </div>
       {task.decisionNotes && <p className="mt-2 text-small text-text">Note: {task.decisionNotes}</p>}
+      <button type="button" aria-expanded={reading} className={cn(btn("ghost", "sm"), "mt-3")} onClick={() => setReading((r) => !r)}>
+        {reading ? "Hide the journey" : "Read the journey"}
+      </button>
+      {reading && <ReviewPreview journeyId={task.journeyId} />}
       {task.status === "open" && (
         <button type="button" disabled={busy} className={cn(btn("secondary", "sm"), "mt-3")} onClick={() => void run(() => claimTask(task.id))}>
           Claim

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { acknowledgeCase, byUrgency, caseInbox, claimTask, closeCase, decideTask, dueText, humanize, isStaff, reviewQueue, type SafetyCase } from "./admin";
+import { acknowledgeCase, answerLine, byUrgency, getJourneyForReview, itemWarnings, caseInbox, claimTask, closeCase, decideTask, dueText, humanize, isStaff, reviewQueue, type SafetyCase } from "./admin";
 import { apiClient } from "./client";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -66,5 +66,26 @@ describe("admin helpers", () => {
     expect(isStaff({ account: { isStaff: true } })).toBe(true);
     expect(isStaff({ account: null })).toBe(false);
     expect(isStaff(null)).toBe(false);
+  });
+});
+
+describe("reading a journey", () => {
+  const mcq = { type: "mcq", stem: "1/2 + 1/4?", options: ["3/4", "2/6", "1/4"], correctIndex: 0, difficulty: 2, explanation: "Common denominator." } as never;
+  it("fetches the admin view", async () => {
+    const { client, calls } = clientWith(() => json(200, { id: "j1" }));
+    await getJourneyForReview("j1", client);
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/admin/content/journeys/j1");
+  });
+  it("gives the right answer for every kind of question", () => {
+    expect(answerLine(mcq)).toBe("3/4");
+    expect(answerLine({ type: "matching", pairs: [{ left: "a", right: "1" }, { left: "b", right: "2" }] } as never)).toBe("a → 1; b → 2");
+    expect(answerLine({ type: "fill_blank", accepted: ["0.5", "1/2"], unit: "m" } as never)).toBe("0.5 / 1/2 m");
+    expect(answerLine({ type: "flashcard", back: "Numerator" } as never)).toBe("Numerator");
+  });
+  it("flags what deserves a second look", () => {
+    expect(itemWarnings(mcq)).toEqual([]);
+    expect(itemWarnings({ ...(mcq as object), correctIndex: 5 } as never)).toEqual(["The marked answer is not one of the options."]);
+    expect(itemWarnings({ ...(mcq as object), options: ["x", "X ", "y"], explanation: " " } as never)).toEqual(["Two options are the same.", "No explanation."]);
+    expect(itemWarnings({ type: "fill_blank", accepted: [], explanation: "ok" } as never)).toEqual(["No accepted answer."]);
   });
 });

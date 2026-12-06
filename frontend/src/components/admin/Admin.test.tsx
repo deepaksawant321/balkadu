@@ -8,6 +8,7 @@ const queue = vi.fn();
 const claim = vi.fn();
 const decide = vi.fn();
 const inbox = vi.fn();
+const journey = vi.fn();
 const ack = vi.fn();
 const close = vi.fn();
 vi.mock("@/lib/api/admin", async (orig) => ({
@@ -18,11 +19,12 @@ vi.mock("@/lib/api/admin", async (orig) => ({
   caseInbox: (...a: unknown[]) => inbox(...a),
   acknowledgeCase: (...a: unknown[]) => ack(...a),
   closeCase: (...a: unknown[]) => close(...a),
+  getJourneyForReview: (...a: unknown[]) => journey(...a),
 }));
 
 afterEach(() => {
   cleanup();
-  [queue, claim, decide, inbox, ack, close].forEach((m) => m.mockReset());
+  [queue, claim, decide, inbox, ack, close, journey].forEach((m) => m.mockReset());
 });
 
 const task = (over: object = {}) => ({ id: "t1", title: "Adding fractions", band: "9-12", language: "en", journeyId: "j1", journeyVersion: 2, source: "ai_generated", confidence: 0.82, reason: "low_confidence", priority: 2, status: "open", assignedTo: null, createdAt: "2026-12-05T00:00:00Z", decisionNotes: null, ...over });
@@ -99,5 +101,39 @@ describe("CaseInboxPanel", () => {
     render(<CaseInboxPanel />);
     fireEvent.click(await screen.findByRole("button", { name: "Closed" }));
     await waitFor(() => expect(inbox).toHaveBeenLastCalledWith(true));
+  });
+});
+
+describe("reading the journey before deciding", () => {
+  const content = {
+    learningObjective: "Add fractions", hook: "Pizza!", estimatedMinutes: 10, recap: "Same denominator first.",
+    cards: [{ heading: "Common denominators", body: "Make the bottoms match.", example: "1/2 = 2/4", keyTerms: [{ term: "denominator", definition: "bottom number" }] }],
+    items: [{ type: "mcq", stem: "1/2 + 1/4?", options: ["3/4", "2/6"], correctIndex: 1, difficulty: 2, explanation: "" }],
+    createPrompt: { type: "explain_back", question: "Explain it.", exemplarAnswer: "Match the bottoms.", rubricKeyIdeas: ["common denominator"], difficulty: 2 },
+    visuals: [{ notice: ["Two bars"], spec: { template: "nope" } }],
+  };
+
+  it("shows cards, answers, warnings and the model answer", async () => {
+    queue.mockResolvedValue(q([task()]));
+    journey.mockResolvedValue({ ok: true, data: { id: "j1", currentVersion: 2, difficulty: 2, latestContent: content } });
+    render(<ReviewQueuePanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read the journey" }));
+    await screen.findByText("Common denominators");
+    expect(journey).toHaveBeenCalledWith("j1");
+    screen.getByText("Right answer:");
+    screen.getByText(/Match the bottoms\./);
+    screen.getByText("⚠ No explanation.");
+    screen.getByText(/can't be drawn/);
+    screen.getByText("common denominator");
+    fireEvent.click(screen.getByRole("button", { name: "Hide the journey" }));
+    expect(screen.queryByText("Common denominators")).toBeNull();
+  });
+
+  it("shows the server's reason when the journey can't be read", async () => {
+    queue.mockResolvedValue(q([task()]));
+    journey.mockResolvedValue(problem("journey_not_found", "Journey not found."));
+    render(<ReviewQueuePanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read the journey" }));
+    await screen.findByText("Journey not found.");
   });
 });
