@@ -249,8 +249,8 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **MeOut**: `kind`, `account`, `learnerProfileId`, `activeProfileId`, `childMode`
 - **NeedsHelp**: `skillId`, `title`, `score`, `sessions`, `suggestedJourneyId`
 - **NodeCreate**: `kind`, `code`?, `subjectCode`?, `title`, `description`?, `classMin`?, `classMax`?, `parentId`?, `status`?, `categories`?
-- **NodeDetail**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `parent`, `children`, `prerequisites`, `boardTags`
-- **NodeOut**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?
+- **NodeDetail**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `effectiveCategories`?, `parent`, `children`, `prerequisites`, `boardTags`
+- **NodeOut**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `effectiveCategories`?
 - **NodeUpdate**: `title`?, `description`?, `classMin`?, `classMax`?, `status`?, `categories`?
 - **NumberLine**: `template`, `min`, `max`, `step`, `marks`?, `highlight`?, `caption`
 - **OtpRequest**: `phone`
@@ -288,7 +288,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **TimeStatus**: `limitMinutes`, `usedSeconds`, `extraSeconds`, `remainingSeconds`, `windDown`, `limitReached`
 - **Timeline**: `template`, `events`, `caption`
 - **TimelineEvent**: `when`, `what`
-- **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `score`
+- **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `effectiveCategories`?, `score`
 - **Visual**: `spec`, `notice`
 - **WeeklyGoalOut**: `weekStart`, `target`, `achieved`, `met`
 - **WeeklyPreference**: `weeklyReport`

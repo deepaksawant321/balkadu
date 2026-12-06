@@ -3559,6 +3559,13 @@
               }
             ]
           },
+          "effectiveCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effectivecategories",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3685,6 +3692,13 @@
                 "type": "null"
               }
             ]
+          },
+          "effectiveCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effectivecategories",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -5540,6 +5554,13 @@
                 "type": "null"
               }
             ]
+          },
+          "effectiveCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effectivecategories",
+            "type": "array"
           },
           "id": {
             "format": "uuid",

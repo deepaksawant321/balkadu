@@ -41,7 +41,7 @@
 | C9 | "Adults may hide gamification" setting; frontend child page Progress, Activity and Conversations tabs in live mode | Hidden in live mode today |
 | C10 | SymPy checks for `expression` answers and `math_check` claims; input moderation for explain-back text | Fallbacks exist (text compare, grader flags) |
 | C11 | Offline: lesson download for offline use (the answer queue is built) | Offline today means "pages already open" |
-| C12 | Tags inherited from chapters to skills; AI-created topics start untagged | A blocked subject can still be generated until the classifier returns categories |
+| C12 | ~~Tags inherited from chapters to skills~~ **done 2026-12-07**, and topics made on demand inherit their subject's tags. Still open: the classifier does not return categories for a new topic; the editor does not show inherited tags | A topic about a blocked theme under an untagged subject is still not blocked |
 
 ## D. Needs a decision or sign-off from you, not code
 

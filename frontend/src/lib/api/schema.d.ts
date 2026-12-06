@@ -2524,6 +2524,8 @@ export interface components {
             /** Code */
             code: string | null;
             description: components["schemas"]["I18nText"] | null;
+            /** Effectivecategories */
+            effectiveCategories?: string[];
             /**
              * Id
              * Format: uuid
@@ -2557,6 +2559,8 @@ export interface components {
             /** Code */
             code: string | null;
             description: components["schemas"]["I18nText"] | null;
+            /** Effectivecategories */
+            effectiveCategories?: string[];
             /**
              * Id
              * Format: uuid
@@ -3180,6 +3184,8 @@ export interface components {
             /** Code */
             code: string | null;
             description: components["schemas"]["I18nText"] | null;
+            /** Effectivecategories */
+            effectiveCategories?: string[];
             /**
              * Id
              * Format: uuid

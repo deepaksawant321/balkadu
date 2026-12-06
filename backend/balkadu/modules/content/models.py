@@ -48,6 +48,7 @@ class Node(Base):
     status: Mapped[str] = mapped_column(Text, server_default=FetchedValue())
     normalized_label: Mapped[str | None] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default=FetchedValue())
+    own_categories: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default=FetchedValue())
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=FetchedValue())
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=FetchedValue(), server_onupdate=FetchedValue())
 

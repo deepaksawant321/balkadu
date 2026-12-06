@@ -408,7 +408,7 @@ Project setup, platform kernel, authentication, learner profiles and consent, su
   - **Blocked categories** (migration 0019 `content.nodes.categories`): staff tag a node through `categories` on node create and update (codes from `policy.BLOCKABLE_CATEGORIES`, validated in the API); journeys take their node's categories. For a child, nodes overlapping `controls.blocked_categories` leave the catalogue and library lookup, a journey of such a node cannot be opened or started (404; a lesson already open stays open), they are not recommended (next, practise, review, continue), and a typed topic that lands on a blocked node is refused (`topic_blocked`) instead of being generated.
 - **Tests:** 19 follow-up tests, 6 category tests. Full suite: see the changelog.
 - **Outstanding:**
-  - categories are on the node itself: a tag on a chapter or subject is not inherited by its skills, and a topic node the AI creates on demand starts untagged, so a blocked subject can still be generated until the classifier returns categories;
+  - ~~categories are on the node itself~~ tags now flow down (migration 0021): a tag on a subject or chapter covers its skills, and an on-demand topic inherits its subject's tags. An on-demand topic is still not tagged by what it is about until the classifier returns categories; the content editor does not show inherited tags yet;
   - the category list is still an assumption (Q-19);
   - the teen notice for conversation review (above), and no Hindi or Marathi text for the fixed follow-up messages (the client renders them from the status codes);
   - follow-up output is not yet reviewed against labelled samples (evals); thresholds (confidence 0.4, moderation scores) are [A];
