@@ -33,6 +33,17 @@ h3 {
   outline-offset: 2px;
 }
 
+/* A field drawn as one box (icon or prefix + input) rings the box, not the input inside it. Plain CSS, not
+   utilities: the ring above is unlayered, so Tailwind's outline-none cannot switch it off. */
+.bk-field:has(input:focus-visible) {
+  outline: 3px solid var(--bk-color-brand-marigold);
+  outline-offset: 2px;
+}
+
+.bk-field input:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -41,6 +41,15 @@ _BLOCKED_FINISH = {
 }
 # Keys Gemini's JSON-schema support doesn't need or may reject; Pydantic re-validates anyway.
 _DROP_KEYS = {"title", "default", "examples", "additionalProperties"}
+# Size limits make Gemini reject a large schema ("too many states for serving"), so they are told
+# to the model in words instead; Pydantic still enforces them on the answer.
+_LIMITS = {
+    "minLength": "At least {} characters.",
+    "maxLength": "At most {} characters.",
+    "minItems": "At least {} entries.",
+    "maxItems": "At most {} entries.",
+}
+_DROP_KEYS |= {*_LIMITS, "pattern"}
 
 
 def safety_settings(tier: str) -> list[types.SafetySetting]:
@@ -67,9 +76,28 @@ def to_gemini_schema(model: type[BaseModel]) -> dict[str, Any]:
                 merged = {**walk(options[0]), "nullable": True}
                 merged.update({k: walk(v) for k, v in node.items() if k not in ("anyOf", *_DROP_KEYS)})
                 return merged
-        return {k: walk(v) for k, v in node.items() if k not in _DROP_KEYS}
+        # Under `properties` the keys are field names (a lesson has a `title`), not schema keywords.
+        out = {
+            k: {name: walk(sub) for name, sub in v.items()} if k == "properties" else walk(v)
+            for k, v in node.items()
+            if k not in _DROP_KEYS
+        }
+        if said := [words.format(node[k]) for k, words in _LIMITS.items() if k in node]:
+            out["description"] = " ".join([*([out["description"]] if "description" in out else []), *said])
+        return out
 
     return walk(schema)
+
+
+def thinking_config(model: str, budget: int | None) -> types.ThinkingConfig | None:
+    """Gemini 2.x takes a token budget. Gemini 3 rejects "0 = off" and takes a level instead:
+    minimal on Flash-Lite, low on the others, which have no minimal."""
+    if budget is None:
+        return None
+    if budget == 0 and model.startswith("gemini-3"):
+        level = types.ThinkingLevel.MINIMAL if "flash-lite" in model else types.ThinkingLevel.LOW
+        return types.ThinkingConfig(thinking_level=level)
+    return types.ThinkingConfig(thinking_budget=budget)
 
 
 def _transient(code: int | None) -> bool:
@@ -89,11 +117,7 @@ class GeminiProvider:
             response_mime_type="application/json",
             response_json_schema=to_gemini_schema(req.response_model),
             safety_settings=safety_settings(req.safety_tier),
-            thinking_config=(
-                types.ThinkingConfig(thinking_budget=req.model.thinking_budget)
-                if req.model.thinking_budget is not None
-                else None
-            ),
+            thinking_config=thinking_config(req.model.model, req.model.thinking_budget),
         )
         contents = [types.Content(role=m.role, parts=[types.Part(text=m.content)]) for m in req.messages]
         try:

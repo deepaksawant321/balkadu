@@ -113,6 +113,44 @@
         "title": "AnalyticsSummary",
         "type": "object"
       },
+      "AnsweredItem": {
+        "additionalProperties": false,
+        "description": "What the learner has already done with one item, so a resumed lesson carries on from there.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "itemId": {
+            "format": "uuid",
+            "title": "Itemid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "attempts",
+          "finished",
+          "correct"
+        ],
+        "title": "AnsweredItem",
+        "type": "object"
+      },
       "AttemptResult": {
         "additionalProperties": false,
         "properties": {
@@ -1967,6 +2005,16 @@
               }
             ],
             "title": "Strengths"
+          },
+          "support": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Support"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3559,6 +3607,13 @@
               }
             ]
           },
+          "effectiveCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effectivecategories",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3685,6 +3740,13 @@
                 "type": "null"
               }
             ]
+          },
+          "effectiveCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effectivecategories",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -4805,6 +4867,13 @@
       "SessionOut": {
         "additionalProperties": false,
         "properties": {
+          "answered": {
+            "items": {
+              "$ref": "#/components/schemas/AnsweredItem"
+            },
+            "title": "Answered",
+            "type": "array"
+          },
           "badges": {
             "items": {
               "type": "string"
@@ -5359,6 +5428,28 @@
         "title": "SubjectOut",
         "type": "object"
       },
+      "Support": {
+        "additionalProperties": false,
+        "properties": {
+          "helplines": {
+            "items": {
+              "$ref": "#/components/schemas/Helpline"
+            },
+            "title": "Helplines",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "helplines"
+        ],
+        "title": "Support",
+        "type": "object"
+      },
       "TimeLimitRange": {
         "additionalProperties": false,
         "properties": {
@@ -5540,6 +5631,13 @@
                 "type": "null"
               }
             ]
+          },
+          "effectiveCategories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effectivecategories",
+            "type": "array"
           },
           "id": {
             "format": "uuid",

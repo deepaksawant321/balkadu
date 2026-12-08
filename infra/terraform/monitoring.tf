@@ -147,3 +147,44 @@ resource "google_monitoring_alert_policy" "scheduler_failed" {
     }
   }
 }
+
+# A parent alert that used its last attempt is never sent: someone has to look. A single failed send is
+# retried by the next run and is not an alarm, so the job only exits non-zero when a message gave up.
+resource "google_monitoring_alert_policy" "dispatch_gave_up" {
+  display_name          = "${local.prefix}: a parent alert could not be sent"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "Dispatch job failed"
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/job/completed_execution_count\" AND resource.type=\"cloud_run_job\" AND resource.label.job_name=\"${google_cloud_run_v2_job.dispatch.name}\" AND metric.label.result=\"failed\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0
+      duration        = "0s"
+      aggregations {
+        alignment_period   = "3600s"
+        per_series_aligner = "ALIGN_DELTA"
+      }
+    }
+  }
+}
+
+resource "google_monitoring_alert_policy" "dispatch_scheduler_failed" {
+  display_name          = "${local.prefix}: the scheduler could not start the alert dispatch"
+  combiner              = "OR"
+  notification_channels = local.channels
+
+  conditions {
+    display_name = "Scheduler error"
+    condition_matched_log {
+      filter = "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"${google_cloud_scheduler_job.dispatch.name}\" AND severity>=ERROR"
+    }
+  }
+
+  alert_strategy {
+    notification_rate_limit {
+      period = "3600s"
+    }
+  }
+}

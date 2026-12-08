@@ -54,7 +54,8 @@ def to_out(node: Node) -> NodeOut:
         class_min=node.class_min,
         class_max=node.class_max,
         status=node.status,
-        categories=list(node.categories or []),
+        categories=list(node.own_categories or []),
+        effective_categories=list(node.categories or []),
     )
 
 
@@ -175,6 +176,13 @@ async def search_topics(session: AsyncSession, q: str, *, subject: str | None, l
     return [TopicHit(**to_out(n).model_dump(), score=round(float(s or 0), 4)) for n, s in rows]
 
 
+async def refresh_categories(session: AsyncSession, node: Node) -> None:
+    """Recompute the effective categories of a node and everything under it (migration 0021),
+    and reload the node so the caller sees them."""
+    await session.execute(text("SELECT content.refresh_categories(:n)"), {"n": node.id})
+    await session.refresh(node, ["categories"])
+
+
 # =============================================================================
 # Staff writes (admin API; audited)
 # =============================================================================
@@ -197,6 +205,7 @@ async def create_node(session: AsyncSession, ctx: AuthContext, data: NodeCreate,
         class_min=data.class_min,
         class_max=data.class_max,
         status=data.status,
+        own_categories=list(data.categories),
         categories=list(data.categories),
         normalized_label=normalise_label(data.title.en) if data.kind == "topic" else None,
     )
@@ -206,6 +215,7 @@ async def create_node(session: AsyncSession, ctx: AuthContext, data: NodeCreate,
         if parent is not None:
             session.add(NodeEdge(from_node=node.id, to_node=parent.id, relation="part_of", weight=1.0))
             await session.flush()
+        await refresh_categories(session, node)
     except IntegrityError as exc:
         raise Conflict("A topic with this code or label already exists.", code="node_exists") from exc
     await audit(
@@ -235,7 +245,7 @@ async def update_node(
     if "description" in changes:
         node.description = patch.description.model_dump(exclude_none=True) if patch.description else None
     if "categories" in changes:
-        node.categories = list(patch.categories or [])
+        node.own_categories = list(patch.categories or [])
     for f in ("class_min", "class_max", "status"):
         if f in changes:
             if f == "status" and changes[f] is None:
@@ -245,6 +255,8 @@ async def update_node(
         raise Unprocessable("class_min must be ≤ class_max.", code="class_range_invalid")
     try:
         await session.flush()
+        if "categories" in changes:
+            await refresh_categories(session, node)
     except IntegrityError as exc:
         raise Conflict("A topic with this label already exists.", code="node_exists") from exc
     await audit(
@@ -381,4 +393,5 @@ async def find_or_create_topic_node(session: AsyncSession, label: str, subject_c
     )
     session.add(node)
     await session.flush()
+    await refresh_categories(session, node)  # inherits the subject's tags
     return node

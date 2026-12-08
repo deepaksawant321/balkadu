@@ -116,7 +116,7 @@ export function LearnCatalogue() {
         <label htmlFor="search" className="sr-only">
           Search topics
         </label>
-        <div className="flex items-center gap-2 rounded-card border-2 border-line bg-surface px-3 shadow-1 focus-within:border-ink">
+        <div className="bk-field flex items-center gap-2 rounded-card border-2 border-line bg-surface px-3 shadow-1 focus-within:border-ink">
           <Icon name="search" className="text-text-muted" />
           <input
             id="search"

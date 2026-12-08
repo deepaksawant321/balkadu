@@ -25,6 +25,11 @@ type View =
 /** Typed topic → ready lesson, or a generation job we follow until it is ready or stops. */
 export function LiveCreate() {
   const topic = (useSearchParams().get("topic") ?? "").trim();
+  // Keyed by topic: picking another one starts from "looking", not the last answer.
+  return <CreateTopic key={topic} topic={topic} />;
+}
+
+function CreateTopic({ topic }: { topic: string }) {
   const router = useRouter();
   const demo = useDemo();
   const [view, setView] = useState<View>({ kind: "working", status: "resolving", slow: false });

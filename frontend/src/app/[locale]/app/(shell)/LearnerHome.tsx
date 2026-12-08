@@ -62,6 +62,10 @@ export function LearnerHome() {
           { type: "curiosity", title: "Why does the monsoon arrive in June?", reason: 'Because you liked "Clouds and rain".', minutes: 9 },
         ];
 
+  // No suggestion yet: offer other ready lessons instead, without an invented reason.
+  const others = LIVE && !recs.length ? catalogue.filter((c) => c.id !== continueJ?.id).slice(0, 3) : [];
+  const showUpNext = !firstRun && !(LIVE && (live.loading || live.error)) && (recs.length > 0 || others.length > 0);
+
   const learn = (topic: string) => {
     if (LIVE) return router.push(`/app/learn?q=${encodeURIComponent(topic)}`);
     const match = CATALOGUE.find((c) => c.title.toLowerCase().includes(topic.toLowerCase().replace("?", "").slice(0, 12)));
@@ -144,14 +148,18 @@ export function LearnerHome() {
         )}
 
         {/* Up next */}
-        {!firstRun && (
+        {showUpNext && (
           <section aria-labelledby="upnext">
             <h2 id="upnext" className="text-h3 font-bold text-ink">
               Up next for you
             </h2>
+            {others.length > 0 && <p className="mt-1 text-text-muted">Other lessons you can try</p>}
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {recs.map((r) => (
                 <RecommendationCard key={r.title} rec={r} />
+              ))}
+              {others.map((c) => (
+                <JourneyCard key={c.id} item={c} />
               ))}
             </div>
           </section>
@@ -173,7 +181,7 @@ export function LearnerHome() {
               <label htmlFor="learn-q" className="sr-only">
                 Topic
               </label>
-              <div className="flex flex-1 items-center gap-2 rounded-card border-2 border-line bg-surface-2 px-3 focus-within:border-ink">
+              <div className="bk-field flex flex-1 items-center gap-2 rounded-card border-2 border-line bg-surface-2 px-3 focus-within:border-ink">
                 <Icon name="search" size={20} className="text-text-muted" />
                 <input
                   id="learn-q"

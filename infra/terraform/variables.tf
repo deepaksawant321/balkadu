@@ -126,6 +126,12 @@ variable "nightly_schedule" {
   default     = "30 2 * * *"
 }
 
+variable "dispatch_schedule" {
+  description = "Cron (in Asia/Kolkata time) for the job that sends queued parent alerts between nightly runs."
+  type        = string
+  default     = "*/10 * * * *"
+}
+
 variable "alert_email" {
   description = "Where alerts go. Add a phone push or SMS channel in the console for the P1 alerts."
   type        = string

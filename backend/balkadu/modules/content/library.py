@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func, select, text, update
+from sqlalchemy import case, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from balkadu.modules.content.journey_schema import (
@@ -186,6 +186,7 @@ async def _store_version(
     model: str | None = None,
     validation_summary: dict[str, Any] | None = None,
     verified_positions: frozenset[int] = frozenset(),
+    skill_id: UUID | None = None,
 ) -> None:
     all_items: list[Any] = [*content.items]
     if content.create_prompt is not None:
@@ -212,6 +213,7 @@ async def _store_version(
     now = utcnow()
     for position, item in enumerate(all_items, 1):
         row = Item(journey_id=journey.id, journey_version=version, **_item_row(item, position))
+        row.skill_id = skill_id
         if position in verified_positions and row.activity_type in ("mcq", "matching", "fill_blank"):
             row.key_status, row.verification_method, row.verified_at = "verified", "verifier_agreement", now
         session.add(row)
@@ -283,6 +285,25 @@ async def queue_review(session: AsyncSession, journey_id: UUID, version: int, re
     )
 
 
+MATCHABLE_SKILLS = 60  # [A] replace with a nearest-by-embedding shortlist when the graph outgrows it
+CLASSES_BY_BAND = {"13-17": (8, 12)}  # adults: any class
+
+
+async def skills_for_matching(session: AsyncSession, topic_node_id: UUID, band: str) -> list[Node]:
+    """Active skills a new lesson under `topic_node_id` may be tagged with: same subject, and a
+    class range that fits the learner's age."""
+    topic = await session.get(Node, topic_node_id)
+    if topic is None:
+        return []
+    stmt = select(Node).where(Node.kind == "skill", Node.status == "active", Node.subject_code == topic.subject_code)
+    if band in CLASSES_BY_BAND:
+        lo, hi = CLASSES_BY_BAND[band]
+        stmt = stmt.where(
+            or_(Node.class_min.is_(None), Node.class_min <= hi), or_(Node.class_max.is_(None), Node.class_max >= lo)
+        )
+    return list((await session.execute(stmt.order_by(Node.code).limit(MATCHABLE_SKILLS))).scalars())
+
+
 async def store_generated(
     session: AsyncSession,
     *,
@@ -295,6 +316,7 @@ async def store_generated(
     verified_positions: frozenset[int],
     validation_summary: dict[str, Any],
     confidence: float | None,
+    skill_id: UUID | None = None,
 ) -> Journey:
     """Store an AI-generated journey that passed automated validation as `library_auto`,
     published for reuse by later learners of the same band (FR-M2-05). The database refuses
@@ -323,6 +345,7 @@ async def store_generated(
         model=provenance.model,
         validation_summary=validation_summary,
         verified_positions=verified_positions,
+        skill_id=skill_id,
     )
     journey.current_version = 1
     journey.status = "published"

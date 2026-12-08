@@ -69,6 +69,17 @@ class VerifiedPair(TaskOutput):
     right: str = Field(max_length=80)
 
 
+class SkillMatch(TaskOutput):
+    code: str = Field(max_length=80)
+    confidence: float = Field(ge=0, le=1)
+
+
+class SkillMatches(TaskOutput):
+    """graph.map_topic (LEARNING_INTELLIGENCE §3): which listed skills a new lesson practises."""
+
+    matches: list[SkillMatch] = Field(default_factory=list, max_length=2)
+
+
 class VerifierItem(TaskOutput):
     position: int = Field(ge=1, le=20)
     solvable: bool
@@ -120,6 +131,7 @@ class RubricJudgement(TaskOutput):
     strengths: str = Field(max_length=240)
     one_improvement: str = Field(max_length=240)
     off_topic_or_unsafe: bool
+    self_harm_signal: bool = False  # the service opens a safety case; the text is never graded or kept
     confidence: float = Field(ge=0, le=1)
 
 

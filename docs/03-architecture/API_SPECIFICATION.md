@@ -178,6 +178,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **AccountOut**: `id`, `locale`, `phoneMasked`, `isStaff`
 - **ActiveProfileSet**: `profileId`, `childMode`?
 - **AnalyticsSummary**: `periodStart`, `periodEnd`, `events`, `totals`, `activeLearners`, `returningLearners`
+- **AnsweredItem**: `itemId`, `attempts`, `finished`, `correct`
 - **AttemptResult**: `attemptId`, `itemId`, `attemptNo`, `correct`, `finished`, `triesLeft`, `reveal`, `correctAnswer`, `explanation`, `practiceOnly`, `grading`, `xpAwarded`?, `mastery`?, `badges`?
 - **AttemptSubmit**: `sessionId`, `itemId`, `attemptNo`, `response`, `hintsUsed`?, `timeMs`?, `answeredAt`
 - **BadgeOut**: `code`, `title`, `description`, `artKey`, `earned`, `awardedAt`, `seen`
@@ -217,7 +218,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **FollowupResult**: `followup`, `message`, `helplines`?, `usedToday`, `limit`
 - **GenerationQueued**: `resolution`, `jobId`, `status`, `allowanceRemaining`
 - **GoalUpdate**: `target`
-- **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`
+- **GradingOut**: `score`, `counted`, `label`, `strengths`, `improvement`, `support`?
 - **Heartbeat**: `seconds`
 - **Helpline**: `name`, `number`
 - **I18nText**: `en`, `hi`?, `mr`?
@@ -249,8 +250,8 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **MeOut**: `kind`, `account`, `learnerProfileId`, `activeProfileId`, `childMode`
 - **NeedsHelp**: `skillId`, `title`, `score`, `sessions`, `suggestedJourneyId`
 - **NodeCreate**: `kind`, `code`?, `subjectCode`?, `title`, `description`?, `classMin`?, `classMax`?, `parentId`?, `status`?, `categories`?
-- **NodeDetail**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `parent`, `children`, `prerequisites`, `boardTags`
-- **NodeOut**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?
+- **NodeDetail**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `effectiveCategories`?, `parent`, `children`, `prerequisites`, `boardTags`
+- **NodeOut**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `effectiveCategories`?
 - **NodeUpdate**: `title`?, `description`?, `classMin`?, `classMax`?, `status`?, `categories`?
 - **NumberLine**: `template`, `min`, `max`, `step`, `marks`?, `highlight`?, `caption`
 - **OtpRequest**: `phone`
@@ -274,7 +275,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **ReviewTaskOut**: `id`, `journeyId`, `journeyVersion`, `title`, `band`, `language`, `source`, `confidence`, `reason`, `priority`, `status`, `assignedTo`, `createdAt`, `decisionNotes`
 - **RewardsOut**: `xpTotal`, `level`, `dailyXp`, `weeklyGoal`, `badges`, `streak`
 - **SelfProfileCreate**: `displayName`, `preferredLanguage`?, `interests`?
-- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `itemsScored`, `itemsCorrect`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`, `xpAwarded`?, `badges`?
+- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `itemsScored`, `itemsCorrect`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`, `answered`?, `xpAwarded`?, `badges`?
 - **SessionStart**: `journeyId`, `origin`?
 - **SessionUpdate**: `currentStep`?, `currentItem`?, `status`?
 - **SignupDetails**: `birthYear`, `birthMonth`, `locale`?, `acceptTerms`, `termsVersion`
@@ -284,11 +285,12 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **StepView**: `kind`, `hook`?, `cards`?, `visuals`?, `itemPositions`?, `recap`?
 - **StreakOut**: `currentDays`, `longestDays`
 - **SubjectOut**: `code`, `name`, `sortOrder`, `isCuriosity`
+- **Support**: `message`, `helplines`
 - **TimeLimitRange**: `min`, `max`, `required`
 - **TimeStatus**: `limitMinutes`, `usedSeconds`, `extraSeconds`, `remainingSeconds`, `windDown`, `limitReached`
 - **Timeline**: `template`, `events`, `caption`
 - **TimelineEvent**: `when`, `what`
-- **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `score`
+- **TopicHit**: `id`, `kind`, `code`, `subjectCode`, `title`, `description`, `classMin`, `classMax`, `status`, `categories`?, `effectiveCategories`?, `score`
 - **Visual**: `spec`, `notice`
 - **WeeklyGoalOut**: `weekStart`, `target`, `achieved`, `met`
 - **WeeklyPreference**: `weeklyReport`

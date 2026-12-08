@@ -71,6 +71,15 @@ class SessionUpdate(ApiModel):
     status: Literal["completed", "abandoned"] | None = None
 
 
+class AnsweredItem(ApiModel):
+    """What the learner has already done with one item, so a resumed lesson carries on from there."""
+
+    item_id: UUID
+    attempts: int
+    finished: bool  # no more attempts on this item
+    correct: bool | None  # of the latest attempt; None where there is no right or wrong
+
+
 class SessionOut(ApiModel):
     id: UUID
     journey_id: UUID
@@ -89,6 +98,7 @@ class SessionOut(ApiModel):
     # False when the journey was unpublished after this session started: the app shows
     # "This lesson is being improved", keeps progress and offers an alternative.
     journey_available: bool
+    answered: list[AnsweredItem] = Field(default_factory=list)
     # Set on the response that completes a session (FR-M5-01); 0 and [] on every other read.
     xp_awarded: int = 0
     badges: list[str] = Field(default_factory=list)

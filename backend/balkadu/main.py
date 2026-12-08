@@ -70,7 +70,7 @@ def create_app(
     app.state.settings = settings
     app.state.db = db or Database(settings)
     app.state.kv = kv or (RedisKV(settings.redis_url) if settings.redis_url else InMemoryKV())
-    app.state.sms = sms or build_sms_sender(settings.sms_provider)
+    app.state.sms = sms or build_sms_sender(settings.sms_provider, env=settings.env)
     app.state.email = email or build_email_sender(settings.email_provider)
     app.state.consent_verifier = consent_verifier or build_verifier(settings.consent_method)
     # Every model call goes through this one gateway (FR-P1-01).

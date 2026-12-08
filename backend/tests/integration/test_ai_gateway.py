@@ -321,6 +321,17 @@ async def test_timeout(db: Database, engine: AsyncEngine) -> None:
     assert {c["outcome"] for c in await _calls(engine)} == {"timeout"}
 
 
+async def test_timeout_scale_allows_a_slow_provider(db: Database) -> None:
+    class Slow(FakeProvider):
+        async def generate(self, req: ProviderRequest) -> RawGeneration:
+            await asyncio.sleep(0.3)
+            return await super().generate(req)
+
+    spec = replace(TASKS[0], timeout_s=0.05)
+    gw = _gateway(Slow().script(TASK, GOOD), registry=PromptRegistry(tasks=(spec,)), timeout_scale=40)
+    await _run(db, gw)
+
+
 async def test_safety_block_is_not_retried(db: Database, engine: AsyncEngine) -> None:
     breaker = CircuitBreaker(threshold=1)
     fake = FakeProvider().script(TASK, SafetyBlocked("finish:SAFETY"))

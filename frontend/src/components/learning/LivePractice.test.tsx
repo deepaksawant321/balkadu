@@ -98,3 +98,34 @@ describe("LivePractice", () => {
     expect(pendingCount()).toBe(0);
   });
 });
+
+describe("LivePractice on a resumed lesson", () => {
+  const second: ItemView = { ...mcq, id: "i2", position: 2, prompt: { stem: "Which is smaller?", options: ["1/3", "1/4"] } };
+  const answered = (over: object) => ({ itemId: "i1", attempts: 1, finished: true, correct: true, ...over });
+  const choose = () => {
+    fireEvent.click(screen.getByRole("radio", { name: /1\/3/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+  };
+
+  it("starts at the first question still open", () => {
+    render(<LivePractice sessionId="s1" items={[mcq, second]} answered={[answered({})]} onDone={vi.fn()} />);
+    screen.getByText("Which is smaller?");
+    screen.getByText("2 of 2");
+  });
+
+  it("sends the second try when the first one was wrong", async () => {
+    submit.mockResolvedValue(result({ attemptNo: 2, correct: true, finished: true }));
+    render(<LivePractice sessionId="s1" items={[mcq]} answered={[answered({ finished: false, correct: false })]} onDone={vi.fn()} />);
+    choose();
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    expect(submit.mock.calls[0]![0]).toMatchObject({ itemId: "i1", attemptNo: 2 });
+  });
+
+  it("lets the learner carry on when every question is already answered", () => {
+    const done = vi.fn();
+    render(<LivePractice sessionId="s1" items={[mcq]} answered={[answered({})]} onDone={done} />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(done).toHaveBeenCalledWith([{ itemId: "i1", correct: true, scored: true, xp: 0, badges: [], mastery: null }]);
+    expect(submit).not.toHaveBeenCalled();
+  });
+});

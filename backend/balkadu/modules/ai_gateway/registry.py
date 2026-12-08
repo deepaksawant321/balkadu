@@ -31,6 +31,7 @@ from balkadu.modules.ai_gateway.schemas import (
     JourneyStage2,
     ModerationResult,
     RubricJudgement,
+    SkillMatches,
     TopicClassification,
     VerifierBatch,
 )
@@ -146,11 +147,23 @@ TASKS: tuple[TaskSpec, ...] = (
         allowed_bands=TEEN_AND_ADULT,
         learner_fields=frozenset({"content"}),
     ),
+    # Tags a new lesson with a reviewed skill so its answers build mastery (FR-M4-02). Optional:
+    # the lesson is kept when this fails.
+    TaskSpec(
+        task="graph.map_topic",
+        version="v1",
+        response_model=SkillMatches,
+        route=(RouteEntry("flash_lite", temperature=0.0, max_output_tokens=300),),
+        input_tokens_max=3000,
+        timeout_s=8,
+        allowed_bands=TEEN_AND_ADULT,
+        learner_fields=frozenset({"lesson"}),
+    ),
     # Explain-it-back grading (FR-M3-05), 13+ and adults only (D-012). Interactive: the
     # learner waits for the feedback. Not cached: each answer is different.
     TaskSpec(
         task="explain.grade",
-        version="v1",
+        version="v2",  # v2: adds the self-harm flag
         response_model=RubricJudgement,
         route=(RouteEntry("flash_lite", temperature=0.0, max_output_tokens=500),),
         input_tokens_max=1500,

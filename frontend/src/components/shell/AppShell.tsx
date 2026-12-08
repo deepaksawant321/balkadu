@@ -8,9 +8,11 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { PinSheet } from "@/components/ui/PinPad";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { LIVE } from "@/lib/api/auth";
 import { cn } from "@/lib/cn";
 import { BAND_LABEL } from "@/lib/demo/data";
 import { useDemo } from "@/lib/demo/store";
+import { useShellProfile, useSignOut, type ShellProfile } from "@/lib/learner/useAccountSession";
 import { skinFor } from "@/lib/skins";
 
 const NAV: { href: string; key: "home" | "learn" | "skills" | "rewards"; icon: IconName }[] = [
@@ -37,9 +39,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Nav");
   const pathname = usePathname();
   const demo = useDemo();
-  const { profile } = demo;
+  const profile = useShellProfile(pathname);
   const isActive = (href: string) => (href === "/app" ? pathname === "/app" : pathname.startsWith(href));
-  const showAllowance = profile.band === "13-17" || profile.band === "18+";
+  // The API reports questions used only inside a lesson, so live mode shows no count here.
+  const showAllowance = !LIVE && (profile.band === "13-17" || profile.band === "18+");
 
   return (
     <SkinRoot band={profile.band}>
@@ -91,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {demo.questionsLeft} questions left
                 </span>
               )}
-              <ProfileMenu />
+              <ProfileMenu profile={profile} />
             </div>
           </div>
         </header>
@@ -126,14 +129,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ProfileMenu() {
+function ProfileMenu({ profile }: { profile: ShellProfile }) {
   const t = useTranslations("Nav");
   const demo = useDemo();
   const router = useRouter();
+  const { signOut, error } = useSignOut();
   const [open, setOpen] = useState(false);
   const [pin, setPin] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const isChild = demo.profile.role === "child";
+  // Child mode is demo-only so far; a demo child left in storage must not hide Sign out in live mode.
+  const isChild = !LIVE && demo.profile.role === "child";
 
   useEffect(() => {
     if (!open) return;
@@ -161,20 +166,20 @@ function ProfileMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Profile: ${demo.profile.name}`}
+        aria-label={`Profile: ${profile.name}`}
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1 rounded-pill p-0.5 hover:bg-surface-2"
       >
-        <Avatar profile={demo.profile} size={38} />
+        <Avatar profile={profile} size={38} />
         <Icon name="chevronDown" size={16} className="hidden text-text-muted sm:block" />
       </button>
       {open && (
         <div role="menu" className="bk-fade absolute right-0 mt-2 w-64 overflow-hidden rounded-card border border-line bg-surface shadow-3">
           <div className="flex items-center gap-3 border-b border-line p-4">
-            <Avatar profile={demo.profile} size={40} />
+            <Avatar profile={profile} size={40} />
             <div>
-              <p className="font-bold text-ink">{demo.profile.name}</p>
-              <p className="text-caption text-text-muted">{BAND_LABEL[demo.profile.band]}</p>
+              <p className="font-bold text-ink">{profile.name}</p>
+              <p className="text-caption text-text-muted">{profile.id && BAND_LABEL[profile.band]}</p>
             </div>
           </div>
           <ul className="py-1">
@@ -190,17 +195,16 @@ function ProfileMenu() {
               {t("settings")}
             </MenuItem>
             {!isChild && (
-              <MenuItem
-                icon="logOut"
-                onClick={() => {
-                  demo.signOut();
-                  router.push("/");
-                }}
-              >
+              <MenuItem icon="logOut" onClick={signOut}>
                 {t("signOut")}
               </MenuItem>
             )}
           </ul>
+          {error && (
+            <p role="alert" className="border-t border-line p-4 text-small font-semibold text-retry">
+              {error}
+            </p>
+          )}
         </div>
       )}
       <PinSheet

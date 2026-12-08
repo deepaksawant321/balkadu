@@ -48,7 +48,21 @@ export function LiveExplain({ sessionId, item, onDone }: { sessionId: string; it
         {len}/{MAX} {len > 0 && len < MIN && `· at least ${MIN} characters`}
       </p>
 
-      {g && (
+      {g?.support && (
+        <div role="status" className="bk-rise mt-4 rounded-card border border-line bg-surface p-5">
+          <p className="font-bold text-ink">We are here for you</p>
+          <p className="mt-2 text-text">{g.support.message}</p>
+          <ul className="mt-3 space-y-1 text-text">
+            {g.support.helplines.map((h) => (
+              <li key={h.number}>
+                {h.name}: <strong>{h.number}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {g && !g.support && (
         <div className="bk-rise mt-4 rounded-card border border-line bg-surface p-5" aria-live="polite">
           <div className="flex items-center justify-between">
             <p className="font-bold text-ink">Feedback</p>

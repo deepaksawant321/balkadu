@@ -292,12 +292,13 @@ async def test_explain_back_graded_and_counted(client: AsyncClient, sms: Capture
         "label": "graded",
         "strengths": GRADE["strengths"],
         "improvement": GRADE["one_improvement"],
+        "support": None,
     }
     assert r.json()["practiceOnly"] is False and r.json()["reveal"] is False
     (ev,) = await _evidence(client, ctx)
     assert ev.source == "explain_back" and ev.correct and float(ev.weight) == pytest.approx(0.9)
     row = (await sql(client, "SELECT rubric_score, counted, prompt_version FROM activities.gradings")).one()
-    assert (row.rubric_score, row.counted, row.prompt_version) == (3, True, "v1")
+    assert (row.rubric_score, row.counted, row.prompt_version) == (3, True, "v2")
     (req,) = [q for q in _fake(client).requests if q.task == "explain.grade"]
     assert "<learner_input>" in req.messages[0].content and "Split into 3 parts" not in req.messages[0].content
 
@@ -387,3 +388,19 @@ async def test_report_needs_the_learners_session(client: AsyncClient, sms: Captu
     other["session"] = str(uuid4())
     r = await post(client, f"/api/v1/activities/items/{ctx['items'][1]['id']}/reports", {"sessionId": other["session"]})
     assert r.status_code == 404
+
+
+async def test_session_says_which_items_are_answered(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str
+) -> None:
+    """A resumed lesson must not ask again for an answer the server already has."""
+    ctx = await _setup(client, sms, notice_id)
+    assert (await _session(client, ctx))["answered"] == []
+    await _attempt(client, ctx, 1, _mcq_answer(ctx, 1, WRONG))
+    item = ctx["items"][1]["id"]
+    assert (await _session(client, ctx))["answered"] == [
+        {"itemId": item, "attempts": 1, "finished": False, "correct": False}
+    ]
+    await _attempt(client, ctx, 1, _mcq_answer(ctx, 1, RIGHT), attemptNo=2)
+    r = await post(client, "/api/v1/studio/sessions", {"journeyId": ctx["journey"]["id"]})  # resume
+    assert r.json()["answered"] == [{"itemId": item, "attempts": 2, "finished": True, "correct": True}]

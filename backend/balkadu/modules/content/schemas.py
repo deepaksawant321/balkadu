@@ -58,7 +58,8 @@ class NodeOut(ApiModel):
     class_min: int | None
     class_max: int | None
     status: Literal["draft", "active", "retired"]
-    categories: list[str] = Field(default_factory=list)  # parent-blockable codes (Q-19)
+    categories: list[str] = Field(default_factory=list)  # tags staff set on this node (Q-19)
+    effective_categories: list[str] = Field(default_factory=list)  # own tags plus those of its ancestors
 
 
 class NodeDetail(NodeOut):

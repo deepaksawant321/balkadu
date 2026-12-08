@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import Field
 
+from balkadu.modules.followups.schemas import Helpline
 from balkadu.platform.schema import ApiModel
 
 
@@ -25,6 +26,11 @@ class AttemptSubmit(ApiModel):
     answered_at: datetime  # client time of the answer (offline sync); clamped to [now − 30 d, now + 5 min]
 
 
+class Support(ApiModel):
+    message: str
+    helplines: list[Helpline]
+
+
 class GradingOut(ApiModel):
     """Explain-it-back feedback (FR-M3-05). `label` "practice_feedback": shown, but the grade
     doesn't count (low confidence or not a gradeable answer)."""
@@ -34,6 +40,9 @@ class GradingOut(ApiModel):
     label: Literal["graded", "practice_feedback"]
     strengths: str | None
     improvement: str | None
+    # Set only when the text suggests the learner may be in danger: a supportive message with
+    # helplines replaces the feedback (FR-M7-05). The words themselves are not kept.
+    support: Support | None = None
 
 
 class AttemptResult(ApiModel):

@@ -1288,6 +1288,23 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * AnsweredItem
+         * @description What the learner has already done with one item, so a resumed lesson carries on from there.
+         */
+        AnsweredItem: {
+            /** Attempts */
+            attempts: number;
+            /** Correct */
+            correct: boolean | null;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Itemid
+             * Format: uuid
+             */
+            itemId: string;
+        };
         /** AttemptResult */
         AttemptResult: {
             /**
@@ -1982,6 +1999,7 @@ export interface components {
             score: number | null;
             /** Strengths */
             strengths: string | null;
+            support?: components["schemas"]["Support"] | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2524,6 +2542,8 @@ export interface components {
             /** Code */
             code: string | null;
             description: components["schemas"]["I18nText"] | null;
+            /** Effectivecategories */
+            effectiveCategories?: string[];
             /**
              * Id
              * Format: uuid
@@ -2557,6 +2577,8 @@ export interface components {
             /** Code */
             code: string | null;
             description: components["schemas"]["I18nText"] | null;
+            /** Effectivecategories */
+            effectiveCategories?: string[];
             /**
              * Id
              * Format: uuid
@@ -2935,6 +2957,8 @@ export interface components {
         };
         /** SessionOut */
         SessionOut: {
+            /** Answered */
+            answered?: components["schemas"]["AnsweredItem"][];
             /** Badges */
             badges?: string[];
             /** Completedat */
@@ -3126,6 +3150,13 @@ export interface components {
             /** Sortorder */
             sortOrder: number;
         };
+        /** Support */
+        Support: {
+            /** Helplines */
+            helplines: components["schemas"]["Helpline"][];
+            /** Message */
+            message: string;
+        };
         /** TimeLimitRange */
         TimeLimitRange: {
             /** Max */
@@ -3180,6 +3211,8 @@ export interface components {
             /** Code */
             code: string | null;
             description: components["schemas"]["I18nText"] | null;
+            /** Effectivecategories */
+            effectiveCategories?: string[];
             /**
              * Id
              * Format: uuid

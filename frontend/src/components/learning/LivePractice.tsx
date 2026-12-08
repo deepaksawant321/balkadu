@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { problemMessage } from "@/lib/api/auth";
 import { getMe } from "@/lib/api/learner";
 import { queueAnswer } from "@/lib/offline/answers";
-import { emptyDraft, promptOf, reportItem, responseOf, submitAttempt, type AttemptResult, type Draft, type ItemView, type Rating } from "@/lib/api/studio";
+import { emptyDraft, promptOf, reportItem, responseOf, submitAttempt, type AttemptResult, type Draft, type ItemView, type Rating, type SessionOut } from "@/lib/api/studio";
 import { btn, card, cn } from "@/lib/cn";
 
 export interface LiveResult {
@@ -24,18 +24,36 @@ const newKey = () => crypto.randomUUID();
 
 const RATINGS: [Rating, string][] = [["again", "Again"], ["hard", "Hard"], ["good", "Good"], ["easy", "Easy"]];
 
-/** Practice questions graded by the server: two tries, hints, and the server's own feedback. */
-export function LivePractice({ sessionId, items, onDone }: { sessionId: string; items: ItemView[]; onDone: (r: LiveResult[]) => void }) {
-  const [index, setIndex] = useState(0);
-  const [results, setResults] = useState<LiveResult[]>([]);
+type Answered = NonNullable<SessionOut["answered"]>;
+
+/** Practice questions graded by the server: two tries, hints, and the server's own feedback.
+ * `answered` is what the server already has, so a resumed lesson carries on instead of asking again. */
+export function LivePractice({ sessionId, items, answered = [], onDone }: { sessionId: string; items: ItemView[]; answered?: Answered; onDone: (r: LiveResult[]) => void }) {
+  // XP and badges for earlier answers were given at the time, so they are not counted again here.
+  const [results, setResults] = useState<LiveResult[]>(() =>
+    items.flatMap((it) => {
+      const a = answered.find((x) => x.itemId === it.id && x.finished);
+      return a ? [{ itemId: it.id, correct: a.correct === true, scored: it.scored && a.correct !== null, xp: 0, badges: [], mastery: null }] : [];
+    }),
+  );
+  if (!items.length) return null;
+  const resultFor = (id: string) => results.find((r) => r.itemId === id);
+  const index = items.findIndex((it) => !resultFor(it.id));
   const item = items[index];
-  if (!item) return null;
+  if (!item)
+    return (
+      <div>
+        <p className="text-text">You&apos;ve answered all the practice questions.</p>
+        <button type="button" onClick={() => onDone(results)} className={btn("primary", "md", "mt-4 w-full")}>Continue</button>
+      </div>
+    );
+  const open = items.filter((it) => !resultFor(it.id)).length;
 
   const finish = (r: LiveResult) => {
     const all = [...results, r];
-    setResults(all);
-    if (index + 1 < items.length) setIndex(index + 1);
-    else onDone(all);
+    // The last open question hands over without first showing the "all answered" screen.
+    if (open > 1) setResults(all);
+    else onDone(items.flatMap((it) => all.filter((x) => x.itemId === it.id)));
   };
 
   return (
@@ -43,22 +61,22 @@ export function LivePractice({ sessionId, items, onDone }: { sessionId: string; 
       <div className="flex items-center justify-between gap-3">
         <ol className="flex gap-1.5" aria-label={`Question ${index + 1} of ${items.length}`}>
           {items.map((it, i) => (
-            <li key={it.id} className={cn("h-2.5 rounded-pill transition-all", i === index ? "w-7 bg-ink" : i < index ? (results[i]?.correct ? "w-2.5 bg-success" : "w-2.5 bg-retry") : "w-2.5 bg-line-strong")} />
+            <li key={it.id} className={cn("h-2.5 rounded-pill transition-all", i === index ? "w-7 bg-ink" : resultFor(it.id) ? (resultFor(it.id)?.correct ? "w-2.5 bg-success" : "w-2.5 bg-retry") : "w-2.5 bg-line-strong")} />
           ))}
         </ol>
         <span className="text-small font-semibold text-text-muted">{index + 1} of {items.length}</span>
       </div>
-      <Question key={item.id} sessionId={sessionId} item={item} onFinish={finish} last={index + 1 === items.length} />
+      <Question key={item.id} sessionId={sessionId} item={item} firstAttemptNo={answered.some((a) => a.itemId === item.id) ? 2 : 1} onFinish={finish} last={open === 1} />
     </div>
   );
 }
 
 const field = "mt-1.5 min-h-12 w-full rounded-card border-2 border-line bg-surface-2 px-3 outline-none focus:border-ink";
 
-function Question({ sessionId, item, onFinish, last }: { sessionId: string; item: ItemView; onFinish: (r: LiveResult) => void; last: boolean }) {
+function Question({ sessionId, item, firstAttemptNo, onFinish, last }: { sessionId: string; item: ItemView; firstAttemptNo: 1 | 2; onFinish: (r: LiveResult) => void; last: boolean }) {
   const p = promptOf(item);
   const [draft, setDraft] = useState<Draft>(emptyDraft(item));
-  const [attemptNo, setAttemptNo] = useState<1 | 2>(1);
+  const [attemptNo, setAttemptNo] = useState<1 | 2>(firstAttemptNo);
   const [hints, setHints] = useState(0);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [busy, setBusy] = useState(false);

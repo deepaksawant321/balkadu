@@ -50,7 +50,8 @@ async def enqueue_for_guardians(
 @dataclass
 class DispatchResult:
     sent: int = 0
-    failed: int = 0
+    failed: int = 0  # send errors, including the ones that will be retried
+    gave_up: int = 0  # messages that just used their last attempt and will not be tried again
     suppressed: int = 0
 
 
@@ -73,6 +74,9 @@ async def dispatch_pending(
     for message_id in ids:
         async with sessionmaker() as s, s.begin():
             outcome = await _send_one(s, sender, message_id)
+        if outcome == "gave_up":
+            result.gave_up += 1
+            outcome = "failed"
         setattr(result, outcome, getattr(result, outcome) + 1)
     return result
 
@@ -113,7 +117,7 @@ async def _send_one(session: AsyncSession, sender: EmailSender, message_id: UUID
             text("UPDATE notifications.messages SET attempts = :a, status = :s, error_code = :e WHERE id = :i"),
             {"a": attempts, "s": "failed" if final else "queued", "e": type(exc).__name__, "i": message_id},
         )
-        return "failed"
+        return "gave_up" if final else "failed"
     await session.execute(
         text(
             "UPDATE notifications.messages SET status = 'sent', sent_at = now(), provider = 'email', "

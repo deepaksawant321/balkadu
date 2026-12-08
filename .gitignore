@@ -18,6 +18,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+# Personal notes that hold passwords or keys
+commands.txt
 
 # Local Claude settings
 .claude/settings.local.json

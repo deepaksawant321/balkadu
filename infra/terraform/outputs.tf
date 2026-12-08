@@ -17,6 +17,10 @@ output "maintenance_job" {
   value = google_cloud_run_v2_job.maintenance.name
 }
 
+output "dispatch_job" {
+  value = google_cloud_run_v2_job.dispatch.name
+}
+
 output "api_service" {
   value = google_cloud_run_v2_service.api.name
 }

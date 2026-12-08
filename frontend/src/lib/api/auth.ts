@@ -75,6 +75,16 @@ export const chooseProfile = async (profileId: string, childMode: boolean, clien
   }
 };
 
+/** Ends this session on the server. A session that is already gone (401) counts as signed out. */
+export const signOut = async (client: Client = api): Promise<Outcome<true>> => {
+  try {
+    const { error, response } = await client.POST("/api/v1/auth/logout");
+    return response.ok || response.status === 401 ? { ok: true, data: true } : { ok: false, problem: problemOf(error) };
+  } catch {
+    return { ok: false, problem: NETWORK };
+  }
+};
+
 /** Short, kind messages for the codes the sign-in flow can return (the API's `code` is the i18n key). */
 const MESSAGES: Record<string, string> = {
   invalid_phone: "That doesn't look like an Indian mobile number.",

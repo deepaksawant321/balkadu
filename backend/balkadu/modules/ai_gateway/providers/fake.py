@@ -105,6 +105,10 @@ def _default_verify(req: ProviderRequest) -> dict[str, Any]:
     return {"results": []}
 
 
+def _default_skill_matches(req: ProviderRequest) -> dict[str, Any]:
+    return {"matches": []}
+
+
 def _default_moderation(req: ProviderRequest) -> dict[str, Any]:
     categories = (
         "sexual self_harm violence_graphic weapons drugs_alcohol hate harassment dangerous_activity "
@@ -123,6 +127,7 @@ def _default_grade(req: ProviderRequest) -> dict[str, Any]:
         "strengths": "Thanks for explaining.",
         "one_improvement": "Try to include each key idea.",
         "off_topic_or_unsafe": False,
+        "self_harm_signal": False,
         "confidence": 0.1,
     }
 
@@ -144,6 +149,7 @@ DEFAULTS: dict[str, Callable[[ProviderRequest], dict[str, Any]]] = {
     "journey.visualise_practise": _default_stage2,
     "item.verify": _default_verify,
     "safety.moderate_output": _default_moderation,
+    "graph.map_topic": _default_skill_matches,
     "explain.grade": _default_grade,
     "tutor.followup": _default_followup,
 }

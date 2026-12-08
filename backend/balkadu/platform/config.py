@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     gcp_project: str | None = None
     gcp_location: str = "asia-south1"  # [A][L] India region where the models are offered (Q-12)
     gemini_api_key: SecretStr | None = None
+    # Multiplies every AI time limit. 1 keeps the designed limits; raise it for local work on a slow
+    # or busy model (free-tier Gemini answers can take longer than the 5 s topic check allows).
+    ai_timeout_scale: float = Field(default=1.0, ge=1.0, le=6.0)
 
     # --- features -------------------------------------------------------------------
     admin_api_enabled: bool = False  # staff API stays off until staff MFA/IAP exists

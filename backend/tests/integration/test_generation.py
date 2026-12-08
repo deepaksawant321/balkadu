@@ -12,7 +12,7 @@ from balkadu.modules.ai_gateway.contracts import ProviderError
 from balkadu.modules.ai_gateway.providers.fake import FakeProvider
 from balkadu.modules.identity.sms import CaptureSmsSender
 from tests.integration.helpers import patch, post
-from tests.integration.journey_fixtures import learner, sql
+from tests.integration.journey_fixtures import learner, make_staff, skill_node, sql
 
 pytestmark = pytest.mark.integration
 
@@ -355,3 +355,75 @@ async def test_jobs_are_private(client: AsyncClient, sms: CaptureSmsSender, noti
     await learner(client, sms, notice_id, band="18+", phone="+919811111111")
     assert (await client.get(f"/api/v1/studio/jobs/{queued['jobId']}")).status_code == 404
     assert (await client.get(f"/api/v1/studio/jobs/{queued['jobId']}/events")).status_code == 404
+
+
+# ---------------------------------------------------------------- matching a new lesson to a skill
+def _match(code: str = "MATH.FRAC.UNIT", confidence: float = 0.9) -> dict[str, Any]:
+    return {"matches": [{"code": code, "confidence": confidence}]}
+
+
+async def _generate_maths(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str, *steps: Any, band: str = "18+", **node: Any
+) -> tuple[str | None, str]:
+    """A maths skill exists; a learner asks for a new maths lesson. Returns (the skill its
+    questions are tagged with, the skill's id)."""
+    await make_staff(client, sms)
+    skill = await skill_node(client)
+    if node:
+        r = await patch(client, f"/api/v1/admin/content/nodes/{skill['id']}", node)
+        assert r.status_code == 200, r.text
+    await learner(client, sms, notice_id, band=band)
+    _fake(client).script("item.verify", AGREE)
+    if steps:
+        _fake(client).script("graph.map_topic", *steps)
+    queued = (await _request(client, "unit fractions", subject_code="maths")).json()
+    await _drain(client)
+    job = await _job(client, queued["jobId"])
+    assert job["status"] == "completed", job
+    rows = (
+        await sql(client, "SELECT DISTINCT skill_id FROM content.items WHERE journey_id = :j", j=job["journeyId"])
+    ).all()
+    assert len(rows) == 1  # every question is tagged alike
+    return (str(rows[0][0]) if rows[0][0] else None), skill["id"]
+
+
+def _mapping_calls(client: AsyncClient) -> list[Any]:
+    return [r for r in _fake(client).requests if r.task == "graph.map_topic"]
+
+
+async def test_new_lesson_is_matched_to_a_skill(client: AsyncClient, sms: CaptureSmsSender, notice_id: str) -> None:
+    tagged, skill_id = await _generate_maths(client, sms, notice_id, _match())
+    assert tagged == skill_id
+    (req,) = _mapping_calls(client)
+    assert "MATH.FRAC.UNIT" in req.system and "Unit fractions" in req.system
+
+
+@pytest.mark.parametrize("answer", [_match(confidence=0.79), _match(code="MATH.MADE.UP"), {"matches": []}])
+async def test_unsure_or_unknown_matches_are_ignored(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str, answer: dict[str, Any]
+) -> None:
+    tagged, _ = await _generate_maths(client, sms, notice_id, answer)
+    assert tagged is None
+
+
+async def test_the_lesson_still_arrives_when_matching_fails(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str
+) -> None:
+    tagged, _ = await _generate_maths(client, sms, notice_id, ProviderError("down", transient=False))
+    assert tagged is None
+
+
+async def test_skills_outside_the_learners_classes_are_not_offered(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str
+) -> None:
+    tagged, _ = await _generate_maths(client, sms, notice_id, band="13-17", classMin=3, classMax=5)
+    assert tagged is None and _mapping_calls(client) == []  # nothing to choose from: no AI call
+
+
+async def test_no_skills_in_the_subject_means_no_ai_call(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str
+) -> None:
+    await learner(client, sms, notice_id, band="18+")
+    await _request(client)
+    await _drain(client)
+    assert _mapping_calls(client) == []

@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Picture } from "@/components/learning/Picture";
 import { LiveAsk } from "@/components/learning/LiveAsk";
 import { LiveExplain } from "@/components/learning/LiveExplain";
+import { LiveNext } from "@/components/learning/LiveNext";
 import { LivePractice, type LiveResult } from "@/components/learning/LivePractice";
 import { MasteryRing, masteryState, MASTERY_LABEL } from "@/components/brand/MasteryRing";
 import { Sheet } from "@/components/ui/Overlay";
@@ -17,10 +18,11 @@ import { badgeName, cardsOf, canAskFollowups, completeSession, earnedFromPractic
 import { btn, card, cn } from "@/lib/cn";
 
 // A real journey, all graded by the server: Discover, Understand, Visualise, Practise, Create (explain it back, when
-// the lesson has one) and the results. Recommendations and follow-ups come in the next slices.
+// the lesson has one), the results and what to learn next.
 const PRACTISE = 3;
 const CREATE = 4;
 const RESULTS = 5;
+const RECOMMEND = 6;
 
 export function LiveJourney({ id }: { id: string }) {
   const [state, setState] = useState<{ journey: JourneyView; session: SessionOut } | { error: string } | null>(null);
@@ -72,7 +74,8 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
   const [askOpen, setAskOpen] = useState(false);
   const canAsk = canAskFollowups(journey.band) && step < RESULTS;
   const questions = practiceItems(journey);
-  const explain = explainItem(journey);
+  // Explain-it-back takes one answer, so a lesson resumed after it goes straight to the results.
+  const explain = ((item) => (session.answered?.some((a) => a.itemId === item?.id) ? undefined : item))(explainItem(journey));
   const [term, setTerm] = useState<KeyTerm | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -90,6 +93,12 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
   const practising = step === PRACTISE;
   const creating = step === CREATE;
   const results = step === RESULTS;
+  // The session is already complete here, so moving on is not saved.
+  const showNext = () => {
+    setStep(RECOMMEND);
+    window.scrollTo({ top: 0 });
+    setTimeout(() => headingRef.current?.focus(), 50);
+  };
 
   async function finish(practice: LiveResult[], exp: AttemptResult | null) {
     setFinishing(true);
@@ -182,7 +191,7 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
           <section>
             <h1 ref={headingRef} tabIndex={-1} className="sr-only">Practise</h1>
             {questions.length ? (
-              <div className="mt-2"><LivePractice sessionId={session.id} items={questions} onDone={(r) => { setDone(r); if (explain) go(CREATE); else void finish(r, null); }} /></div>
+              <div className="mt-2"><LivePractice sessionId={session.id} items={questions} answered={session.answered} onDone={(r) => { setDone(r); if (explain) go(CREATE); else void finish(r, null); }} /></div>
             ) : (
               <p className="text-text-muted">This lesson has no practice questions yet.</p>
             )}
@@ -242,7 +251,16 @@ function Reading({ journey, session }: { journey: JourneyView; session: SessionO
                 </ul>
               </div>
             )}
-            <Link href="/app/learn" className={btn("primary", "md", "mt-6 w-full sm:w-auto")}>Back to Learn</Link>
+            <button type="button" onClick={showNext} className={btn("primary", "md", "mt-6 w-full sm:w-auto")}>
+              What&apos;s next <Icon name="arrowRight" size={18} />
+            </button>
+          </section>
+        )}
+
+        {step === RECOMMEND && (
+          <section className="bk-rise">
+            <h1 ref={headingRef} tabIndex={-1} className="text-h2 font-bold text-ink outline-none">What&apos;s next</h1>
+            <LiveNext journeyId={journey.id} />
           </section>
         )}
 

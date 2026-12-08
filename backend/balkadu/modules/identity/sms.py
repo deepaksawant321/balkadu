@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -15,11 +16,17 @@ class SmsSender(Protocol):
     async def send_otp(self, phone_e164: str, otp_code: str, locale: str) -> None: ...
 
 
+@dataclass
 class ConsoleSmsSender:
-    """Development only: logs that an OTP was sent; the code itself is redacted."""
+    """Sends nothing. The log never holds the code; in development it is also
+    printed to the terminal (without the phone number) so you can sign in."""
+
+    show_code: bool = False
 
     async def send_otp(self, phone_e164: str, otp_code: str, locale: str) -> None:
         log.info("otp_sent_console", phone=phone_e164, otp_code=otp_code, locale=locale)
+        if self.show_code:
+            print(f"DEV OTP: {otp_code}", file=sys.stderr, flush=True)
 
 
 @dataclass
@@ -32,7 +39,7 @@ class CaptureSmsSender:
         self.sent[phone_e164] = otp_code
 
 
-def build_sms_sender(provider: str) -> SmsSender:
+def build_sms_sender(provider: str, *, env: str) -> SmsSender:
     if provider == "capture":
         return CaptureSmsSender()
-    return ConsoleSmsSender()
+    return ConsoleSmsSender(show_code=env == "development")

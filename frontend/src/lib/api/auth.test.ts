@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "./client";
-import { chooseProfile, createSelfProfile, problemMessage, requestOtp, toPhone, verifyOtp } from "./auth";
+import { chooseProfile, createSelfProfile, problemMessage, requestOtp, signOut, toPhone, verifyOtp } from "./auth";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" } });
@@ -82,5 +82,24 @@ describe("profiles", () => {
 describe("problemMessage", () => {
   it("falls back to the API's own text for unknown codes", () => {
     expect(problemMessage({ type: "", title: "", status: 400, code: "weird", detail: "Custom." })).toBe("Custom.");
+  });
+});
+
+describe("signOut", () => {
+  it("ends the server session", async () => {
+    const { client, calls } = clientWith(() => new Response(null, { status: 204 }));
+    expect((await signOut(client)).ok).toBe(true);
+    expect(calls[0]!.method).toBe("POST");
+    expect(new URL(calls[0]!.url).pathname).toBe("/api/v1/auth/logout");
+  });
+
+  it("counts an already ended session as signed out", async () => {
+    const { client } = clientWith(() => json(401, { type: "x", title: "t", status: 401, code: "not_authenticated", detail: "d" }));
+    expect((await signOut(client)).ok).toBe(true);
+  });
+
+  it("reports a refusal, so the app never claims a sign-out that did not happen", async () => {
+    const { client } = clientWith(() => json(500, { type: "x", title: "t", status: 500, code: "server_error", detail: "d" }));
+    expect((await signOut(client)).ok).toBe(false);
   });
 });

@@ -31,13 +31,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from balkadu.modules.activities import evidence as ev_rules
 from balkadu.modules.activities import grading, scoring
 from balkadu.modules.activities.models import Attempt, AttemptRequest, Grading
-from balkadu.modules.activities.schemas import AttemptResult, AttemptSubmit, GradingOut
+from balkadu.modules.activities.schemas import AttemptResult, AttemptSubmit, GradingOut, Support
 from balkadu.modules.ai_gateway.registry import TEEN_AND_ADULT
 from balkadu.modules.ai_gateway.service import AIGateway, CallMetadata
 from balkadu.modules.content import library
 from balkadu.modules.content.models import Item, Journey, Node
 from balkadu.modules.family import service as family
 from balkadu.modules.family.models import LearnerProfile
+from balkadu.modules.followups.schemas import Helpline
 from balkadu.modules.identity.schemas import AuthContext
 from balkadu.modules.intelligence import service as intelligence
 from balkadu.modules.intelligence.models import Evidence
@@ -215,15 +216,24 @@ async def submit_attempt(
     if kind == "explain_back":
         answer = parsed.text.strip()
         gate, model, prompt_version = await _grade(session, gateway, profile, row, item, answer, request_id)
-        attempt.response = {"text": answer}
+        # A learner's words are never kept in a safety case (as for the topic classifier and Ask).
+        attempt.response = {"text": "—" if gate.self_harm else answer}
         attempt.score = gate.score if not gate.unsafe else None
         attempt.is_correct = (gate.score >= 2) if gate.counted else None
+        support: Support | None = None
+        if gate.self_harm:
+            from balkadu.modules.studio import service as studio  # studio imports this module
+
+            message, lines = studio.support_message(row.language, profile.current_band)
+            support = Support(message=message, helplines=[Helpline(**h) for h in lines])
+            await studio.open_safety_case(session, settings, profile.id, profile.current_band, row.language)
         grading_out = GradingOut(
             score=None if gate.unsafe else gate.score,
             counted=gate.counted and not reported,
             label="graded" if gate.counted and not reported else "practice_feedback",
             strengths=None if gate.unsafe else gate.strengths,
-            improvement=gate.improvement if not gate.unsafe else UNSAFE_FEEDBACK,
+            improvement=None if gate.self_harm else (gate.improvement if not gate.unsafe else UNSAFE_FEEDBACK),
+            support=support,
         )
     else:
         try:
@@ -244,12 +254,16 @@ async def submit_attempt(
                 rubric_score=0 if gate.unsafe else gate.score,
                 confidence=Decimal(str(gate.confidence)),
                 counted=gate.counted,
-                feedback={
-                    "strengths": gate.strengths,
-                    "improvement": gate.improvement,
-                    "misconception": gate.misconception,
-                    "unsafe": gate.unsafe,
-                },
+                feedback=(
+                    {"unsafe": True, "selfHarm": True}  # nothing the model wrote about this text is kept
+                    if gate.self_harm
+                    else {
+                        "strengths": gate.strengths,
+                        "improvement": gate.improvement,
+                        "misconception": gate.misconception,
+                        "unsafe": gate.unsafe,
+                    }
+                ),
                 prompt_version=prompt_version,
                 model=model,
             )
@@ -383,6 +397,26 @@ async def _grade(
         ),
     )
     return grading.gate(result.data), result.model, result.prompt_version
+
+
+async def answered_items(session: AsyncSession, session_id: UUID) -> list[tuple[UUID, int, bool, bool | None]]:
+    """(item, attempts made, finished, latest correctness) for each item answered in this session."""
+    rows = await session.execute(
+        select(Attempt, Item.activity_type)
+        .join(Item, Item.id == Attempt.item_id)
+        .where(Attempt.session_id == session_id)
+        .order_by(Item.position, Attempt.attempt_no)
+    )
+    latest = {a.item_id: (a, kind) for a, kind in rows}
+    return [
+        (
+            item_id,
+            a.attempt_no,
+            a.is_correct is True or a.attempt_no >= MAX_ATTEMPTS[kind] or kind not in SCORED_TYPES,
+            a.is_correct,
+        )
+        for item_id, (a, kind) in latest.items()
+    ]
 
 
 async def close_unfinished(session: AsyncSession, row: JourneySession) -> None:

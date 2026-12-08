@@ -76,6 +76,20 @@ describe("LiveCreate", () => {
     expect(replace).toHaveBeenCalledWith("/app/journey/new?topic=Mercury%20the%20metal");
   });
 
+  it("shows it is working as soon as another topic is picked", async () => {
+    topic = "Mercury";
+    request.mockResolvedValueOnce(problem("clarify", { status: 409, options: ["Mercury the metal"] }));
+    request.mockReturnValue(new Promise(() => {})); // the next answer takes a while
+    const view = render(<LiveCreate />);
+    await screen.findByRole("button", { name: "Mercury the metal" });
+
+    topic = "Mercury the metal";
+    view.rerender(<LiveCreate />);
+
+    screen.getByText("Looking for your topic…");
+    expect(screen.queryByRole("button", { name: "Mercury the metal" })).toBeNull();
+  });
+
   it("shows the server's reason when the day's allowance is used", async () => {
     request.mockResolvedValue(problem("generation_allowance_used"));
     render(<LiveCreate />);
