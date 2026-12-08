@@ -1288,6 +1288,23 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * AnsweredItem
+         * @description What the learner has already done with one item, so a resumed lesson carries on from there.
+         */
+        AnsweredItem: {
+            /** Attempts */
+            attempts: number;
+            /** Correct */
+            correct: boolean | null;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Itemid
+             * Format: uuid
+             */
+            itemId: string;
+        };
         /** AttemptResult */
         AttemptResult: {
             /**
@@ -2940,6 +2957,8 @@ export interface components {
         };
         /** SessionOut */
         SessionOut: {
+            /** Answered */
+            answered?: components["schemas"]["AnsweredItem"][];
             /** Badges */
             badges?: string[];
             /** Completedat */

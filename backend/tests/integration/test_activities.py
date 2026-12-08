@@ -388,3 +388,19 @@ async def test_report_needs_the_learners_session(client: AsyncClient, sms: Captu
     other["session"] = str(uuid4())
     r = await post(client, f"/api/v1/activities/items/{ctx['items'][1]['id']}/reports", {"sessionId": other["session"]})
     assert r.status_code == 404
+
+
+async def test_session_says_which_items_are_answered(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str
+) -> None:
+    """A resumed lesson must not ask again for an answer the server already has."""
+    ctx = await _setup(client, sms, notice_id)
+    assert (await _session(client, ctx))["answered"] == []
+    await _attempt(client, ctx, 1, _mcq_answer(ctx, 1, WRONG))
+    item = ctx["items"][1]["id"]
+    assert (await _session(client, ctx))["answered"] == [
+        {"itemId": item, "attempts": 1, "finished": False, "correct": False}
+    ]
+    await _attempt(client, ctx, 1, _mcq_answer(ctx, 1, RIGHT), attemptNo=2)
+    r = await post(client, "/api/v1/studio/sessions", {"journeyId": ctx["journey"]["id"]})  # resume
+    assert r.json()["answered"] == [{"itemId": item, "attempts": 2, "finished": True, "correct": True}]

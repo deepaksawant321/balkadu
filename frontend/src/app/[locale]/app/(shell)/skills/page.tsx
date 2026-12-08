@@ -74,7 +74,7 @@ export default function SkillsPage() {
 
       {LIVE && live.loading && <p role="status" className="mt-6 text-text-muted">Loading your skills…</p>}
       {LIVE && live.error && <p role="alert" className="mt-6 font-semibold text-retry">{live.error}</p>}
-      {LIVE && !live.loading && !live.error && all.length === 0 && <p className={cn(card, "mt-6 p-6 text-text-muted")}>Skills appear here once you answer a few questions.</p>}
+      {LIVE && !live.loading && !live.error && all.length === 0 && <p className={cn(card, "mt-6 p-6 text-text-muted")}>No skills yet. A lesson shows up here when it matches a school skill. Every lesson earns XP.</p>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8">
@@ -95,7 +95,7 @@ export default function SkillsPage() {
                   </ul>
                 </details>
               ))}
-              {!skills.length && <p className={cn(card, "p-6 text-center text-text-muted")}>No skills in this state yet.</p>}
+              {!skills.length && all.length > 0 && <p className={cn(card, "p-6 text-center text-text-muted")}>No skills in this state yet.</p>}
             </div>
           ) : (
             <SkillMap skills={skills} onSelect={setSelected} />

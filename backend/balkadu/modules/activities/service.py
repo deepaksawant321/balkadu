@@ -399,6 +399,26 @@ async def _grade(
     return grading.gate(result.data), result.model, result.prompt_version
 
 
+async def answered_items(session: AsyncSession, session_id: UUID) -> list[tuple[UUID, int, bool, bool | None]]:
+    """(item, attempts made, finished, latest correctness) for each item answered in this session."""
+    rows = await session.execute(
+        select(Attempt, Item.activity_type)
+        .join(Item, Item.id == Attempt.item_id)
+        .where(Attempt.session_id == session_id)
+        .order_by(Item.position, Attempt.attempt_no)
+    )
+    latest = {a.item_id: (a, kind) for a, kind in rows}
+    return [
+        (
+            item_id,
+            a.attempt_no,
+            a.is_correct is True or a.attempt_no >= MAX_ATTEMPTS[kind] or kind not in SCORED_TYPES,
+            a.is_correct,
+        )
+        for item_id, (a, kind) in latest.items()
+    ]
+
+
 async def close_unfinished(session: AsyncSession, row: JourneySession) -> None:
     """On completion: an item left after a wrong first attempt is finished as wrong."""
     attempts = list((await session.execute(select(Attempt).where(Attempt.session_id == row.id))).scalars())

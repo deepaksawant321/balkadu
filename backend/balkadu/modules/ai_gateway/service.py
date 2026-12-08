@@ -35,11 +35,17 @@ def build_provider(settings: Settings) -> LLMProvider:
         project=settings.gcp_project,
         location=settings.gcp_location,
         api_key=settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else None,
+        timeout_s=30.0 * settings.ai_timeout_scale,
     )
 
 
 def build_gateway(settings: Settings, kv: KeyValueStore, provider: LLMProvider | None = None) -> AIGateway:
-    return AIGateway(provider=provider or build_provider(settings), models=settings.ai_models, kv=kv)
+    return AIGateway(
+        provider=provider or build_provider(settings),
+        models=settings.ai_models,
+        kv=kv,
+        timeout_scale=settings.ai_timeout_scale,
+    )
 
 
 def get_ai_gateway(request: Request) -> AIGateway:

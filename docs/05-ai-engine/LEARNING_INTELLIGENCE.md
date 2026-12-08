@@ -98,6 +98,8 @@ class ChapterSkillMap(BaseModel):
 ### 7.3 Mapping open journeys to skills (⚙️ + 🤖)
 For a generated journey: ⚙️ nearest skills by embedding (top 5 with cosine ≥ 0.75) → 🤖 `graph.map_topic` chooses 0–2 skills with confidence → ⚙️ accepts only if confidence ≥ 0.8 **and** the skill's class range fits the learner's band. Otherwise the journey attaches to a `topic` node (explored, no mastery, FR-M4-02).
 
+**Built so far:** the shortlist is the active skills in the topic's subject that fit the class range (up to 60), not an embedding search. The best match tags every question of the lesson (one skill, not two), and the journey itself stays under its topic node.
+
 ### 7.4 Graph services (⚙️)
 - `next_skills(profile, subject)`: unmastered skills whose prerequisites are mastered or fading (SQL in the database design §6.4).
 - `prerequisite_gap(profile, skill)`: the nearest unmastered prerequisites (BFS, depth ≤ 3). Used when a learner struggles (mastery < 40 after 3 sessions).

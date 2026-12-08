@@ -4,12 +4,18 @@ US-M2-04; AI_ARCHITECTURE §3.1–§3.2, §11.5; D-012)."""
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from balkadu.modules.ai_gateway.providers.fake import FakeProvider
+from balkadu.modules.family.models import LearnerProfile
 from balkadu.modules.identity.sms import CaptureSmsSender
+from balkadu.modules.studio.models import JourneySession
+from balkadu.modules.timeguard import service as timeguard
 from tests.integration.helpers import patch, post
 from tests.integration.journey_fixtures import authored_journey, learner, make_staff, skill_node, sql
 
@@ -253,6 +259,33 @@ async def test_start_resume_and_progress(client: AsyncClient, sms: CaptureSmsSen
     assert again.status_code == 200 and again.json()["id"] == s["id"] and again.json()["currentItem"] == 3
     listed = (await client.get("/api/v1/studio/sessions", params={"status": "in_progress"})).json()
     assert [x["id"] for x in listed] == [s["id"]] and listed[0]["journeyTitle"] == "Comparing unit fractions"
+
+
+async def test_two_starts_at_once_share_one_session(
+    client: AsyncClient, sms: CaptureSmsSender, notice_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The lesson page can ask to start twice at once: both must get the same session, not an error."""
+    _, journey = await _library(client, sms, band="9-12")
+    await learner(client, sms, notice_id, band="9-12")
+    real = timeguard.require_time_left
+
+    async def the_other_request_gets_in_first(session: AsyncSession, profile: LearnerProfile) -> None:
+        await real(session, profile)
+        await session.execute(
+            insert(JourneySession).values(
+                profile_id=profile.id,
+                journey_id=UUID(journey["id"]),
+                journey_version=1,
+                origin="catalogue",
+                language="en",
+            )
+        )
+
+    monkeypatch.setattr(timeguard, "require_time_left", the_other_request_gets_in_first)
+    r = await post(client, "/api/v1/studio/sessions", {"journeyId": journey["id"]})
+    assert r.status_code == 200, r.text
+    listed = (await client.get("/api/v1/studio/sessions", params={"status": "in_progress"})).json()
+    assert [x["id"] for x in listed] == [r.json()["id"]]
 
 
 async def test_positions_must_exist(client: AsyncClient, sms: CaptureSmsSender, notice_id: str) -> None:

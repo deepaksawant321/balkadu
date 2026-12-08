@@ -20,6 +20,7 @@ from uuid import UUID
 
 import structlog
 from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from balkadu.modules.activities import service as activities
@@ -40,6 +41,7 @@ from balkadu.modules.rewards import service as rewards
 from balkadu.modules.studio import generation
 from balkadu.modules.studio.models import GenerationJob, JourneySession
 from balkadu.modules.studio.schemas import (
+    AnsweredItem,
     GenerationQueued,
     JobOut,
     JourneyRequest,
@@ -407,7 +409,23 @@ async def _session_out(session: AsyncSession, row: JourneySession) -> SessionOut
         last_activity_at=row.last_activity_at,
         completed_at=row.completed_at,
         journey_available=journey.status == "published",
+        answered=[
+            AnsweredItem(item_id=item_id, attempts=attempts, finished=finished, correct=correct)
+            for item_id, attempts, finished, correct in await activities.answered_items(session, row.id)
+        ],
     )
+
+
+async def _open_session(session: AsyncSession, profile_id: UUID, journey_id: UUID) -> JourneySession | None:
+    return (
+        await session.execute(
+            select(JourneySession).where(
+                JourneySession.profile_id == profile_id,
+                JourneySession.journey_id == journey_id,
+                JourneySession.status == "in_progress",
+            )
+        )
+    ).scalar_one_or_none()
 
 
 async def start_session(
@@ -416,15 +434,7 @@ async def start_session(
     """Resume the open session on this journey if there is one; otherwise start on the current
     published version. Returns (session, created)."""
     f = await _filter(session, ctx)
-    existing = (
-        await session.execute(
-            select(JourneySession).where(
-                JourneySession.profile_id == f.profile_id,
-                JourneySession.journey_id == journey_id,
-                JourneySession.status == "in_progress",
-            )
-        )
-    ).scalar_one_or_none()
+    existing = await _open_session(session, f.profile_id, journey_id)
     if existing is not None:
         return await _session_out(session, existing), False
     view = await library.learner_view(session, f, journey_id)  # 404 unless visible to this learner
@@ -436,8 +446,14 @@ async def start_session(
         origin=origin,
         language=view.language,
     )
-    session.add(row)
-    await session.flush()
+    try:
+        async with session.begin_nested():
+            session.add(row)
+    except IntegrityError:  # another request just opened one (one open session per lesson)
+        other = await _open_session(session, f.profile_id, journey_id)
+        if other is None:
+            raise
+        return await _session_out(session, other), False
     await session.refresh(row)
     await analytics.track(
         session, "journey_started", await family.current_learner(session, ctx), origin=origin, journey_id=journey_id

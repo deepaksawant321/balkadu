@@ -53,7 +53,7 @@ export default function SignInPage() {
           <label htmlFor="phone" className="mt-6 block text-small font-semibold">
             Mobile number
           </label>
-          <div className="mt-1.5 flex overflow-hidden rounded-card border-2 border-line bg-surface-2 focus-within:border-ink">
+          <div className="bk-field mt-1.5 flex overflow-hidden rounded-card border-2 border-line bg-surface-2 focus-within:border-ink">
             <span className="grid place-items-center px-3 font-semibold text-text-muted">+91</span>
             <input
               id="phone"
@@ -80,12 +80,14 @@ export default function SignInPage() {
               Start learning
             </Link>
           </p>
-          <p className="mt-2 text-center text-small text-text-muted">
-            Teen with a username?{" "}
-            <button type="button" className="font-semibold text-ink underline underline-offset-4" onClick={() => { demo.signIn("riya"); router.push("/app"); }}>
-              Sign in as Riya (demo)
-            </button>
-          </p>
+          {!LIVE && (
+            <p className="mt-2 text-center text-small text-text-muted">
+              Teen with a username?{" "}
+              <button type="button" className="font-semibold text-ink underline underline-offset-4" onClick={() => { demo.signIn("riya"); router.push("/app"); }}>
+                Sign in as Riya (demo)
+              </button>
+            </p>
+          )}
         </form>
       ) : (
         <form

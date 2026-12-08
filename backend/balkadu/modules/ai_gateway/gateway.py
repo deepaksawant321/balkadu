@@ -156,7 +156,9 @@ class AIGateway:
         registry: PromptRegistry | None = None,
         breaker: CircuitBreaker | None = None,
         sleep: Sleep = asyncio.sleep,
+        timeout_scale: float = 1.0,
     ) -> None:
+        self.timeout_scale = timeout_scale
         self.provider = provider
         self.models = dict(models)
         self.kv = kv
@@ -291,7 +293,7 @@ class AIGateway:
             started = time.monotonic()
             outcome: Outcome
             try:
-                with anyio.fail_after(run.spec.timeout_s):
+                with anyio.fail_after(run.spec.timeout_s * self.timeout_scale):
                     gen = await self.provider.generate(req)
             except SafetyBlocked as exc:
                 self.breaker.success(provider, model)  # the provider is healthy; the content isn't

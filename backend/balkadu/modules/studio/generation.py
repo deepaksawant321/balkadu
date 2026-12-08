@@ -10,7 +10,8 @@ Job side (`GenerationRunner.run`, after the request, in its own short transactio
   3. answer keys verified in one batched call; agreeing keys become `verified`, the rest stay
      practice-only (BR-CNT-3);
   4. output moderation for minors (adults rely on provider filters + rules, F17);
-  5. stored as a published `library_auto` journey under a topic node.
+  5. matched to a reviewed skill when one clearly fits, so its answers build mastery (FR-M4-02);
+  6. stored as a published `library_auto` journey under a topic node.
 Any failure ends the job, refunds the allowance (AC3) and reports related catalogue journeys.
 
 The runner is in-process (asyncio tasks). It is an interface so a queue-backed worker can
@@ -37,7 +38,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from balkadu.modules.ai_gateway.contracts import AIError, BudgetDenied, SafetyBlocked
 from balkadu.modules.ai_gateway.ledger import fx_usd_inr
-from balkadu.modules.ai_gateway.schemas import JourneyStage1, ModerationResult, VerifierBatch, VerifierItem
+from balkadu.modules.ai_gateway.schemas import (
+    JourneyStage1,
+    ModerationResult,
+    SkillMatches,
+    VerifierBatch,
+    VerifierItem,
+)
 from balkadu.modules.ai_gateway.service import AIGateway, CallMetadata
 from balkadu.modules.content import library
 from balkadu.modules.content.journey_schema import (
@@ -61,6 +68,7 @@ OPEN_STATUSES = ("queued", "stage1", "stage2", "validating")
 STALE_AFTER = timedelta(minutes=10)
 PREVIEW_TTL_S = 3600
 VERIFIER_MIN_CONFIDENCE = 0.8  # §5.3
+SKILL_MATCH_MIN_CONFIDENCE = 0.8  # LEARNING_INTELLIGENCE §3
 LANGUAGE_NAMES = {"en": "English", "hi": "Hindi", "mr": "Marathi"}
 SCRIPTS = {"en": "Latin", "hi": "Devanagari", "mr": "Devanagari"}
 # §11.4, in every generation prompt.
@@ -449,12 +457,15 @@ class GenerationRunner:
                 raise JobStopped("moderation_blocked", "blocked")
             moderation = {"passed": True}
 
-        # 5. store --------------------------------------------------------------------
+        # 5. skill --------------------------------------------------------------------
+        assert node_id is not None
+        skill_id = await self._match_skill(cost, content, topic, node_id, band, meta)
+
+        # 6. store --------------------------------------------------------------------
         async with self.db.unit() as s:
             job = await s.get(GenerationJob, job_id, with_for_update=True)
             if job is None or job.status not in OPEN_STATUSES:
                 return  # failed meanwhile (e.g. marked stale)
-            assert node_id is not None
             journey = await library.store_generated(
                 s,
                 node_id=node_id,
@@ -466,11 +477,40 @@ class GenerationRunner:
                 verified_positions=verified,
                 validation_summary={"band_rules": "passed", "verification": verification, "moderation": moderation},
                 confidence=min((res.confidence for res in by_pos.values()), default=None),
+                skill_id=skill_id,
             )
             job.status = "completed"
             job.journey_id = journey.id
             job.finished_at = utcnow()
         log.info("generation_completed", job_id=str(job_id), verified=len(verified), items=len(content.items))
+
+    async def _match_skill(
+        self,
+        cost: _JobCost,
+        content: JourneyContent,
+        topic: str,
+        node_id: UUID,
+        band: str,
+        meta: CallMetadata,
+    ) -> UUID | None:
+        """The reviewed skill this lesson practises, or None. Never fails the job."""
+        async with self.db.unit() as s:
+            skills = {
+                n.code: (n.id, n.title.get("en", n.code)) for n in await library.skills_for_matching(s, node_id, band)
+            }
+        if not skills:
+            return None
+        lesson = f"Topic: {topic}\nTitle: {content.title}\nObjective: {content.learning_objective}"
+        choices = [{"code": code, "title": title} for code, (_, title) in skills.items()]
+        try:
+            r = await self._ai(cost, "graph.map_topic", {"band": band, "skills": choices, "lesson": lesson}, meta)
+        except (AIError, BudgetDenied, SafetyBlocked) as exc:
+            log.warning("skill_match_failed", job_id=str(meta.job_id), error=type(exc).__name__)
+            return None
+        answer: SkillMatches = r.data
+        # One skill per lesson for now: a question carries one, and we don't know which suits a second.
+        good = [m for m in answer.matches if m.code in skills and m.confidence >= SKILL_MATCH_MIN_CONFIDENCE]
+        return skills[max(good, key=lambda m: m.confidence).code][0] if good else None
 
     async def _ai(self, cost: _JobCost, task: str, variables: dict[str, Any], meta: CallMetadata) -> Any:
         async with self.db.unit() as s:

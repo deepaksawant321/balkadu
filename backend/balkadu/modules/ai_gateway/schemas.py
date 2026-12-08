@@ -69,6 +69,17 @@ class VerifiedPair(TaskOutput):
     right: str = Field(max_length=80)
 
 
+class SkillMatch(TaskOutput):
+    code: str = Field(max_length=80)
+    confidence: float = Field(ge=0, le=1)
+
+
+class SkillMatches(TaskOutput):
+    """graph.map_topic (LEARNING_INTELLIGENCE §3): which listed skills a new lesson practises."""
+
+    matches: list[SkillMatch] = Field(default_factory=list, max_length=2)
+
+
 class VerifierItem(TaskOutput):
     position: int = Field(ge=1, le=20)
     solvable: bool

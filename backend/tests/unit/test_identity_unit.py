@@ -12,7 +12,7 @@ from balkadu.modules.family.policy import (
     validate_secret_for_kind,
 )
 from balkadu.modules.identity.service import InvalidPhone, OtpService, OtpUnavailable, mask_phone, normalise_phone
-from balkadu.modules.identity.sms import CaptureSmsSender
+from balkadu.modules.identity.sms import CaptureSmsSender, build_sms_sender
 from balkadu.platform.config import Settings
 from balkadu.platform.errors import AppError, TooManyRequests
 from balkadu.platform.kv import InMemoryKV
@@ -171,3 +171,17 @@ async def test_global_daily_sms_budget_stops_sending() -> None:
         await otp.request("+919876543212", "3.3.3.3")
     assert exc.value.status == 503
     assert "+919876543212" not in sms.sent
+
+
+async def test_console_sms_shows_the_code_in_development(capsys: pytest.CaptureFixture[str]) -> None:
+    await build_sms_sender("console", env="development").send_otp("+919876543210", "482915", "en")
+    err = capsys.readouterr().err
+    assert "DEV OTP: 482915" in err
+    assert "9876543210" not in err
+
+
+@pytest.mark.parametrize("env", ["test", "production"])
+async def test_console_sms_hides_the_code_elsewhere(env: str, capsys: pytest.CaptureFixture[str]) -> None:
+    await build_sms_sender("console", env=env).send_otp("+919876543210", "482915", "en")
+    out, err = capsys.readouterr()
+    assert "DEV OTP" not in out + err  # the log line is redacted by the app's logging setup

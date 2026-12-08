@@ -178,6 +178,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **AccountOut**: `id`, `locale`, `phoneMasked`, `isStaff`
 - **ActiveProfileSet**: `profileId`, `childMode`?
 - **AnalyticsSummary**: `periodStart`, `periodEnd`, `events`, `totals`, `activeLearners`, `returningLearners`
+- **AnsweredItem**: `itemId`, `attempts`, `finished`, `correct`
 - **AttemptResult**: `attemptId`, `itemId`, `attemptNo`, `correct`, `finished`, `triesLeft`, `reveal`, `correctAnswer`, `explanation`, `practiceOnly`, `grading`, `xpAwarded`?, `mastery`?, `badges`?
 - **AttemptSubmit**: `sessionId`, `itemId`, `attemptNo`, `response`, `hintsUsed`?, `timeMs`?, `answeredAt`
 - **BadgeOut**: `code`, `title`, `description`, `artKey`, `earned`, `awardedAt`, `seen`
@@ -274,7 +275,7 @@ change the code and regenerate. The machine-readable contract is [openapi.json](
 - **ReviewTaskOut**: `id`, `journeyId`, `journeyVersion`, `title`, `band`, `language`, `source`, `confidence`, `reason`, `priority`, `status`, `assignedTo`, `createdAt`, `decisionNotes`
 - **RewardsOut**: `xpTotal`, `level`, `dailyXp`, `weeklyGoal`, `badges`, `streak`
 - **SelfProfileCreate**: `displayName`, `preferredLanguage`?, `interests`?
-- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `itemsScored`, `itemsCorrect`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`, `xpAwarded`?, `badges`?
+- **SessionOut**: `id`, `journeyId`, `journeyVersion`, `journeyTitle`, `origin`, `currentStep`, `currentItem`, `status`, `itemsScored`, `itemsCorrect`, `startedAt`, `lastActivityAt`, `completedAt`, `journeyAvailable`, `answered`?, `xpAwarded`?, `badges`?
 - **SessionStart**: `journeyId`, `origin`?
 - **SessionUpdate**: `currentStep`?, `currentItem`?, `status`?
 - **SignupDetails**: `birthYear`, `birthMonth`, `locale`?, `acceptTerms`, `termsVersion`

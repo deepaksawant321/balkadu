@@ -149,7 +149,8 @@ def test_gemini_schema_has_no_refs_or_titles() -> None:
     flat = str(schema)
     assert "$ref" not in flat and "$defs" not in flat and "'title'" not in flat
     assert schema["properties"]["curriculum_hint"]["nullable"] is True
-    assert schema["properties"]["clarification_options"]["items"]["maxLength"] == 40
+    items = schema["properties"]["clarification_options"]["items"]
+    assert "maxLength" not in items and "At most 40 characters." in items["description"]
     assert set(schema["required"]) >= {"normalized_topic", "safety_category", "confidence"}
 
 
@@ -198,6 +199,19 @@ def _response(text: str, finish: types.FinishReason = types.FinishReason.STOP, *
     )
 
 
+def test_schema_keeps_every_required_field_of_every_task() -> None:
+    """A field called `title` is not the schema keyword `title`: Gemini answers 400 if it goes missing."""
+
+    def check(node: object) -> None:
+        if isinstance(node, dict):
+            assert set(node.get("required", [])) <= set(node.get("properties", {}))
+        for child in node.values() if isinstance(node, dict) else node if isinstance(node, list) else []:
+            check(child)
+
+    for spec in TASKS:
+        check(to_gemini_schema(spec.response_model))
+
+
 class TestGeminiProvider:
     async def test_maps_request_and_usage(self) -> None:
         client = _Client(
@@ -227,6 +241,26 @@ class TestGeminiProvider:
         )
         with pytest.raises(SafetyBlocked):
             await GeminiProvider(_Client(resp), name="vertex_gemini").generate(_request())
+
+    @pytest.mark.parametrize(
+        ("model", "level", "budget"),
+        [
+            ("gemini-3.5-flash-lite", "MINIMAL", None),
+            ("gemini-3.8-flash", "LOW", None),  # has no minimal level
+            ("gemini-2.5-flash-lite", None, 0),
+        ],
+    )
+    async def test_thinking_is_turned_down_the_way_the_model_accepts(
+        self, model: str, level: str | None, budget: int | None
+    ) -> None:
+        """Gemini 3 rejects the 2.x `thinking_budget=0` with a 400."""
+        client = _Client(_response("{}"))
+        req = _request()
+        await GeminiProvider(client, name="g").generate(replace(req, model=replace(req.model, model=model)))
+        cfg: types.GenerateContentConfig = client.aio.models.calls[0]["config"]  # type: ignore[assignment]
+        assert cfg.thinking_config is not None
+        assert cfg.thinking_config.thinking_level == (types.ThinkingLevel(level) if level else None)
+        assert cfg.thinking_config.thinking_budget == budget
 
     async def test_blocked_answer(self) -> None:
         with pytest.raises(SafetyBlocked):

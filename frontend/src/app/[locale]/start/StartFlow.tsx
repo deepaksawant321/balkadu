@@ -274,7 +274,7 @@ export function StartFlow() {
           <label htmlFor="contact" className="mt-6 block text-small font-semibold text-text">
             {method === "phone" ? "Mobile number" : "Email address"}
           </label>
-          <div className="mt-1.5 flex overflow-hidden rounded-card border-2 border-line bg-surface-2 focus-within:border-ink">
+          <div className="bk-field mt-1.5 flex overflow-hidden rounded-card border-2 border-line bg-surface-2 focus-within:border-ink">
             {method === "phone" && <span className="grid place-items-center px-3 font-semibold text-text-muted">+91</span>}
             <input
               id="contact"

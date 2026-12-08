@@ -113,6 +113,44 @@
         "title": "AnalyticsSummary",
         "type": "object"
       },
+      "AnsweredItem": {
+        "additionalProperties": false,
+        "description": "What the learner has already done with one item, so a resumed lesson carries on from there.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "itemId": {
+            "format": "uuid",
+            "title": "Itemid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "attempts",
+          "finished",
+          "correct"
+        ],
+        "title": "AnsweredItem",
+        "type": "object"
+      },
       "AttemptResult": {
         "additionalProperties": false,
         "properties": {
@@ -4829,6 +4867,13 @@
       "SessionOut": {
         "additionalProperties": false,
         "properties": {
+          "answered": {
+            "items": {
+              "$ref": "#/components/schemas/AnsweredItem"
+            },
+            "title": "Answered",
+            "type": "array"
+          },
           "badges": {
             "items": {
               "type": "string"
